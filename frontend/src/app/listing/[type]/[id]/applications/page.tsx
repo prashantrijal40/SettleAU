@@ -1,0 +1,126 @@
+"use client";
+import { useEffect, useState } from 'react';
+import axios from 'axios';
+import { useParams, useRouter } from 'next/navigation';
+import { MessageCircle, CheckCircle, XCircle, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+
+export default function ListingApplications() {
+    const params = useParams();
+    const type = params.type as string;
+    const id = params.id as string;
+    const [applications, setApplications] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+    const router = useRouter();
+
+    useEffect(() => {
+        if (type !== 'job') {
+            router.push('/profile');
+            return;
+        }
+
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            router.push('/login');
+            return;
+        }
+
+        axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/jobs/${id}/applications/`, {
+            headers: { Authorization: `Bearer ${token}` }
+        })
+        .then(res => {
+            setApplications(res.data);
+            setLoading(false);
+        })
+        .catch(err => {
+            console.error(err);
+            setLoading(false);
+        });
+    }, [id, type, router]);
+
+    const handleStatusChange = (appId: number, status: string) => {
+        const token = localStorage.getItem('access_token');
+        axios.put(`${process.env.NEXT_PUBLIC_API_URL}/api/applications/${appId}/status/`, { status }, {
+            headers: { Authorization: `Bearer ${token}` }
+        })
+        .then(() => {
+            setApplications(applications.map(app => app.id === appId ? { ...app, status } : app));
+        })
+        .catch(err => alert("Failed to update status"));
+    };
+
+    if (loading) {
+        return <div className="min-h-screen flex items-center justify-center bg-gray-50 text-gray-500">Loading applications...</div>;
+    }
+
+    return (
+        <div className="min-h-screen bg-gray-50 py-12 px-4 font-sans">
+            <div className="max-w-6xl mx-auto">
+                <Link href="/profile" className="inline-flex items-center text-indigo-600 hover:text-indigo-800 mb-6 font-bold transition">
+                    <ArrowLeft className="w-4 h-4 mr-2" /> Back to Dashboard
+                </Link>
+                
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 mb-8">
+                    <h1 className="text-3xl font-black text-gray-900">Job Applications</h1>
+                    <p className="text-gray-500 mt-2">Manage the candidates who applied to this position.</p>
+                </div>
+
+                {applications.length === 0 ? (
+                    <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center shadow-sm">
+                        <p className="text-gray-500 text-lg">No one has applied to this job yet.</p>
+                    </div>
+                ) : (
+                    <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <table className="min-w-full divide-y divide-gray-200">
+                            <thead className="bg-gray-50">
+                                <tr>
+                                    <th className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Candidate Name</th>
+                                    <th className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Applied On</th>
+                                    <th className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th className="px-6 py-4 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="bg-white divide-y divide-gray-200">
+                                {applications.map(app => (
+                                    <tr key={app.id} className="hover:bg-gray-50 transition">
+                                        <td className="px-6 py-5 whitespace-nowrap">
+                                            <div className="font-bold text-gray-900 text-lg">{app.applicant_name}</div>
+                                            <div className="text-sm text-gray-500">{app.applicant_email}</div>
+                                        </td>
+                                        <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-500 font-medium">
+                                            {new Date(app.applied_at).toLocaleDateString()}
+                                        </td>
+                                        <td className="px-6 py-5 whitespace-nowrap">
+                                            <span className={`px-3 py-1 inline-flex text-xs leading-5 font-bold rounded-full ${
+                                                app.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' :
+                                                app.status === 'Rejected' ? 'bg-rose-100 text-rose-800' :
+                                                'bg-yellow-100 text-yellow-800'
+                                            }`}>
+                                                {app.status}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-5 whitespace-nowrap text-right text-sm font-medium space-x-2">
+                                            {app.status === 'Pending' && (
+                                                <>
+                                                    <button onClick={() => handleStatusChange(app.id, 'Approved')} className="text-emerald-600 hover:text-emerald-900 bg-emerald-50 px-3 py-2 rounded-lg transition border border-emerald-100 hover:bg-emerald-100 inline-flex items-center">
+                                                        <CheckCircle className="w-4 h-4 mr-1" /> Approve
+                                                    </button>
+                                                    <button onClick={() => handleStatusChange(app.id, 'Rejected')} className="text-rose-600 hover:text-rose-900 bg-rose-50 px-3 py-2 rounded-lg transition border border-rose-100 hover:bg-rose-100 inline-flex items-center">
+                                                        <XCircle className="w-4 h-4 mr-1" /> Reject
+                                                    </button>
+                                                </>
+                                            )}
+                                            <Link href={`/chat/job_${id}`} className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 px-3 py-2 rounded-lg transition border border-indigo-100 hover:bg-indigo-100 inline-flex items-center ml-2">
+                                                <MessageCircle className="w-4 h-4 mr-1" /> Chat
+                                            </Link>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}

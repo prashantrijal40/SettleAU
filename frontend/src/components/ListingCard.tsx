@@ -1,0 +1,59 @@
+import { MapPin, Briefcase, Home } from 'lucide-react';
+import Link from 'next/link';
+
+export default function ListingCard({ listing, isOwner = false }: { listing: any, isOwner?: boolean }) {
+    const isJob = listing.type === 'job';
+    const detailLink = isOwner && isJob ? `/listing/${listing.type}/${listing.id}/applications` : `/listing/${listing.type}/${listing.id}`;
+    
+    const jobTypeMap: Record<string, string> = { FT: 'Full-time', PT: 'Part-time', CT: 'Contract', CS: 'Casual' };
+    const roomTypeMap: Record<string, string> = { ST: 'Studio', SH: 'Shared', PR: 'Private Room' };
+
+    // Safely strip HTML tags for the preview using Regex
+    const plainDesc = listing.description ? listing.description.replace(/<[^>]+>/g, '') : "";
+    
+    // Handle Absolute vs Relative URL for images
+    const imgSrc = listing.cover_image 
+        ? (listing.cover_image.startsWith('http') ? listing.cover_image : `http://127.0.0.1:8000${listing.cover_image}`)
+        : 'https://via.placeholder.com/400x300?text=No+Image';
+
+    return (
+        <Link href={detailLink} className="bg-white rounded-2xl shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col h-full border border-gray-100 cursor-pointer transform hover:-translate-y-2 overflow-hidden group">
+            <div className="h-52 w-full bg-gray-100 relative overflow-hidden">
+                <img src={imgSrc} alt={listing.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+            </div>
+            <div className="p-6 flex-grow flex flex-col bg-white">
+                <div className="flex justify-between items-start mb-3">
+                    <h2 className="text-xl font-bold text-gray-900 leading-tight group-hover:text-indigo-600 transition-colors">{listing.title}</h2>
+                </div>
+                
+                <div className="flex items-center text-gray-500 text-sm mb-4 font-medium">
+                    <MapPin className="w-4 h-4 mr-1 text-indigo-500" />
+                    <span className="truncate">{listing.location}</span>
+                </div>
+                
+                <p className="text-gray-600 mb-6 line-clamp-2 text-sm leading-relaxed">{plainDesc}</p>
+                
+                <div className="flex flex-wrap gap-2 text-xs font-bold mt-auto">
+                    {isJob ? (
+                        <>
+                            <span className="flex items-center bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg border border-blue-100"><Briefcase className="w-3.5 h-3.5 mr-1.5"/> {listing.salary_range}</span>
+                            <span className="bg-gray-50 text-gray-700 border border-gray-200 px-3 py-1.5 rounded-lg">{jobTypeMap[listing.job_type] || listing.job_type}</span>
+                        </>
+                    ) : (
+                        <>
+                            <span className="flex items-center bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg border border-emerald-100"><Home className="w-3.5 h-3.5 mr-1.5"/> ${listing.price_per_week}/wk</span>
+                            <span className="bg-gray-50 text-gray-700 border border-gray-200 px-3 py-1.5 rounded-lg">{roomTypeMap[listing.room_type] || listing.room_type}</span>
+                        </>
+                    )}
+                </div>
+            </div>
+            
+            <div className="p-4 bg-gray-50 border-t border-gray-100 mt-auto relative overflow-hidden">
+                <div className={`w-full py-2.5 rounded-xl font-bold transition-all duration-300 text-center text-sm shadow-sm group-hover:shadow-lg relative z-10 ${isOwner ? 'bg-indigo-600 text-white group-hover:bg-indigo-700' : (isJob ? 'bg-blue-600 text-white group-hover:bg-blue-700' : 'bg-emerald-600 text-white group-hover:bg-emerald-700')}`}>
+                    {isOwner ? (isJob ? 'View Applications' : 'View Listing') : (isJob ? 'View & Apply' : 'View & Message')}
+                </div>
+            </div>
+        </Link>
+    );
+}

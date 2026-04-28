@@ -1,0 +1,38 @@
+from django.contrib import admin
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView
+from listings.views import UnifiedListingView, JobViewSet, RoomViewSet, ExportListingsView, MyListingsView, MyApplicationsView, ListingApplicationsView, UpdateApplicationStatusView
+from django.conf import settings
+from django.conf.urls.static import static
+
+router = DefaultRouter()
+router.register(r'jobs', JobViewSet, basename='job')
+router.register(r'rooms', RoomViewSet, basename='room')
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('api/', include(router.urls)),
+    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/register/', RegisterView.as_view(), name='register'),
+    
+    path('api/listings/', UnifiedListingView.as_view(), name='listings-list'),
+    path('api/listings/my/', MyListingsView.as_view(), name='listings-my'),
+    path('api/listings/my-applications/', MyApplicationsView.as_view(), name='listings-my-applications'),
+    path('api/listings/export/', ExportListingsView.as_view(), name='listings-export'),
+    path('api/jobs/<int:pk>/applications/', ListingApplicationsView.as_view(), name='job-applications'),
+    path('api/applications/<int:pk>/status/', UpdateApplicationStatusView.as_view(), name='application-status-update'),
+    
+    
+    path('api/messages/send/', MessageCreateView.as_view(), name='message-send'),
+    path('api/chat/my-chats/', MyChatsView.as_view(), name='my-chats'),
+    path('api/chat/<str:room_name>/history/', RoomHistoryView.as_view(), name='chat-history'),
+    path('api/profile/', ProfileView.as_view(), name='profile'),
+    path('api/notifications/', NotificationView.as_view(), name='notifications'),
+    path('api/notifications/<int:pk>/read/', NotificationView.as_view(), name='notification-read'),
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
