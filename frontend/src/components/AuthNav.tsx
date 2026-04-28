@@ -82,9 +82,9 @@ export default function AuthNav() {
     }
 
     return (
-        <>
-            <Link href="/login" className="text-indigo-600 hover:text-indigo-800 transition">Login</Link>
-            <Link href="/register" className="bg-indigo-600 text-white px-5 py-2.5 rounded-full hover:bg-indigo-700 transition shadow-sm">Sign Up</Link>
-        </>
+        <div className="flex items-center gap-4">
+            <Link href="/login" className="text-indigo-600 hover:text-indigo-800 transition-colors font-bold px-4 py-2 rounded-full hover:bg-indigo-50">Login</Link>
+            <Link href="/register" className="bg-indigo-600 text-white px-6 py-2.5 rounded-full hover:bg-indigo-700 transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 font-bold">Sign Up</Link>
+        </div>
     );
 }
