@@ -1,0 +1,169 @@
+from django.http import HttpResponse
+import csv
+from rest_framework import viewsets, permissions
+from rest_framework.decorators import action
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from itertools import chain
+from django.db.models import Value, CharField
+from django.contrib.contenttypes.models import ContentType
+from .models import JobListing, RoomListing, ListingImage, JobApplication
+from .serializers import JobSerializer, RoomSerializer, JobApplicationSerializer
+from users.models import SeekerProfile, Notification, CustomUser
+
+def notify_users_in_location(listing, type_str):
+    if listing.location:
+        users = CustomUser.objects.filter(location__icontains=listing.location).exclude(id=listing.owner.id)
+        notifications = [
+            Notification(user=u, message=f"New {type_str} posted near you: {listing.title}", target_url=f"/listing/{type_str.lower()}/{listing.id}")
+            for u in users
+        ]
+        Notification.objects.bulk_create(notifications)
+
+class UnifiedListingView(APIView):
+    def get(self, request):
+        jobs = JobListing.objects.filter(is_active=True).annotate(type=Value('job', output_field=CharField()))
+        rooms = RoomListing.objects.filter(is_active=True).annotate(type=Value('room', output_field=CharField()))
+        
+        if request.user.is_authenticated and request.user.location:
+            jobs = jobs.filter(location__icontains=request.user.location)
+            rooms = rooms.filter(location__icontains=request.user.location)
+            
+        job_data = JobSerializer(jobs, many=True, context={'request': request}).data
+        for j in job_data: j['type'] = 'job'
+            
+        room_data = RoomSerializer(rooms, many=True, context={'request': request}).data
+        for r in room_data: r['type'] = 'room'
+            
+        all_listings = list(chain(job_data, room_data))
+        all_listings.sort(key=lambda x: x['created_at'], reverse=True)
+        return Response(all_listings)
+
+class MyListingsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def get(self, request):
+        user = request.user
+        jobs = JobListing.objects.filter(owner=user).annotate(type=Value('job', output_field=CharField()))
+        rooms = RoomListing.objects.filter(owner=user).annotate(type=Value('room', output_field=CharField()))
+        
+        job_data = JobSerializer(jobs, many=True, context={'request': request}).data
+        for j in job_data: j['type'] = 'job'
+            
+        room_data = RoomSerializer(rooms, many=True, context={'request': request}).data
+        for r in room_data: r['type'] = 'room'
+            
+        all_listings = list(chain(job_data, room_data))
+        all_listings.sort(key=lambda x: x['created_at'], reverse=True)
+        return Response(all_listings)
+
+class JobViewSet(viewsets.ModelViewSet):
+    queryset = JobListing.objects.all()
+    serializer_class = JobSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def perform_create(self, serializer):
+        listing = serializer.save()
+        images = self.request.FILES.getlist('images')
+        for image in images:
+            ListingImage.objects.create(
+                image=image,
+                content_type=ContentType.objects.get_for_model(JobListing),
+                object_id=listing.id
+            )
+        notify_users_in_location(listing, 'Job')
+
+    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
+    def apply(self, request, pk=None):
+        job = self.get_object()
+        user = request.user
+        if JobApplication.objects.filter(job=job, applicant=user).exists():
+            return Response({'detail': 'You have already applied for this job.'}, status=400)
+        
+        JobApplication.objects.create(job=job, applicant=user)
+        SeekerProfile.objects.get_or_create(user=user)
+        
+        from users.models import Notification
+        Notification.objects.create(
+            user=job.owner,
+            message=f"New application received for {job.title}!",
+            target_url=f"/listing/job/{job.id}/applications"
+        )
+        
+        return Response({'detail': 'Successfully applied!'}, status=201)
+
+class MyApplicationsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    def get(self, request):
+        apps = JobApplication.objects.filter(applicant=request.user).order_by('-applied_at')
+        return Response(JobApplicationSerializer(apps, many=True).data)
+
+class ListingApplicationsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def get(self, request, pk):
+        try:
+            job = JobListing.objects.get(id=pk, owner=request.user)
+            apps = JobApplication.objects.filter(job=job).order_by('-applied_at')
+            data = []
+            for app in apps:
+                data.append({
+                    'id': app.id,
+                    'applicant_name': app.applicant.display_name,
+                    'applicant_email': app.applicant.email,
+                    'applied_at': app.applied_at.isoformat(),
+                    'status': app.status
+                })
+            return Response(data)
+        except JobListing.DoesNotExist:
+            return Response([])
+
+class UpdateApplicationStatusView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def put(self, request, pk):
+        try:
+            app = JobApplication.objects.get(id=pk, job__owner=request.user)
+            new_status = request.data.get('status')
+            if new_status in ['Pending', 'Approved', 'Rejected']:
+                app.status = new_status
+                app.save()
+                return Response({'status': 'Success'})
+            return Response({'error': 'Invalid status'}, status=400)
+        except JobApplication.DoesNotExist:
+            return Response({'error': 'Not found'}, status=404)
+
+
+class RoomViewSet(viewsets.ModelViewSet):
+    queryset = RoomListing.objects.all()
+    serializer_class = RoomSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def perform_create(self, serializer):
+        listing = serializer.save()
+        images = self.request.FILES.getlist('images')
+        for image in images:
+            ListingImage.objects.create(
+                image=image,
+                content_type=ContentType.objects.get_for_model(RoomListing),
+                object_id=listing.id
+            )
+        notify_users_in_location(listing, 'Room')
+
+class ExportListingsView(APIView):
+    def get(self, request):
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = 'attachment; filename="listings_export.csv"'
+        
+        writer = csv.writer(response)
+        writer.writerow(['Type', 'Title', 'Location', 'Created At'])
+        
+        jobs = JobListing.objects.filter(is_active=True)
+        for job in jobs:
+            writer.writerow(['Job', job.title, job.location, job.created_at.strftime("%Y-%m-%d")])
+            
+        rooms = RoomListing.objects.filter(is_active=True)
+        for room in rooms:
+            writer.writerow(['Room', room.title, room.location, room.created_at.strftime("%Y-%m-%d")])
+            
+        return response
