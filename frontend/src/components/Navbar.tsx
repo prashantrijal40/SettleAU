@@ -18,7 +18,7 @@ export default function Navbar() {
     <nav className="bg-white/90 backdrop-blur-md shadow-sm border-b border-gray-200 sticky top-0 z-50 transition-all duration-300">
       <div className="max-w-6xl mx-auto px-4 py-3 sm:py-4 flex justify-between items-center">
         <Link href="/" className="text-2xl sm:text-3xl font-black text-indigo-700 tracking-tight z-50 hover:scale-105 transition-transform duration-300">
-          Room<span className="text-emerald-500">Jobs</span>
+          Settle<span className="text-emerald-500">AU</span>
         </Link>
         
         {/* Desktop Menu */}
