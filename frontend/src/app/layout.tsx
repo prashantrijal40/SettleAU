@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { PlusCircle } from 'lucide-react';
 import "./globals.css";
-import AuthNav from '../components/AuthNav';
+import Navbar from '../components/Navbar';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -30,20 +30,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-gray-50">
-        <nav className="bg-white shadow-sm border-b border-gray-200">
-          <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
-            <a href="/" className="text-2xl font-black text-indigo-700 tracking-tight">Room<span className="text-emerald-500">Jobs</span></a>
-            <div className="space-x-6 font-medium text-sm flex items-center">
-              <a href="/" className="text-gray-600 hover:text-indigo-600 transition">Home</a>
-              <a href={`${process.env.NEXT_PUBLIC_API_URL}/api/listings/export/`} className="text-gray-600 hover:text-indigo-600 transition" download>Export CSV</a>
-              <a href={`${process.env.NEXT_PUBLIC_API_URL}/admin/`} target="_blank" className="text-rose-600 hover:text-rose-800 transition font-bold">Admin</a>
-              <a href="/post" className="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-full transition shadow-md shadow-emerald-500/30 font-bold flex items-center">
-                <PlusCircle className="w-4 h-4 mr-1.5" /> Post Ad
-              </a>
-              <AuthNav />
-            </div>
-          </div>
-        </nav>
+        <Navbar />
         {children}
         <a href="/post" className="fixed bottom-8 right-8 bg-indigo-600 hover:bg-indigo-700 text-white p-4 rounded-full shadow-2xl hover:shadow-indigo-500/50 transition-all duration-300 hover:scale-110 flex items-center justify-center z-50 group">
           <PlusCircle className="w-8 h-8" />

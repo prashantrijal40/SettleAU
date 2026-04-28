@@ -1,8 +1,13 @@
 "use client";
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import dynamic from 'next/dynamic';
 import Hero from '../components/Hero';
-import ListingCard from '../components/ListingCard';
+
+const ListingCard = dynamic(() => import('../components/ListingCard'), {
+  loading: () => <div className="h-64 bg-gray-100 rounded-2xl animate-pulse"></div>,
+  ssr: false
+});
 
 export default function Home() {
   const [listings, setListings] = useState<any[]>([]);

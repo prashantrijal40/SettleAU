@@ -4,6 +4,7 @@ import axios from 'axios';
 import { useParams, useRouter } from 'next/navigation';
 import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
 
 const MapComponent = dynamic(() => import('../../../../components/MapComponent'), { ssr: false });
 
@@ -72,8 +73,8 @@ export default function ListingDetail() {
         <div className="min-h-screen bg-gray-50 py-12 px-4">
             <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
                 {listing.cover_image && (
-                    <div className="w-full h-72 bg-gray-200">
-                        <img src={listing.cover_image.startsWith('http') ? listing.cover_image : `http://127.0.0.1:8000${listing.cover_image}`} alt={listing.title} className="w-full h-full object-cover" />
+                    <div className="w-full h-72 bg-gray-200 relative">
+                        <Image src={listing.cover_image.startsWith('http') ? listing.cover_image : `http://127.0.0.1:8000${listing.cover_image}`} alt={listing.title} fill className="object-cover" priority />
                     </div>
                 )}
                 
@@ -132,7 +133,9 @@ export default function ListingDetail() {
                             <h3 className="text-xl font-bold text-gray-900 mb-3 flex items-center"><ImageIcon className="w-5 h-5 mr-2" /> Gallery</h3>
                             <div className="flex gap-4 overflow-x-auto pb-4">
                                 {listing.gallery.map((img: string, idx: number) => (
-                                    <img key={idx} src={img} className="h-40 w-auto rounded-lg shadow-sm border border-gray-200" alt="Gallery" />
+                                    <div key={idx} className="h-40 w-60 relative flex-shrink-0">
+                                        <Image src={img} fill className="rounded-lg shadow-sm border border-gray-200 object-cover" alt="Gallery" />
+                                    </div>
                                 ))}
                             </div>
                         </div>
