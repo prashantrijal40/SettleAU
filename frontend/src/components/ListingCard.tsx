@@ -1,5 +1,6 @@
 import { MapPin, Briefcase, Home } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 
 export default function ListingCard({ listing, isOwner = false }: { listing: any, isOwner?: boolean }) {
     const isJob = listing.type === 'job';
@@ -19,7 +20,7 @@ export default function ListingCard({ listing, isOwner = false }: { listing: any
     return (
         <Link href={detailLink} className="bg-white rounded-2xl shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col h-full border border-gray-100 cursor-pointer transform hover:-translate-y-2 overflow-hidden group">
             <div className="h-52 w-full bg-gray-100 relative overflow-hidden">
-                <img src={imgSrc} alt={listing.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                <Image src={imgSrc} alt={listing.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-700" priority={false} />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             </div>
             <div className="p-6 flex-grow flex flex-col bg-white">
