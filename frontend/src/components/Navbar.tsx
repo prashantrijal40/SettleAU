@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { PlusCircle, Menu, X, Download, Shield } from 'lucide-react';
 import AuthNav from './AuthNav';
@@ -17,8 +18,9 @@ export default function Navbar() {
   return (
     <nav className="bg-white/90 backdrop-blur-md shadow-sm border-b border-gray-200 sticky top-0 z-50 transition-all duration-300">
       <div className="max-w-6xl mx-auto px-4 py-3 sm:py-4 flex justify-between items-center">
-        <Link href="/" className="text-2xl sm:text-3xl font-black text-indigo-700 tracking-tight z-50 hover:scale-105 transition-transform duration-300">
-          Settle<span className="text-emerald-500">AU</span>
+        <Link href="/" className="flex items-center gap-2.5 text-2xl sm:text-3xl font-black text-indigo-700 tracking-tight z-50 hover:scale-105 transition-transform duration-300">
+          <Image src="/logo.png" alt="SettleAU Logo" width={32} height={32} className="object-contain" />
+          <span>Settle<span className="text-emerald-500">AU</span></span>
         </Link>
         
         {/* Desktop Menu */}
