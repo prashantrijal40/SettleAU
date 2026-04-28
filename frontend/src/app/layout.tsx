@@ -35,8 +35,8 @@ export default function RootLayout({
             <a href="/" className="text-2xl font-black text-indigo-700 tracking-tight">Room<span className="text-emerald-500">Jobs</span></a>
             <div className="space-x-6 font-medium text-sm flex items-center">
               <a href="/" className="text-gray-600 hover:text-indigo-600 transition">Home</a>
-              <a href=`${process.env.NEXT_PUBLIC_API_URL}/api/listings/export/` className="text-gray-600 hover:text-indigo-600 transition" download>Export CSV</a>
-              <a href=`${process.env.NEXT_PUBLIC_API_URL}/admin/` target="_blank" className="text-rose-600 hover:text-rose-800 transition font-bold">Admin</a>
+              <a href={`${process.env.NEXT_PUBLIC_API_URL}/api/listings/export/`} className="text-gray-600 hover:text-indigo-600 transition" download>Export CSV</a>
+              <a href={`${process.env.NEXT_PUBLIC_API_URL}/admin/`} target="_blank" className="text-rose-600 hover:text-rose-800 transition font-bold">Admin</a>
               <a href="/post" className="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-full transition shadow-md shadow-emerald-500/30 font-bold flex items-center">
                 <PlusCircle className="w-4 h-4 mr-1.5" /> Post Ad
               </a>
