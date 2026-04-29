@@ -19,13 +19,15 @@ export default function Navbar() {
     <nav className="bg-white/90 backdrop-blur-md shadow-sm border-b border-gray-200 sticky top-0 z-50 transition-all duration-300">
       <div className="max-w-6xl mx-auto px-4 py-3 sm:py-4 flex justify-between items-center">
         <Link href="/" className="flex items-center gap-2.5 text-2xl sm:text-3xl font-black text-indigo-700 tracking-tight z-50 hover:scale-105 transition-transform duration-300">
-          <Image src="/logo.png" alt="SettleAU Logo" width={32} height={32} className="object-contain" />
-          <span>Settle<span className="text-emerald-500">AU</span></span>
+          <Image src="/logo.png" alt="SettleAU Logo" width={40} height={40} className="object-contain drop-shadow-sm" />
+          <span>Settle<span className="text-emerald-500">AU</span><sup className="text-[10px] text-gray-400 font-medium ml-0.5 -top-3">™</sup></span>
         </Link>
         
         {/* Desktop Menu */}
         <div className="hidden md:flex space-x-8 font-semibold text-sm items-center">
           <Link href="/" className="text-gray-600 hover:text-indigo-600 transition-colors">Home</Link>
+          <Link href="/about" className="text-gray-600 hover:text-indigo-600 transition-colors">About</Link>
+          <Link href="/contact" className="text-gray-600 hover:text-indigo-600 transition-colors">Contact</Link>
           <a href={`${process.env.NEXT_PUBLIC_API_URL}/api/listings/export/`} className="text-gray-600 hover:text-indigo-600 transition-colors flex items-center" download>
              <Download className="w-4 h-4 mr-1.5" /> Export
           </a>
@@ -53,6 +55,8 @@ export default function Navbar() {
       <div className={`md:hidden absolute w-full bg-white/95 backdrop-blur-xl border-b border-gray-200 transition-all duration-300 ease-in-out ${isOpen ? 'top-full opacity-100 visible shadow-2xl' : 'top-[90%] opacity-0 invisible'} z-40`}>
         <div className="flex flex-col px-6 py-8 space-y-6 text-base font-bold text-gray-700">
           <Link href="/" className="hover:text-indigo-600 transition-colors p-2 rounded-lg hover:bg-indigo-50 flex items-center">Home</Link>
+          <Link href="/about" className="hover:text-indigo-600 transition-colors p-2 rounded-lg hover:bg-indigo-50 flex items-center">About Us</Link>
+          <Link href="/contact" className="hover:text-indigo-600 transition-colors p-2 rounded-lg hover:bg-indigo-50 flex items-center">Contact</Link>
           <a href={`${process.env.NEXT_PUBLIC_API_URL}/api/listings/export/`} className="hover:text-indigo-600 transition-colors p-2 rounded-lg hover:bg-indigo-50 flex items-center" download>
              <Download className="w-5 h-5 mr-3" /> Export CSV
           </a>

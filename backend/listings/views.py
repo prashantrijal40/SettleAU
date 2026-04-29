@@ -7,8 +7,8 @@ from rest_framework.response import Response
 from itertools import chain
 from django.db.models import Value, CharField
 from django.contrib.contenttypes.models import ContentType
-from .models import JobListing, RoomListing, ListingImage, JobApplication
-from .serializers import JobSerializer, RoomSerializer, JobApplicationSerializer
+from .models import JobListing, RoomListing, ListingImage, JobApplication, SavedListing
+from .serializers import JobSerializer, RoomSerializer, JobApplicationSerializer, SavedListingSerializer
 from users.models import SeekerProfile, Notification, CustomUser
 
 def notify_users_in_location(listing, type_str):
@@ -28,6 +28,20 @@ class UnifiedListingView(APIView):
         if request.user.is_authenticated and request.user.location:
             jobs = jobs.filter(location__icontains=request.user.location)
             rooms = rooms.filter(location__icontains=request.user.location)
+
+        # Advanced filtering
+        job_type = request.query_params.get('job_type')
+        room_type = request.query_params.get('room_type')
+        location = request.query_params.get('location')
+        price_max = request.query_params.get('price_max')
+
+        if job_type: jobs = jobs.filter(job_type=job_type)
+        if room_type: rooms = rooms.filter(room_type=room_type)
+        if location:
+            jobs = jobs.filter(location__icontains=location)
+            rooms = rooms.filter(location__icontains=location)
+        if price_max:
+            rooms = rooms.filter(price_per_week__lte=price_max)
             
         job_data = JobSerializer(jobs, many=True, context={'request': request}).data
         for j in job_data: j['type'] = 'job'
@@ -97,6 +111,54 @@ class MyApplicationsView(APIView):
     def get(self, request):
         apps = JobApplication.objects.filter(applicant=request.user).order_by('-applied_at')
         return Response(JobApplicationSerializer(apps, many=True).data)
+
+class ToggleSavedListingView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def post(self, request, type_str, pk):
+        try:
+            if type_str == 'job':
+                listing = JobListing.objects.get(pk=pk)
+                ct = ContentType.objects.get_for_model(JobListing)
+            else:
+                listing = RoomListing.objects.get(pk=pk)
+                ct = ContentType.objects.get_for_model(RoomListing)
+                
+            saved, created = SavedListing.objects.get_or_create(
+                user=request.user,
+                content_type=ct,
+                object_id=listing.id
+            )
+            
+            if not created:
+                saved.delete()
+                return Response({'detail': 'Removed from watchlists'}, status=200)
+            return Response({'detail': 'Added to watchlists'}, status=201)
+        except (JobListing.DoesNotExist, RoomListing.DoesNotExist):
+            return Response({'detail': 'Not found'}, status=404)
+
+class MySavedListingsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def get(self, request):
+        saved = SavedListing.objects.filter(user=request.user).order_by('-created_at')
+        job_ct = ContentType.objects.get_for_model(JobListing)
+        room_ct = ContentType.objects.get_for_model(RoomListing)
+        
+        job_ids = [s.object_id for s in saved if s.content_type == job_ct]
+        room_ids = [s.object_id for s in saved if s.content_type == room_ct]
+        
+        jobs = JobListing.objects.filter(id__in=job_ids).annotate(type=Value('job', output_field=CharField()))
+        rooms = RoomListing.objects.filter(id__in=room_ids).annotate(type=Value('room', output_field=CharField()))
+        
+        job_data = JobSerializer(jobs, many=True, context={'request': request}).data
+        for j in job_data: j['type'] = 'job'
+            
+        room_data = RoomSerializer(rooms, many=True, context={'request': request}).data
+        for r in room_data: r['type'] = 'room'
+            
+        all_listings = list(chain(job_data, room_data))
+        return Response(all_listings)
 
 class ListingApplicationsView(APIView):
     permission_classes = [permissions.IsAuthenticated]

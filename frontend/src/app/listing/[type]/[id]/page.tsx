@@ -13,16 +13,16 @@ export default function ListingDetail() {
     const router = useRouter();
     const type = params.type;
     const id = params.id;
-    
+
     const [listing, setListing] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [actionMessage, setActionMessage] = useState('');
 
     useEffect(() => {
-        const endpoint = type === 'job' 
+        const endpoint = type === 'job'
             ? `${process.env.NEXT_PUBLIC_API_URL}/api/jobs/${id}/`
             : `${process.env.NEXT_PUBLIC_API_URL}/api/rooms/${id}/`;
-            
+
         axios.get(endpoint)
             .then(res => {
                 setListing(res.data);
@@ -45,16 +45,16 @@ export default function ListingDetail() {
         if (type === 'room') {
             try {
                 await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/messages/send/`, {
-                    receiver: listing.owner, 
+                    receiver: listing.owner,
                     content: `Hi, I am interested in ${listing.title}`
-                }, { headers: { Authorization: `Bearer ${token}` }});
+                }, { headers: { Authorization: `Bearer ${token}` } });
                 setActionMessage('Message sent successfully!');
             } catch (err) {
                 setActionMessage('Failed to send message.');
             }
         } else {
             try {
-                await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/jobs/${id}/apply/`, {}, { 
+                await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/jobs/${id}/apply/`, {}, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
                 setActionMessage('Application submitted successfully!');
@@ -72,12 +72,18 @@ export default function ListingDetail() {
     return (
         <div className="min-h-screen bg-gray-50 py-12 px-4">
             <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
-                {listing.cover_image && (
-                    <div className="w-full h-72 bg-gray-200 relative">
-                        <Image src={listing.cover_image.startsWith('http') ? listing.cover_image : `http://127.0.0.1:8000${listing.cover_image}`} alt={listing.title} fill className="object-cover" priority />
-                    </div>
-                )}
-                
+                {(() => {
+                    const placeholderImg = isJob ? '/placeholder-job-v2.png' : '/placeholder-room-v2.png';
+                    const coverSrc = listing.cover_image
+                        ? (listing.cover_image.startsWith('http') ? listing.cover_image : `http://127.0.0.1:8000${listing.cover_image}`)
+                        : placeholderImg;
+                    return (
+                        <div className="w-full h-72 relative bg-gray-200">
+                            <Image src={coverSrc} alt={listing.title} fill className="object-cover" priority />
+                        </div>
+                    );
+                })()}
+
                 <div className="p-10">
                     <div className="flex justify-between items-start">
                         <div>
@@ -147,7 +153,7 @@ export default function ListingDetail() {
                             <p className="text-gray-700 whitespace-pre-wrap bg-gray-50 p-4 rounded-lg border border-gray-100">{listing.requirements}</p>
                         </div>
                     )}
-                    
+
                     {!isJob && listing.amenities && (
                         <div className="mb-10">
                             <h3 className="text-xl font-bold text-gray-900 mb-3">Amenities</h3>
@@ -162,19 +168,17 @@ export default function ListingDetail() {
                     )}
 
                     <div className="border-t border-gray-100 pt-8 flex flex-col md:flex-row items-center justify-center gap-4">
-                        <button 
+                        <button
                             onClick={handleAction}
-                            className={`w-full md:w-auto px-10 py-4 rounded-xl font-bold text-lg text-white shadow-lg transition transform hover:-translate-y-1 ${
-                                isJob ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/30' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'
-                            } flex items-center justify-center`}
+                            className={`w-full md:w-auto px-10 py-4 rounded-xl font-bold text-lg text-white shadow-lg transition transform hover:-translate-y-1 ${isJob ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/30' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'
+                                } flex items-center justify-center`}
                         >
                             {isJob ? <><CheckCircle2 className="w-5 h-5 mr-2" /> Apply Now</> : <><MessageCircle className="w-5 h-5 mr-2" /> Message Landlord</>}
                         </button>
                         <button
                             onClick={() => router.push(`/chat/${type}_${listing.id}`)}
-                            className={`w-full md:w-auto px-10 py-4 rounded-xl font-bold text-lg shadow-sm transition transform hover:-translate-y-1 ${
-                                isJob ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
-                            } flex items-center justify-center`}
+                            className={`w-full md:w-auto px-10 py-4 rounded-xl font-bold text-lg shadow-sm transition transform hover:-translate-y-1 ${isJob ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                                } flex items-center justify-center`}
                         >
                             <MessageCircle className="w-5 h-5 mr-2" /> Live Chat
                         </button>

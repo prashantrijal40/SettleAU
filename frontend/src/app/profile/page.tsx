@@ -9,8 +9,9 @@ import Link from 'next/link';
 export default function ProfileDashboard() {
     const [listings, setListings] = useState<any[]>([]);
     const [applications, setApplications] = useState<any[]>([]);
+    const [savedListings, setSavedListings] = useState<any[]>([]);
     const [chats, setChats] = useState<any[]>([]);
-    const [activeTab, setActiveTab] = useState<'listings' | 'applications' | 'messages' | 'settings'>('listings');
+    const [activeTab, setActiveTab] = useState<'listings' | 'applications' | 'saved' | 'messages' | 'settings'>('listings');
     const [loading, setLoading] = useState(true);
     const [profile, setProfile] = useState<any>({});
     const [newLocation, setNewLocation] = useState('');
@@ -35,13 +36,17 @@ export default function ProfileDashboard() {
             }),
             axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, {
                 headers: { Authorization: `Bearer ${token}` }
+            }),
+            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/saved/`, {
+                headers: { Authorization: `Bearer ${token}` }
             })
         ])
-        .then(([listingsRes, appsRes, chatsRes, profRes]) => {
+        .then(([listingsRes, appsRes, chatsRes, profRes, savedRes]) => {
             setListings(listingsRes.data);
             setApplications(appsRes.data);
             setChats(chatsRes.data);
             setProfile(profRes.data);
+            setSavedListings(savedRes.data);
             setNewLocation(profRes.data.location || '');
             setLoading(false);
         })
@@ -87,6 +92,12 @@ export default function ProfileDashboard() {
                         className={`px-6 py-3 font-bold text-lg border-b-2 transition ${activeTab === 'applications' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
                     >
                         Jobs Applied ({applications.length})
+                    </button>
+                    <button 
+                        onClick={() => setActiveTab('saved')}
+                        className={`px-6 py-3 font-bold text-lg border-b-2 transition ${activeTab === 'saved' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+                    >
+                        Saved ({savedListings.length})
                     </button>
                     <button 
                         onClick={() => setActiveTab('messages')}
@@ -163,6 +174,21 @@ export default function ProfileDashboard() {
                                     >
                                         <Trash2 className="w-5 h-5 mr-2" /> Delete This Listing
                                     </button>
+                                </div>
+                            ))}
+                        </div>
+                    )
+                ) : activeTab === 'saved' ? (
+                    savedListings.length === 0 ? (
+                        <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center shadow-sm">
+                            <p className="text-gray-500 mb-6 text-lg">You haven't saved any listings to your watchlist yet.</p>
+                            <Link href="/" className="text-indigo-600 font-bold hover:underline">Explore Marketplace &rarr;</Link>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {savedListings.map(listing => (
+                                <div key={`${listing.type}-${listing.id}`} className="relative group">
+                                    <ListingCard listing={listing} />
                                 </div>
                             ))}
                         </div>
