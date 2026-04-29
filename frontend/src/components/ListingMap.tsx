@@ -1,0 +1,76 @@
+"use client";
+import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
+import 'leaflet/dist/leaflet.css';
+
+const MapContainer = dynamic(() => import('react-leaflet').then(mod => mod.MapContainer), { ssr: false });
+const TileLayer = dynamic(() => import('react-leaflet').then(mod => mod.TileLayer), { ssr: false });
+const Marker = dynamic(() => import('react-leaflet').then(mod => mod.Marker), { ssr: false });
+const Popup = dynamic(() => import('react-leaflet').then(mod => mod.Popup), { ssr: false });
+const ListingCard = dynamic(() => import('./ListingCard'), { ssr: false });
+
+// Custom icon hack for leaflet in nextjs
+import L from 'leaflet';
+const icon = L.icon({
+  iconUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png',
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon-2x.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41]
+});
+
+export default function ListingMap({ listings }: { listings: any[] }) {
+    const [markers, setMarkers] = useState<any[]>([]);
+
+    useEffect(() => {
+        // We need to geocode the locations to display them on the map
+        const fetchCoordinates = async () => {
+            const newMarkers = [];
+            for (const listing of listings) {
+                if (listing.location) {
+                    try {
+                        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(listing.location)}&limit=1`);
+                        const data = await res.json();
+                        if (data && data.length > 0) {
+                            newMarkers.push({
+                                ...listing,
+                                lat: parseFloat(data[0].lat),
+                                lon: parseFloat(data[0].lon)
+                            });
+                        }
+                    } catch (e) {
+                        console.error("Geocoding failed", e);
+                    }
+                }
+            }
+            setMarkers(newMarkers);
+        };
+        fetchCoordinates();
+    }, [listings]);
+
+    if (markers.length === 0) {
+        return <div className="h-96 flex items-center justify-center bg-gray-100 rounded-xl">Loading map...</div>;
+    }
+
+    const centerLat = markers[0].lat;
+    const centerLon = markers[0].lon;
+
+    return (
+        <div className="h-[600px] w-full rounded-2xl overflow-hidden shadow-lg border border-gray-200">
+            <MapContainer center={[centerLat, centerLon]} zoom={12} style={{ height: '100%', width: '100%' }}>
+                <TileLayer
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                />
+                {markers.map(marker => (
+                    <Marker key={marker.id} position={[marker.lat, marker.lon]} icon={icon}>
+                        <Popup className="custom-popup">
+                            <div className="w-64">
+                                <ListingCard listing={marker} />
+                            </div>
+                        </Popup>
+                    </Marker>
+                ))}
+            </MapContainer>
+        </div>
+    );
+}

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.contrib.contenttypes.models import ContentType
-from .models import JobListing, RoomListing, ListingImage, JobApplication
+from .models import JobListing, RoomListing, ListingImage, JobApplication, SavedListing
 from users.models import EmployerProfile, SeekerProfile
 
 class ListingImageSerializer(serializers.ModelSerializer):
@@ -18,9 +18,23 @@ class JobApplicationSerializer(serializers.ModelSerializer):
         model = JobApplication
         fields = ['id', 'job', 'job_title', 'job_location', 'job_salary', 'job_type', 'applied_at', 'status']
 
+class SavedListingSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SavedListing
+        fields = '__all__'
+
 class JobSerializer(serializers.ModelSerializer):
     owner_email = serializers.ReadOnlyField(source='owner.email')
+    owner_is_verified = serializers.ReadOnlyField(source='owner.is_verified')
     gallery = serializers.SerializerMethodField()
+    is_saved = serializers.SerializerMethodField()
+
+    def get_is_saved(self, obj):
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            ct = ContentType.objects.get_for_model(JobListing)
+            return SavedListing.objects.filter(user=request.user, content_type=ct, object_id=obj.id).exists()
+        return False
 
     def get_gallery(self, obj):
         ct = ContentType.objects.get_for_model(JobListing)
@@ -41,7 +55,16 @@ class JobSerializer(serializers.ModelSerializer):
 
 class RoomSerializer(serializers.ModelSerializer):
     owner_email = serializers.ReadOnlyField(source='owner.email')
+    owner_is_verified = serializers.ReadOnlyField(source='owner.is_verified')
     gallery = serializers.SerializerMethodField()
+    is_saved = serializers.SerializerMethodField()
+
+    def get_is_saved(self, obj):
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            ct = ContentType.objects.get_for_model(RoomListing)
+            return SavedListing.objects.filter(user=request.user, content_type=ct, object_id=obj.id).exists()
+        return False
 
     def get_gallery(self, obj):
         ct = ContentType.objects.get_for_model(RoomListing)

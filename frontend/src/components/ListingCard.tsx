@@ -1,10 +1,30 @@
-import { MapPin, Briefcase, Home } from 'lucide-react';
+import { MapPin, Briefcase, Home, Heart, BadgeCheck } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
+import axios from 'axios';
 import Image from 'next/image';
 
 export default function ListingCard({ listing, isOwner = false }: { listing: any, isOwner?: boolean }) {
     const isJob = listing.type === 'job';
     const detailLink = isOwner && isJob ? `/listing/${listing.type}/${listing.id}/applications` : `/listing/${listing.type}/${listing.id}`;
+    const [isSaved, setIsSaved] = useState(listing.is_saved || false);
+
+    const handleSave = async (e: React.MouseEvent) => {
+        e.preventDefault(); 
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            alert('Please login to save listings!');
+            return;
+        }
+        try {
+            await axios.post(`http://127.0.0.1:8000/api/listings/${listing.type}/${listing.id}/save/`, {}, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setIsSaved(!isSaved);
+        } catch (error) {
+            console.error('Error saving', error);
+        }
+    };
     
     const jobTypeMap: Record<string, string> = { FT: 'Full-time', PT: 'Part-time', CT: 'Contract', CS: 'Casual' };
     const roomTypeMap: Record<string, string> = { ST: 'Studio', SH: 'Shared', PR: 'Private Room' };
@@ -12,20 +32,30 @@ export default function ListingCard({ listing, isOwner = false }: { listing: any
     // Safely strip HTML tags for the preview using Regex
     const plainDesc = listing.description ? listing.description.replace(/<[^>]+>/g, '') : "";
     
-    // Handle Absolute vs Relative URL for images
+    // Handle Absolute vs Relative URL for images — use type-specific placeholders
+    const placeholderImg = isJob ? '/placeholder-job-v2.png' : '/placeholder-room-v2.png';
     const imgSrc = listing.cover_image 
         ? (listing.cover_image.startsWith('http') ? listing.cover_image : `http://127.0.0.1:8000${listing.cover_image}`)
-        : 'https://via.placeholder.com/400x300?text=No+Image';
+        : placeholderImg;
 
     return (
         <Link href={detailLink} className="bg-white rounded-2xl shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col h-full border border-gray-100 cursor-pointer transform hover:-translate-y-2 overflow-hidden group">
             <div className="h-52 w-full bg-gray-100 relative overflow-hidden">
                 <Image src={imgSrc} alt={listing.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-700" priority={false} />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                <button 
+                    onClick={handleSave} 
+                    className="absolute top-4 right-4 z-20 p-2 bg-white/90 backdrop-blur-md rounded-full shadow-md hover:scale-110 transition-transform"
+                >
+                    <Heart className={`w-5 h-5 ${isSaved ? 'fill-rose-500 text-rose-500' : 'text-gray-500'}`} />
+                </button>
             </div>
             <div className="p-6 flex-grow flex flex-col bg-white">
                 <div className="flex justify-between items-start mb-3">
-                    <h2 className="text-xl font-bold text-gray-900 leading-tight group-hover:text-indigo-600 transition-colors">{listing.title}</h2>
+                    <h2 className="text-xl font-bold text-gray-900 leading-tight group-hover:text-indigo-600 transition-colors flex items-center gap-2">
+                        {listing.title}
+                        {listing.owner_is_verified && <BadgeCheck className="text-blue-500 w-5 h-5" />}
+                    </h2>
                 </div>
                 
                 <div className="flex items-center text-gray-500 text-sm mb-4 font-medium">

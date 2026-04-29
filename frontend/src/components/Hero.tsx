@@ -1,10 +1,15 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
 
-export default function Hero({ onSearch }: { onSearch: (query: string, type: string, location: string) => void }) {
+export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (query: string, type: string, location: string) => void, initialLocation?: string }) {
     const [view, setView] = useState('job');
     const [query, setQuery] = useState('');
-    const [location, setLocation] = useState('');
+    const [location, setLocation] = useState(initialLocation);
+    
+    useEffect(() => {
+        setLocation(initialLocation);
+    }, [initialLocation]);
+
     const [suggestions, setSuggestions] = useState<any[]>([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const debounceTimeout = useRef<NodeJS.Timeout | null>(null);

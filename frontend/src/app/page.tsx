@@ -3,9 +3,15 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import dynamic from 'next/dynamic';
 import Hero from '../components/Hero';
+import LocationBanner from '../components/LocationBanner';
 
 const ListingCard = dynamic(() => import('../components/ListingCard'), {
   loading: () => <div className="h-64 bg-gray-100 rounded-2xl animate-pulse"></div>,
+  ssr: false
+});
+
+const ListingMap = dynamic(() => import('../components/ListingMap'), {
+  loading: () => <div className="h-96 bg-gray-100 rounded-2xl animate-pulse"></div>,
   ssr: false
 });
 
@@ -18,49 +24,36 @@ export default function Home() {
   const [currentQuery, setCurrentQuery] = useState('');
   const [currentLocation, setCurrentLocation] = useState('');
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
+  const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
 
   useEffect(() => {
-    axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/?t=${new Date().getTime()}`)
+    setLoading(true);
+    let url = `${process.env.NEXT_PUBLIC_API_URL}/api/listings/?t=${new Date().getTime()}`;
+    
+    if (currentLocation) url += `&location=${encodeURIComponent(currentLocation)}`;
+    if (activeFilter && activeFilter !== 'ALL') {
+        if (currentType === 'job') url += `&job_type=${activeFilter}`;
+        if (currentType === 'room') url += `&room_type=${activeFilter}`;
+    }
+
+    axios.get(url)
       .then(res => {
+        let filtered = res.data.filter((l: any) => l.type === currentType);
+        if (currentQuery) {
+            filtered = filtered.filter((l: any) => 
+                l.title.toLowerCase().includes(currentQuery.toLowerCase()) || 
+                l.description.toLowerCase().includes(currentQuery.toLowerCase())
+            );
+        }
         setListings(res.data);
-        const jobs = res.data.filter((l: any) => l.type === 'job');
-        setFilteredListings(jobs);
+        setFilteredListings(filtered);
         setLoading(false);
       })
       .catch(err => {
         console.error(err);
         setLoading(false);
       });
-  }, []);
-
-  useEffect(() => {
-    let filtered = listings.filter(l => l.type === currentType);
-    
-    if (currentQuery) {
-      filtered = filtered.filter(l => 
-        l.title.toLowerCase().includes(currentQuery.toLowerCase()) || 
-        l.description.toLowerCase().includes(currentQuery.toLowerCase())
-      );
-    }
-    
-    if (currentLocation) {
-      const searchLoc = currentLocation.toLowerCase();
-      filtered = filtered.filter(l => {
-        const listingLoc = l.location.toLowerCase();
-        return listingLoc.includes(searchLoc) || searchLoc.includes(listingLoc);
-      });
-    }
-
-    if (activeFilter !== 'ALL') {
-        if (currentType === 'job') {
-            filtered = filtered.filter(l => l.job_type === activeFilter);
-        } else {
-            filtered = filtered.filter(l => l.room_type === activeFilter);
-        }
-    }
-    
-    setFilteredListings(filtered);
-  }, [listings, currentType, currentQuery, currentLocation, activeFilter]);
+  }, [currentType, currentLocation, activeFilter, currentQuery]);
 
   const handleSearch = (query: string, type: string, location: string) => {
     setCurrentType(type);
@@ -71,58 +64,84 @@ export default function Home() {
     }
   };
 
-  return (
-    <main className="min-h-screen bg-gray-50 text-gray-900 font-sans pb-20">
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        <Hero onSearch={handleSearch} />
-        
-        <div className="flex flex-col sm:flex-row justify-between items-center mb-10 gap-6">
-            <h2 className="text-3xl font-black text-gray-900 tracking-tight">
-                {currentType === 'job' ? 'Latest Jobs' : 'Available Rooms'}
-            </h2>
-            
-            <div className="flex bg-gray-100/80 p-1.5 rounded-full overflow-x-auto max-w-full hide-scrollbar shadow-inner border border-gray-200/50">
-                <button 
-                    onClick={() => setActiveFilter('ALL')}
-                    className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'ALL' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}
-                >
-                    All
-                </button>
-                {currentType === 'job' ? (
-                    <>
-                        <button onClick={() => setActiveFilter('FT')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'FT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Full-time</button>
-                        <button onClick={() => setActiveFilter('PT')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'PT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Part-time</button>
-                        <button onClick={() => setActiveFilter('CT')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'CT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Contract</button>
-                        <button onClick={() => setActiveFilter('CS')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'CS' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Casual</button>
-                    </>
-                ) : (
-                    <>
-                        <button onClick={() => setActiveFilter('ST')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'ST' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Studio</button>
-                        <button onClick={() => setActiveFilter('PR')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'PR' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Private Room</button>
-                        <button onClick={() => setActiveFilter('SH')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'SH' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Shared</button>
-                    </>
-                )}
-            </div>
-        </div>
+  const handleLocationDetected = (locationName: string) => {
+    // Only auto-set if the user hasn't already typed a specific search
+    if (!currentLocation) {
+      setCurrentLocation(locationName);
+    }
+  };
 
-        {loading ? (
-          <div className="text-center py-20 text-gray-500 font-medium">Loading listings...</div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {filteredListings.length > 0 ? (
-              filteredListings.map(listing => (
-                <ListingCard key={`${listing.type}-${listing.id}`} listing={listing} />
-              ))
-            ) : (
-              <div className="col-span-full flex flex-col items-center justify-center py-24 bg-white rounded-2xl border border-gray-100 shadow-sm">
-                <span className="text-4xl mb-4">🔍</span>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">No listings found</h3>
-                <p className="text-gray-500">Try adjusting your search filters or location.</p>
+  return (
+    <>
+      <LocationBanner onLocationDetected={handleLocationDetected} />
+      <main className="min-h-screen bg-gray-50 text-gray-900 font-sans pb-20">
+        <div className="max-w-6xl mx-auto px-4 py-8">
+          <Hero onSearch={handleSearch} initialLocation={currentLocation} />
+          
+          <div className="flex flex-col sm:flex-row justify-between items-center mb-10 gap-6">
+              <h2 className="text-3xl font-black text-gray-900 tracking-tight">
+                  {currentType === 'job' ? 'Latest Jobs' : 'Available Rooms'}
+                  {currentLocation && (
+                    <span className="text-lg font-semibold text-indigo-500 ml-3">
+                      near {currentLocation.split(',')[0]}
+                    </span>
+                  )}
+              </h2>
+              <div className="flex flex-col sm:flex-row items-center gap-4">
+                  {/* View Toggles */}
+                  <div className="flex bg-gray-100 p-1 rounded-full shadow-inner border border-gray-200/50">
+                      <button onClick={() => setViewMode('grid')} className={`px-5 py-2 rounded-full text-sm font-bold transition-all duration-300 ${viewMode === 'grid' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800'}`}>Grid</button>
+                      <button onClick={() => setViewMode('map')} className={`px-5 py-2 rounded-full text-sm font-bold transition-all duration-300 ${viewMode === 'map' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800'}`}>Map</button>
+                  </div>
+
+                  <div className="flex bg-gray-100/80 p-1.5 rounded-full overflow-x-auto max-w-full hide-scrollbar shadow-inner border border-gray-200/50">
+                      <button 
+                      onClick={() => setActiveFilter('ALL')}
+                      className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'ALL' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}
+                  >
+                      All
+                  </button>
+                  {currentType === 'job' ? (
+                      <>
+                          <button onClick={() => setActiveFilter('FT')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'FT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Full-time</button>
+                          <button onClick={() => setActiveFilter('PT')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'PT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Part-time</button>
+                          <button onClick={() => setActiveFilter('CT')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'CT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Contract</button>
+                          <button onClick={() => setActiveFilter('CS')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'CS' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Casual</button>
+                      </>
+                  ) : (
+                      <>
+                          <button onClick={() => setActiveFilter('ST')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'ST' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Studio</button>
+                          <button onClick={() => setActiveFilter('PR')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'PR' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Private Room</button>
+                          <button onClick={() => setActiveFilter('SH')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'SH' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Shared</button>
+                      </>
+                  )}
+                  </div>
               </div>
-            )}
           </div>
-        )}
-      </div>
-    </main>
+
+          {loading ? (
+            <div className="text-center py-20 text-gray-500 font-medium">Loading listings...</div>
+          ) : (
+            viewMode === 'map' ? (
+                <ListingMap listings={filteredListings} />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {filteredListings.length > 0 ? (
+                  filteredListings.map(listing => (
+                    <ListingCard key={`${listing.type}-${listing.id}`} listing={listing} />
+                  ))
+                ) : (
+                  <div className="col-span-full flex flex-col items-center justify-center py-24 bg-white rounded-2xl border border-gray-100 shadow-sm">
+                    <span className="text-4xl mb-4">🔍</span>
+                    <h3 className="text-xl font-bold text-gray-900 mb-2">No listings found</h3>
+                    <p className="text-gray-500">Try adjusting your search filters or location.</p>
+                  </div>
+                )}
+              </div>
+            )
+          )}
+        </div>
+      </main>
+    </>
   );
 }

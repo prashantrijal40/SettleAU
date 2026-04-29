@@ -21,6 +21,7 @@ class CustomUser(AbstractUser):
     email = models.EmailField(unique=True)
     display_name = models.CharField(max_length=150, blank=True, null=True)
     location = models.CharField(max_length=255, blank=True, null=True)
+    is_verified = models.BooleanField(default=False)
     
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
