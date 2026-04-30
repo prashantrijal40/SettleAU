@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import ListingCard from '../../components/ListingCard';
-import { PlusCircle, UserCircle, MessageCircle, Trash2 } from 'lucide-react';
+import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function ProfileDashboard() {
@@ -26,7 +26,15 @@ export default function ProfileDashboard() {
         show_phone: false
     });
     const [saveLoading, setSaveLoading] = useState(false);
+    const [statusMessage, setStatusMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
     const router = useRouter();
+
+    useEffect(() => {
+        if (statusMessage) {
+            const timer = setTimeout(() => setStatusMessage(null), 5000);
+            return () => clearTimeout(timer);
+        }
+    }, [statusMessage]);
 
     useEffect(() => {
         const token = localStorage.getItem('access_token');
@@ -83,17 +91,26 @@ export default function ProfileDashboard() {
 
     const handleSaveProfile = async () => {
         setSaveLoading(true);
+        setStatusMessage(null);
         try {
             const token = localStorage.getItem('access_token');
             const res = await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, formData, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            alert("Profile updated successfully!");
+            
+            setProfile({
+                ...profile,
+                ...formData,
+                is_contact_email_verified: res.data.is_contact_email_verified
+            });
+            
+            let successText = "Profile updated successfully!";
             if (formData.contact_email && !res.data.is_contact_email_verified) {
-                alert("A verification link has been sent to your new contact email.");
+                successText += " A verification link has been sent to your new email.";
             }
+            setStatusMessage({ type: 'success', text: successText });
         } catch (err) {
-            alert("Failed to update profile.");
+            setStatusMessage({ type: 'error', text: "Failed to update profile. Please try again." });
         } finally {
             setSaveLoading(false);
         }
@@ -158,45 +175,36 @@ export default function ProfileDashboard() {
                 
                 {activeTab === 'settings' ? (
                     <div className="bg-white rounded-3xl border border-gray-100 p-10 shadow-sm">
-                        <div className="flex justify-between items-center mb-10">
-                            <div>
-                                <h2 className="text-2xl font-black text-gray-900">Profile Settings</h2>
-                                <p className="text-gray-500 font-medium">Customize how you appear to others on SettleAU</p>
-                            </div>
-                            <button 
-                                onClick={handleSaveProfile} 
-                                disabled={saveLoading}
-                                className="bg-indigo-600 text-white font-black py-3 px-10 rounded-2xl hover:bg-indigo-700 transition-all shadow-md hover:shadow-lg disabled:opacity-50"
-                            >
-                                {saveLoading ? 'Saving...' : 'Save Changes'}
-                            </button>
+                        <div className="mb-10">
+                            <h2 className="text-2xl font-black text-gray-900">Profile Settings</h2>
+                            <p className="text-gray-500 font-medium">Customize how you appear to others on SettleAU</p>
                         </div>
                         
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 mb-10">
                             {/* Basic Info */}
                             <div className="space-y-6">
                                 <h3 className="text-sm font-black text-gray-400 uppercase tracking-widest">Basic Information</h3>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-gray-700 font-bold mb-2 text-sm">First Name</label>
-                                        <input type="text" value={formData.first_name} onChange={e => setFormData({...formData, first_name: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-medium" placeholder="First Name" />
+                                        <label className="block text-gray-900 font-bold mb-2 text-sm">First Name</label>
+                                        <input type="text" value={formData.first_name} onChange={e => setFormData({...formData, first_name: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 placeholder-gray-400" placeholder="First Name" />
                                     </div>
                                     <div>
-                                        <label className="block text-gray-700 font-bold mb-2 text-sm">Last Name</label>
-                                        <input type="text" value={formData.last_name} onChange={e => setFormData({...formData, last_name: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-medium" placeholder="Last Name" />
+                                        <label className="block text-gray-900 font-bold mb-2 text-sm">Last Name</label>
+                                        <input type="text" value={formData.last_name} onChange={e => setFormData({...formData, last_name: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 placeholder-gray-400" placeholder="Last Name" />
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="block text-gray-700 font-bold mb-2 text-sm">Display Name</label>
-                                    <input type="text" value={formData.display_name} onChange={e => setFormData({...formData, display_name: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-medium" placeholder="Username" />
+                                    <label className="block text-gray-900 font-bold mb-2 text-sm">Display Name</label>
+                                    <input type="text" value={formData.display_name} onChange={e => setFormData({...formData, display_name: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 placeholder-gray-400" placeholder="Username" />
                                 </div>
                                 <div>
-                                    <label className="block text-gray-700 font-bold mb-2 text-sm">Organisation / Company Name</label>
-                                    <input type="text" value={formData.company_name} onChange={e => setFormData({...formData, company_name: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-medium" placeholder="Company Ltd." />
+                                    <label className="block text-gray-900 font-bold mb-2 text-sm">Organisation / Company Name</label>
+                                    <input type="text" value={formData.company_name} onChange={e => setFormData({...formData, company_name: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 placeholder-gray-400" placeholder="Company Ltd." />
                                 </div>
                                 <div>
-                                    <label className="block text-gray-700 font-bold mb-2 text-sm">Location</label>
-                                    <input type="text" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-medium" placeholder="Darwin, NT" />
+                                    <label className="block text-gray-900 font-bold mb-2 text-sm">Location</label>
+                                    <input type="text" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 placeholder-gray-400" placeholder="Darwin, NT" />
                                 </div>
                             </div>
 
@@ -205,35 +213,52 @@ export default function ProfileDashboard() {
                                 <h3 className="text-sm font-black text-gray-400 uppercase tracking-widest">Contact & Privacy</h3>
                                 <div>
                                     <div className="flex justify-between items-center mb-2">
-                                        <label className="text-gray-700 font-bold text-sm">Contact Email</label>
+                                        <label className="text-gray-900 font-bold text-sm">Contact Email</label>
                                         {profile.is_contact_email_verified ? (
                                             <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">VERIFIED</span>
                                         ) : formData.contact_email && (
                                             <span className="text-[10px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">UNVERIFIED</span>
                                         )}
                                     </div>
-                                    <input type="email" value={formData.contact_email} onChange={e => setFormData({...formData, contact_email: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-medium" placeholder="contact@example.com" />
+                                    <input type="email" value={formData.contact_email} onChange={e => setFormData({...formData, contact_email: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 placeholder-gray-400" placeholder="contact@example.com" />
                                     <div className="flex items-center mt-3">
                                         <input type="checkbox" id="show_email" checked={formData.show_email} onChange={e => setFormData({...formData, show_email: e.target.checked})} className="w-5 h-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
-                                        <label htmlFor="show_email" className="ml-2 text-sm text-gray-600 font-medium">Show email publicly on listings</label>
+                                        <label htmlFor="show_email" className="ml-2 text-sm text-gray-900 font-bold">Show email publicly on listings</label>
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label className="block text-gray-700 font-bold mb-2 text-sm">Phone Number</label>
-                                    <input type="text" value={formData.phone_number} onChange={e => setFormData({...formData, phone_number: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-medium" placeholder="+61 XXX XXX XXX" />
+                                    <label className="block text-gray-900 font-bold mb-2 text-sm">Phone Number</label>
+                                    <input type="text" value={formData.phone_number} onChange={e => setFormData({...formData, phone_number: e.target.value})} className="w-full p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 placeholder-gray-400" placeholder="+61 XXX XXX XXX" />
                                     <div className="flex items-center mt-3">
                                         <input type="checkbox" id="show_phone" checked={formData.show_phone} onChange={e => setFormData({...formData, show_phone: e.target.checked})} className="w-5 h-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
-                                        <label htmlFor="show_phone" className="ml-2 text-sm text-gray-600 font-medium">Show phone publicly on listings</label>
+                                        <label htmlFor="show_phone" className="ml-2 text-sm text-gray-900 font-bold">Show phone publicly on listings</label>
                                     </div>
                                 </div>
 
-                                <div className="p-4 bg-indigo-50 rounded-2xl">
-                                    <p className="text-xs text-indigo-700 font-medium leading-relaxed">
+                                <div className="p-6 bg-indigo-50 rounded-3xl">
+                                    <p className="text-xs text-indigo-700 font-bold leading-relaxed">
                                         <strong>Privacy Tip:</strong> Only verified contact information can be shared with other users. If you change your contact email, a new verification link will be sent.
                                     </p>
                                 </div>
                             </div>
+                        </div>
+
+                        <div className="flex flex-col items-center pt-6 border-t border-gray-100">
+                            {statusMessage && (
+                                <div className={`mb-6 p-4 rounded-2xl flex items-center shadow-lg animate-in fade-in slide-in-from-bottom-4 duration-300 ${statusMessage.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-rose-50 text-rose-700 border border-rose-100'}`}>
+                                    {statusMessage.type === 'success' ? <CheckCircle2 className="w-5 h-5 mr-3 shrink-0" /> : <XCircle className="w-5 h-5 mr-3 shrink-0" />}
+                                    <span className="font-bold text-sm">{statusMessage.text}</span>
+                                </div>
+                            )}
+                            <button 
+                                onClick={handleSaveProfile} 
+                                disabled={saveLoading}
+                                className="bg-indigo-600 text-white font-black py-4 px-20 rounded-2xl hover:bg-indigo-700 transition-all shadow-xl hover:shadow-indigo-200 hover:-translate-y-1 disabled:opacity-50 flex items-center"
+                            >
+                                {saveLoading && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
+                                {saveLoading ? 'Updating Profile...' : 'Save Changes'}
+                            </button>
                         </div>
                     </div>
                 ) : activeTab === 'messages' ? (
