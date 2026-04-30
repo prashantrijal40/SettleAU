@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView
 from users.social_auth import SocialLoginView
+from users.auth_views import PasswordResetRequestView, PasswordResetConfirmView
 from listings.views import UnifiedListingView, JobViewSet, RoomViewSet, ExportListingsView, MyListingsView, MyApplicationsView, ListingApplicationsView, UpdateApplicationStatusView, ToggleSavedListingView, MySavedListingsView
 from django.conf import settings
 from django.conf.urls.static import static
@@ -19,6 +20,8 @@ urlpatterns = [
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/register/', RegisterView.as_view(), name='register'),
     path('api/social-login/', SocialLoginView.as_view(), name='social-login'),
+    path('api/password-reset/', PasswordResetRequestView.as_view(), name='password_reset'),
+    path('api/password-reset/confirm/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
     path('accounts/', include('allauth.urls')),
     
     path('api/listings/', UnifiedListingView.as_view(), name='listings-list'),

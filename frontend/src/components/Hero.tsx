@@ -55,24 +55,24 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
     };
 
     return (
-        <div className="relative text-white p-12 sm:p-20 rounded-3xl shadow-2xl mb-12 flex flex-col items-center z-10 isolate">
+        <div className="relative text-white px-6 py-12 sm:p-20 rounded-3xl shadow-2xl mb-12 flex flex-col items-center z-10 isolate">
             {/* Animated Gradient Background */}
             <div className="absolute inset-0 -z-10 bg-gradient-to-br from-indigo-500 via-purple-600 to-blue-500 bg-[length:200%_200%] animate-[gradient_8s_ease_infinite] rounded-3xl" />
             <div className="absolute inset-0 -z-10 bg-black/10 mix-blend-multiply rounded-3xl" />
             
-            <h1 className="text-5xl sm:text-6xl font-black mb-8 text-center drop-shadow-md tracking-tight">
+            <h1 className="text-4xl sm:text-6xl font-black mb-8 text-center drop-shadow-md tracking-tight leading-tight">
                 Find your next <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-cyan-300">{view === 'job' ? 'Job' : 'Room'}</span>
             </h1>
             
             <div className="flex bg-white/20 backdrop-blur-md p-1.5 rounded-full mb-10 shadow-inner border border-white/30">
                 <button 
-                    className={`px-8 py-3 rounded-full font-bold transition-all duration-300 ${view === 'job' ? 'bg-white text-indigo-900 shadow-lg scale-105' : 'text-white hover:bg-white/10'}`}
+                    className={`px-6 sm:px-8 py-3 rounded-full font-bold transition-all duration-300 text-sm sm:text-base ${view === 'job' ? 'bg-white text-indigo-900 shadow-lg scale-105' : 'text-white hover:bg-white/10'}`}
                     onClick={() => handleToggle('job')}
                 >
                     Jobs
                 </button>
                 <button 
-                    className={`px-8 py-3 rounded-full font-bold transition-all duration-300 ${view === 'room' ? 'bg-white text-indigo-900 shadow-lg scale-105' : 'text-white hover:bg-white/10'}`}
+                    className={`px-6 sm:px-8 py-3 rounded-full font-bold transition-all duration-300 text-sm sm:text-base ${view === 'room' ? 'bg-white text-indigo-900 shadow-lg scale-105' : 'text-white hover:bg-white/10'}`}
                     onClick={() => handleToggle('room')}
                 >
                     Rooms
@@ -83,8 +83,8 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
                 <div className="flex-1 relative">
                     <input 
                         type="text" 
-                        placeholder="Search titles, skills, keywords..." 
-                        className="w-full px-5 py-4 text-gray-900 placeholder-gray-500 bg-white/90 focus:bg-white focus:outline-none rounded-xl font-medium shadow-sm transition-colors"
+                        placeholder="Search titles, skills..." 
+                        className="w-full px-5 py-4 text-gray-900 placeholder-gray-500 bg-white/90 focus:bg-white focus:outline-none rounded-xl font-medium shadow-sm transition-colors text-sm sm:text-base"
                         value={query}
                         onChange={e => setQuery(e.target.value)}
                     />
@@ -94,7 +94,7 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
                     <input 
                         type="text"
                         placeholder="Location (e.g. Darwin)..."
-                        className="w-full px-5 py-4 text-gray-900 placeholder-gray-500 bg-white/95 focus:bg-white focus:outline-none rounded-xl font-medium shadow-sm transition-colors"
+                        className="w-full px-5 py-4 text-gray-900 placeholder-gray-500 bg-white/95 focus:bg-white focus:outline-none rounded-xl font-medium shadow-sm transition-colors text-sm sm:text-base"
                         value={location}
                         onChange={handleLocationChange}
                         onBlur={() => setTimeout(() => setShowSuggestions(false), 250)}
@@ -103,7 +103,7 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
                     
                     {/* Professional Suggestions Dropdown (Ref: Screenshot 1) */}
                     {showSuggestions && (
-                        <div className="absolute top-full left-0 right-0 sm:-left-20 sm:-right-20 bg-white shadow-[0_15px_45px_rgba(0,0,0,0.15)] rounded-2xl mt-4 overflow-hidden z-[100] border border-gray-100 animate-in fade-in slide-in-from-top-2 duration-200">
+                        <div className="absolute top-full left-0 right-0 sm:-left-10 sm:-right-10 bg-white shadow-[0_15px_45px_rgba(0,0,0,0.15)] rounded-2xl mt-4 overflow-hidden z-[100] border border-gray-100 animate-in fade-in slide-in-from-top-2 duration-200">
                             {/* Header */}
                             <div className="px-6 py-4 bg-gray-50/50 border-b border-gray-100">
                                 <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Suggested locations</span>
