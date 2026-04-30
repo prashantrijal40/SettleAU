@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
+import { MapPin } from 'lucide-react';
 
 export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (query: string, type: string, location: string) => void, initialLocation?: string }) {
     const [view, setView] = useState('job');
@@ -49,13 +50,15 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
         setLocation(placeName);
         setShowSuggestions(false);
         setSuggestions([]);
+        // Trigger search immediately when a suggestion is selected
+        onSearch(query, view, placeName);
     };
 
     return (
-        <div className="relative overflow-hidden text-white p-12 sm:p-20 rounded-3xl shadow-2xl mb-12 flex flex-col items-center z-10 isolate">
+        <div className="relative text-white p-12 sm:p-20 rounded-3xl shadow-2xl mb-12 flex flex-col items-center z-10 isolate">
             {/* Animated Gradient Background */}
-            <div className="absolute inset-0 -z-10 bg-gradient-to-br from-indigo-500 via-purple-600 to-blue-500 bg-[length:200%_200%] animate-[gradient_8s_ease_infinite]" />
-            <div className="absolute inset-0 -z-10 bg-black/10 mix-blend-multiply" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-br from-indigo-500 via-purple-600 to-blue-500 bg-[length:200%_200%] animate-[gradient_8s_ease_infinite] rounded-3xl" />
+            <div className="absolute inset-0 -z-10 bg-black/10 mix-blend-multiply rounded-3xl" />
             
             <h1 className="text-5xl sm:text-6xl font-black mb-8 text-center drop-shadow-md tracking-tight">
                 Find your next <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-cyan-300">{view === 'job' ? 'Job' : 'Room'}</span>
@@ -77,37 +80,82 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 w-full max-w-4xl bg-white/20 backdrop-blur-xl p-3 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-white/40 relative z-20 transition-all hover:bg-white/30">
-                <input 
-                    type="text" 
-                    placeholder="Search titles, skills, keywords..." 
-                    className="flex-1 px-5 py-4 text-gray-900 placeholder-gray-500 bg-white/90 focus:bg-white focus:outline-none rounded-xl font-medium shadow-sm transition-colors"
-                    value={query}
-                    onChange={e => setQuery(e.target.value)}
-                />
+                <div className="flex-1 relative">
+                    <input 
+                        type="text" 
+                        placeholder="Search titles, skills, keywords..." 
+                        className="w-full px-5 py-4 text-gray-900 placeholder-gray-500 bg-white/90 focus:bg-white focus:outline-none rounded-xl font-medium shadow-sm transition-colors"
+                        value={query}
+                        onChange={e => setQuery(e.target.value)}
+                    />
+                </div>
                 
-                <div className="relative flex-1 sm:flex-none sm:w-72">
+                <div className="relative flex-1 sm:flex-none sm:w-[420px]">
                     <input 
                         type="text"
-                        placeholder="Location (e.g. London)..."
-                        className="w-full px-5 py-4 text-gray-900 placeholder-gray-500 bg-white/90 focus:bg-white focus:outline-none rounded-xl font-medium shadow-sm transition-colors"
+                        placeholder="Location (e.g. Darwin)..."
+                        className="w-full px-5 py-4 text-gray-900 placeholder-gray-500 bg-white/95 focus:bg-white focus:outline-none rounded-xl font-medium shadow-sm transition-colors"
                         value={location}
                         onChange={handleLocationChange}
-                        onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+                        onBlur={() => setTimeout(() => setShowSuggestions(false), 250)}
                         onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
                     />
                     
-                    {/* Suggestions Dropdown */}
-                    {showSuggestions && suggestions.length > 0 && (
-                        <div className="absolute top-full left-0 w-full bg-white/95 backdrop-blur-lg border border-gray-100 shadow-2xl rounded-xl mt-2 max-h-60 overflow-y-auto z-50 overflow-hidden divide-y divide-gray-100">
-                            {suggestions.map((s, idx) => (
-                                <div 
-                                    key={idx} 
-                                    className="px-5 py-3 hover:bg-indigo-50 text-gray-800 cursor-pointer text-sm transition-colors font-medium"
-                                    onClick={() => selectSuggestion(s.display_name)}
-                                >
-                                    {s.display_name}
+                    {/* Professional Suggestions Dropdown (Ref: Screenshot 1) */}
+                    {showSuggestions && (
+                        <div className="absolute top-full left-0 right-0 sm:-left-20 sm:-right-20 bg-white shadow-[0_15px_45px_rgba(0,0,0,0.15)] rounded-2xl mt-4 overflow-hidden z-[100] border border-gray-100 animate-in fade-in slide-in-from-top-2 duration-200">
+                            {/* Header */}
+                            <div className="px-6 py-4 bg-gray-50/50 border-b border-gray-100">
+                                <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Suggested locations</span>
+                            </div>
+
+                            <div className="max-h-80 overflow-y-auto divide-y divide-gray-50">
+                                {suggestions.length > 0 ? (
+                                    suggestions.map((s, idx) => (
+                                        <div 
+                                            key={idx} 
+                                            className="px-6 py-4 hover:bg-gray-50 text-gray-800 cursor-pointer transition-all duration-200 flex items-center gap-4 group"
+                                            onMouseDown={(e) => {
+                                                e.preventDefault();
+                                                selectSuggestion(s.display_name);
+                                            }}
+                                        >
+                                            <div className="bg-gray-100 p-2.5 rounded-xl text-gray-500 group-hover:bg-white group-hover:shadow-sm transition-all">
+                                                <MapPin className="w-5 h-5" />
+                                            </div>
+                                            <div className="flex-1 overflow-hidden">
+                                                <p className="text-sm font-semibold text-gray-900 truncate">
+                                                    {s.display_name.split(',')[0]}
+                                                </p>
+                                                <p className="text-xs text-gray-500 truncate mt-0.5">
+                                                    {s.display_name.split(',').slice(1).join(',').trim()}
+                                                </p>
+                                            </div>
+                                            <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <div className="w-6 h-6 rounded-full border border-gray-300 flex items-center justify-center text-gray-400">
+                                                    <span className="text-lg leading-none">+</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))
+                                ) : (
+                                    <div className="px-6 py-8 text-center text-gray-400 italic text-sm">
+                                        Type more to find locations...
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Footer */}
+                            {location && (
+                                <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
+                                    <span className="text-sm text-gray-600">
+                                        Search for: <strong className="text-gray-900 ml-1">{location}</strong>
+                                    </span>
+                                    <div className="text-xs text-indigo-600 font-bold hover:underline cursor-pointer" onClick={() => handleSearch()}>
+                                        Go &rarr;
+                                    </div>
                                 </div>
-                            ))}
+                            )}
                         </div>
                     )}
                 </div>
@@ -125,6 +173,28 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
                     0% { background-position: 0% 50%; }
                     50% { background-position: 100% 50%; }
                     100% { background-position: 0% 50%; }
+                }
+                
+                .animate-in {
+                    animation-fill-mode: forwards;
+                }
+                
+                .fade-in {
+                    animation: fade-in 0.2s ease-out;
+                }
+                
+                .slide-in-from-top-2 {
+                    animation: slide-in-from-top 0.2s ease-out;
+                }
+                
+                @keyframes fade-in {
+                    from { opacity: 0; }
+                    to { opacity: 1; }
+                }
+                
+                @keyframes slide-in-from-top {
+                    from { transform: translateY(-8px); }
+                    to { transform: translateY(0); }
                 }
             `}} />
         </div>

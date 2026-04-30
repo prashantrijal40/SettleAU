@@ -41,56 +41,60 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
             return;
         }
 
-        navigator.geolocation.getCurrentPosition(
-            async (position) => {
+        // Use a Promise to separate the native callback from our logic
+        // This avoids ReferenceErrors when extensions interfere with the callback scope
+        const getPosition = (): Promise<GeolocationPosition> => {
+            return new Promise((resolve, reject) => {
+                navigator.geolocation.getCurrentPosition(resolve, reject, {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 300000
+                });
+            });
+        };
+
+        getPosition()
+            .then(async (position) => {
+                const { latitude, longitude } = position.coords;
+                let locationName = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
+                
                 try {
-                    const { latitude, longitude } = position.coords;
+                    const res = await fetch(
+                        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=12&addressdetails=1`
+                    );
+                    const data = await res.json();
                     
-                    let locationName = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
+                    const addr = data.address;
+                    const parts = [
+                        addr.suburb || addr.neighbourhood || addr.town || '',
+                        addr.city || addr.municipality || '',
+                        addr.state || ''
+                    ].filter(Boolean);
                     
-                    try {
-                        // Reverse geocode to get a readable city/suburb name
-                        const res = await fetch(
-                            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=12&addressdetails=1`
-                        );
-                        const data = await res.json();
-                        
-                        // Build a nice location string (suburb + city + state)
-                        const addr = data.address;
-                        const parts = [
-                            addr.suburb || addr.neighbourhood || addr.town || '',
-                            addr.city || addr.municipality || '',
-                            addr.state || ''
-                        ].filter(Boolean);
-                        
-                        const resolvedName = parts.join(', ') || data.display_name?.split(',').slice(0, 3).join(',');
-                        if (resolvedName) {
-                            locationName = resolvedName;
-                        }
-                    } catch (geocodeErr) {
-                        console.warn('Reverse geocoding failed, using coordinates:', geocodeErr);
+                    const resolvedName = parts.join(', ') || data.display_name?.split(',').slice(0, 3).join(',');
+                    if (resolvedName) {
+                        locationName = resolvedName;
                     }
-                    
-                    setDetectedLocation(locationName);
-                    localStorage.setItem('user_geolocation', locationName);
-                    onLocationDetected(locationName);
-                    setShowBanner(false);
-                } catch (err) {
-                    console.error('Location processing error:', err);
-                } finally {
-                    setLoading(false);
+                } catch (geocodeErr) {
+                    console.warn('Geocoding error:', geocodeErr);
                 }
-            },
-            (error) => {
-                console.error('Geolocation error:', error);
-                setLoading(false);
+                
+                setDetectedLocation(locationName);
+                localStorage.setItem('user_geolocation', locationName);
+                onLocationDetected(locationName);
+                setShowBanner(false);
+            })
+            .catch((error) => {
                 if (error.code === error.PERMISSION_DENIED) {
                     alert('Location permission was denied. You can still search by typing a location.');
                     handleDismiss();
+                } else {
+                    console.error('Geolocation error:', error);
                 }
-            },
-            { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
-        );
+            })
+            .finally(() => {
+                setLoading(false);
+            });
     };
 
     const handleDismiss = () => {
