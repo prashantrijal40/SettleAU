@@ -30,7 +30,12 @@ export default function Home() {
     setLoading(true);
     let url = `${process.env.NEXT_PUBLIC_API_URL}/api/listings/?t=${new Date().getTime()}`;
     
-    if (currentLocation) url += `&location=${encodeURIComponent(currentLocation)}`;
+    // Extract the primary location part (e.g., "Darwin") from long strings
+    const searchLocation = currentLocation.includes(',') 
+        ? currentLocation.split(',')[0].trim() 
+        : currentLocation;
+
+    if (searchLocation) url += `&location=${encodeURIComponent(searchLocation)}`;
     if (activeFilter && activeFilter !== 'ALL') {
         if (currentType === 'job') url += `&job_type=${activeFilter}`;
         if (currentType === 'room') url += `&room_type=${activeFilter}`;

@@ -17,7 +17,7 @@ export default function ListingCard({ listing, isOwner = false }: { listing: any
             return;
         }
         try {
-            await axios.post(`http://127.0.0.1:8000/api/listings/${listing.type}/${listing.id}/save/`, {}, {
+            await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/${listing.type}/${listing.id}/save/`, {}, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setIsSaved(!isSaved);
