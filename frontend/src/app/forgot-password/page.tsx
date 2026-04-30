@@ -60,9 +60,9 @@ export default function ForgotPassword() {
                     </button>
 
                     {message && (
-                        <div className={`p-4 rounded-xl flex items-center justify-center text-sm font-bold ${isError ? 'bg-rose-50 text-rose-600 border border-rose-100' : 'bg-emerald-50 text-emerald-600 border border-emerald-100'}`}>
-                            {isError ? <AlertCircle className="w-5 h-5 mr-2" /> : <CheckCircle2 className="w-5 h-5 mr-2" />}
-                            {message}
+                        <div className={`p-4 rounded-xl flex flex-col items-center justify-center text-center text-sm font-bold animate-in fade-in slide-in-from-top-2 duration-300 ${isError ? 'bg-rose-50 text-rose-600 border border-rose-100' : 'bg-emerald-50 text-emerald-600 border border-emerald-100'}`}>
+                            {isError ? <AlertCircle className="w-6 h-6 mb-2" /> : <CheckCircle2 className="w-6 h-6 mb-2" />}
+                            <p className="leading-relaxed">{message}</p>
                         </div>
                     )}
                 </form>
