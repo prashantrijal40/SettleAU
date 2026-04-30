@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from listings.models import JobListing, RoomListing
 from .models import Notification
+from django.conf import settings
 
 class RegisterView(generics.CreateAPIView):
     queryset = CustomUser.objects.all()
