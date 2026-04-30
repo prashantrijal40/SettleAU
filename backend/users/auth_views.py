@@ -20,6 +20,7 @@ class PasswordResetRequestView(APIView):
         
         # Check if user exists
         if not User.objects.filter(email=email).exists():
+            print(f"Password reset requested for non-existent email: {email}")
             # For security reasons, don't reveal if user exists or not
             return Response({'message': 'If an account exists with this email, a password reset link has been sent.'})
 
