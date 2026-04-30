@@ -128,9 +128,11 @@ export default function ListingDetail() {
                             {/* Rendering HTML carefully since we used React Quill */}
                             <div dangerouslySetInnerHTML={{ __html: listing.description }} className="bg-white" />
                         </div>
-                        <div>
+                        <div className="relative z-0">
                             <h3 className="text-xl font-bold text-gray-900 mb-3">Location</h3>
-                            <MapComponent locationString={listing.location} />
+                            <div className="rounded-xl overflow-hidden shadow-inner border border-gray-100">
+                                <MapComponent locationString={listing.location} />
+                            </div>
                         </div>
                     </div>
 
