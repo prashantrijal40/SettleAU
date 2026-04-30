@@ -25,16 +25,19 @@ class PasswordResetRequestView(APIView):
 
         form = PasswordResetForm({'email': email})
         if form.is_valid():
-            # This uses Django's built-in password reset email logic
-            # It requires EMAIL_BACKEND to be configured in settings.py
-            form.save(
-                request=request,
-                use_https=True,
-                from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@settleau.com'),
-                email_template_name='registration/password_reset_email.html',
-                subject_template_name='registration/password_reset_subject.txt',
-            )
-            return Response({'message': 'If an account exists with this email, a password reset link has been sent.'})
+            try:
+                form.save(
+                    request=request,
+                    use_https=True,
+                    from_email=getattr(settings, 'DEFAULT_FROM_EMAIL'),
+                    email_template_name='registration/password_reset_email.html',
+                    subject_template_name='registration/password_reset_subject.txt',
+                )
+                return Response({'message': 'If an account exists with this email, a password reset link has been sent.'})
+            except Exception as e:
+                print(f"Email sending failed: {str(e)}")
+                # For development/debugging, return the error. In production, you might want to log it and return a generic message.
+                return Response({'error': f'Failed to send email: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         return Response({'error': 'Invalid email'}, status=status.HTTP_400_BAD_REQUEST)
 
 class PasswordResetConfirmView(APIView):
