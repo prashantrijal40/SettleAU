@@ -4,8 +4,8 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from django.conf import settings
-from django.utils.http import urlsafe_base64_decode
-from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django.utils.encoding import force_str, force_bytes
 from django.contrib.auth.tokens import default_token_generator
 
 User = get_user_model()
@@ -24,22 +24,46 @@ class PasswordResetRequestView(APIView):
             # For security reasons, don't reveal if user exists or not
             return Response({'message': 'If an account exists with this email, a password reset link has been sent.'})
 
-        form = PasswordResetForm({'email': email})
-        if form.is_valid():
+        user = User.objects.filter(email=email, is_active=True).first()
+        if user:
             try:
-                form.save(
-                    request=request,
-                    use_https=True,
-                    from_email=getattr(settings, 'DEFAULT_FROM_EMAIL'),
-                    email_template_name='registration/password_reset_email.html',
-                    subject_template_name='registration/password_reset_subject.txt',
+                # We use Django's internal helper to send the email
+                # but we bypass the form's "has_usable_password" check 
+                # so social users can set a password for the first time.
+                from django.contrib.auth.forms import PasswordResetForm
+                form = PasswordResetForm()
+                
+                # These are the same parameters Django uses internally
+                ctx = {
+                    'email': user.email,
+                    'domain': 'main.djnd16awas7kh.amplifyapp.com',
+                    'site_name': 'SettleAU',
+                    'uid': urlsafe_base64_encode(force_bytes(user.pk)),
+                    'user': user,
+                    'token': default_token_generator.make_token(user),
+                    'protocol': 'https',
+                }
+                
+                from django.template.loader import render_to_string
+                email_content = render_to_string('registration/password_reset_email.html', ctx)
+                subject = render_to_string('registration/password_reset_subject.txt', ctx).strip()
+                
+                from django.core.mail import send_mail
+                send_mail(
+                    subject,
+                    email_content,
+                    settings.DEFAULT_FROM_EMAIL,
+                    [user.email],
+                    fail_silently=False,
                 )
+                
                 return Response({'message': 'If an account exists with this email, a password reset link has been sent.'})
             except Exception as e:
                 print(f"Email sending failed: {str(e)}")
-                # For development/debugging, return the error. In production, you might want to log it and return a generic message.
                 return Response({'error': f'Failed to send email: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        return Response({'error': 'Invalid email'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        print(f"Password reset requested for non-existent email: {email}")
+        return Response({'message': 'If an account exists with this email, a password reset link has been sent.'})
 
 class PasswordResetConfirmView(APIView):
     permission_classes = []
