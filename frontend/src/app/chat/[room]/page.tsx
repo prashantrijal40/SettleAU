@@ -14,14 +14,18 @@ export default function ChatRoom() {
     const [roomTitle, setRoomTitle] = useState(roomName);
     const [mySenderName, setMySenderName] = useState('User');
     const ws = useRef<WebSocket | null>(null);
-    const messagesEndRef = useRef<HTMLDivElement>(null);
+    const scrollContainerRef = useRef<HTMLDivElement>(null);
 
     const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        if (scrollContainerRef.current) {
+            scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+        }
     };
 
     useEffect(() => {
-        scrollToBottom();
+        // Use a small timeout to ensure DOM has updated
+        const timer = setTimeout(scrollToBottom, 100);
+        return () => clearTimeout(timer);
     }, [messages]);
 
     useEffect(() => {
@@ -111,7 +115,7 @@ export default function ChatRoom() {
                 </div>
                 
                 {/* Messaging Area */}
-                <div className="flex-1 px-6 py-8 overflow-y-auto bg-[#F8F9FD]/50 space-y-6 no-scrollbar scroll-smooth">
+                <div ref={scrollContainerRef} className="flex-1 px-6 py-8 overflow-y-auto bg-[#F8F9FD]/50 space-y-6 no-scrollbar scroll-smooth">
                     {messages.length === 0 && (
                         <div className="flex flex-col items-center justify-center h-full opacity-30">
                             <MessageSquare className="w-16 h-16 text-indigo-300 mb-4" />
@@ -146,8 +150,6 @@ export default function ChatRoom() {
                             </div>
                         );
                     })}
-                    {/* Replaced scrollIntoView with a simple anchor to prevent page jumping */}
-                    <div ref={messagesEndRef} className="h-2" />
                 </div>
 
                 {/* Modern Input Area */}
