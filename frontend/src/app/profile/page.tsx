@@ -1,12 +1,12 @@
 "use client";
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, Suspense } from 'react';
 import axios from 'axios';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ListingCard from '../../components/ListingCard';
 import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
-export default function ProfileDashboard() {
+function ProfileDashboardContent() {
     const searchParams = useSearchParams();
     const initialTab = (searchParams.get('tab') as any) || 'listings';
 
@@ -281,119 +281,125 @@ export default function ProfileDashboard() {
                     </div>
                 ) : activeTab === 'messages' ? (
                     chats.length === 0 ? (
-                        <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center shadow-sm">
-                            <p className="text-gray-500 mb-6 text-lg">You have no active conversations yet.</p>
+                        <div className="bg-white rounded-3xl border border-gray-100 p-12 text-center shadow-sm">
+                            <MessageCircle className="w-16 h-16 text-indigo-200 mx-auto mb-4" />
+                            <h3 className="text-xl font-black text-gray-900 mb-2">No conversations yet</h3>
+                            <p className="text-gray-500 font-medium max-w-sm mx-auto">Start chatting with sellers or job posters to see your messages here.</p>
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 gap-4">
-                            {chats.map((chat: any) => (
-                                <Link href={`/chat/${chat.room_name}`} key={chat.room_name} className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex items-center justify-between hover:shadow-md transition">
-                                    <div>
-                                        <h3 className="text-xl font-bold text-gray-900">{chat.title}</h3>
-                                        <p className="text-gray-500 mt-1 line-clamp-1"><span className="font-semibold">{chat.sender}:</span> {chat.last_message}</p>
+                            {chats.map(chat => (
+                                <Link 
+                                    key={chat.room_name} 
+                                    href={`/chat/${chat.room_name}`}
+                                    className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between group"
+                                >
+                                    <div className="flex items-center space-x-5">
+                                        <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 font-black group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                                            <MessageCircle className="w-6 h-6" />
+                                        </div>
+                                        <div>
+                                            <h4 className="text-lg font-black text-gray-900 group-hover:text-indigo-600 transition-colors">{chat.room_title}</h4>
+                                            <p className="text-gray-500 font-medium text-sm">Last message: {chat.last_message ? chat.last_message.substring(0, 40) + '...' : 'Start chatting'}</p>
+                                        </div>
                                     </div>
-                                    <div className="text-right">
-                                        <span className="text-xs font-semibold text-gray-400 block mb-2">{new Date(chat.last_message_time).toLocaleString()}</span>
-                                        <span className="bg-indigo-50 text-indigo-700 px-4 py-2 rounded-lg text-sm font-bold">Open Chat</span>
-                                    </div>
+                                    <span className="text-indigo-600 font-black text-sm opacity-0 group-hover:opacity-100 transition-opacity">Open Chat &rarr;</span>
                                 </Link>
                             ))}
                         </div>
                     )
-                ) : activeTab === 'listings' ? (
-                    listings.length === 0 ? (
-                        <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center shadow-sm">
-                            <p className="text-gray-500 mb-6 text-lg">You haven't posted any jobs or rooms yet.</p>
-                            <Link href="/post" className="text-indigo-600 font-bold hover:underline">Create your first listing now &rarr;</Link>
+                ) : activeTab === 'applications' ? (
+                    applications.length === 0 ? (
+                        <div className="bg-white rounded-3xl border border-gray-100 p-12 text-center shadow-sm">
+                            <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <PlusCircle className="w-8 h-8 text-gray-300" />
+                            </div>
+                            <h3 className="text-xl font-black text-gray-900 mb-2">No applications found</h3>
+                            <p className="text-gray-500 font-medium max-w-sm mx-auto">You haven't applied to any jobs yet. Browse listings to get started!</p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {listings.map(listing => (
-                                <div key={`${listing.type}-${listing.id}`} className="flex flex-col space-y-3">
-                                    <div className="relative">
-                                        <div className="absolute top-4 right-4 z-10 bg-black/50 backdrop-blur-md text-white px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide">
-                                            Your {listing.type === 'job' ? 'Job' : 'Room'}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            {applications.map(app => (
+                                <div key={app.id} className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+                                    <div className="p-6 flex-1">
+                                        <div className="flex justify-between items-start mb-4">
+                                            <h4 className="text-xl font-black text-gray-900">{app.job_title}</h4>
+                                            <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
+                                                app.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 
+                                                app.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700'
+                                            }`}>
+                                                {app.status}
+                                            </span>
                                         </div>
-                                        <ListingCard listing={listing} isOwner={true} />
+                                        <p className="text-gray-500 font-medium text-sm line-clamp-3 mb-6">Applied on {new Date(app.created_at).toLocaleDateString()}</p>
                                     </div>
-                                    <button 
-                                        onClick={() => {
-                                            if (confirm("Are you sure you want to delete this listing? This action cannot be undone.")) {
-                                                axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/api/${listing.type}s/${listing.id}/`, { headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` } })
-                                                    .then(() => setListings(listings.filter(l => l.id !== listing.id || l.type !== listing.type)));
-                                            }
-                                        }}
-                                        className="w-full bg-white border-2 border-rose-100 hover:bg-rose-50 text-rose-600 hover:text-rose-700 px-4 py-3 rounded-xl text-sm font-bold shadow-sm transition-all flex items-center justify-center"
-                                    >
-                                        <Trash2 className="w-5 h-5 mr-2" /> Delete This Listing
-                                    </button>
+                                    <Link href={`/listing/job/${app.job}`} className="block w-full py-4 bg-gray-50 text-center font-black text-gray-700 hover:bg-indigo-600 hover:text-white transition-all border-t border-gray-100">
+                                        View Listing
+                                    </Link>
                                 </div>
                             ))}
                         </div>
                     )
                 ) : activeTab === 'saved' ? (
                     savedListings.length === 0 ? (
-                        <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center shadow-sm">
-                            <p className="text-gray-500 mb-6 text-lg">You haven't saved any listings to your watchlist yet.</p>
-                            <Link href="/" className="text-indigo-600 font-bold hover:underline">Explore Marketplace &rarr;</Link>
+                        <div className="bg-white rounded-3xl border border-gray-100 p-12 text-center shadow-sm">
+                            <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <PlusCircle className="w-8 h-8 text-gray-300" />
+                            </div>
+                            <h3 className="text-xl font-black text-gray-900 mb-2">No saved listings</h3>
+                            <p className="text-gray-500 font-medium max-w-sm mx-auto">Items you save will appear here for easy access later.</p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {savedListings.map(listing => (
-                                <div key={`${listing.type}-${listing.id}`} className="relative group">
-                                    <ListingCard listing={listing} />
-                                </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                            {savedListings.map(item => (
+                                <ListingCard key={item.id} listing={item} />
                             ))}
                         </div>
                     )
                 ) : (
-                    applications.length === 0 ? (
-                        <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center shadow-sm">
-                            <p className="text-gray-500 mb-6 text-lg">You haven't applied to any jobs yet.</p>
-                            <Link href="/" className="text-indigo-600 font-bold hover:underline">Browse jobs now &rarr;</Link>
+                    listings.length === 0 ? (
+                        <div className="bg-white rounded-3xl border border-gray-100 p-12 text-center shadow-sm">
+                            <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <PlusCircle className="w-8 h-8 text-gray-300" />
+                            </div>
+                            <h3 className="text-xl font-black text-gray-900 mb-2">You have no active listings</h3>
+                            <p className="text-gray-500 font-medium max-w-sm mx-auto">Create a listing to reach thousands of people in Australia.</p>
                         </div>
                     ) : (
-                        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                            <table className="min-w-full divide-y divide-gray-200">
-                                <thead className="bg-gray-50">
-                                    <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Job Title</th>
-                                        <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Location</th>
-                                        <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Type</th>
-                                        <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Applied On</th>
-                                        <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th>
-                                        <th className="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="bg-white divide-y divide-gray-200">
-                                    {applications.map(app => (
-                                        <tr key={app.id} className="hover:bg-gray-50 transition">
-                                            <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900">
-                                                <Link href={`/listing/job/${app.job}`} className="hover:text-indigo-600 transition">
-                                                    {app.job_title}
-                                                </Link>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{app.job_location}</td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{app.job_type}</td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{new Date(app.applied_at).toLocaleDateString()}</td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                                    {app.status}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                                <Link href={`/chat/job_${app.job}`} className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded-lg transition border border-indigo-100 hover:bg-indigo-100 inline-flex items-center">
-                                                    <MessageCircle className="w-4 h-4 mr-1" /> Chat
-                                                </Link>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                            {listings.map(listing => (
+                                <div key={listing.id} className="relative group">
+                                    <ListingCard listing={listing} />
+                                    <button 
+                                        onClick={() => {
+                                            if (confirm("Are you sure you want to delete this listing?")) {
+                                                const token = localStorage.getItem('access_token');
+                                                const type = listing.job_title ? 'jobs' : 'rooms';
+                                                axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/api/${type}/${listing.id}/`, {
+                                                    headers: { Authorization: `Bearer ${token}` }
+                                                }).then(() => {
+                                                    setListings(listings.filter(l => l.id !== listing.id));
+                                                });
+                                            }
+                                        }}
+                                        className="absolute top-4 left-4 bg-white/90 backdrop-blur-md p-2 rounded-xl text-rose-500 opacity-0 group-hover:opacity-100 transition-all shadow-lg hover:bg-rose-500 hover:text-white"
+                                    >
+                                        <Trash2 className="w-5 h-5" />
+                                    </button>
+                                </div>
+                            ))}
                         </div>
                     )
                 )}
             </div>
         </div>
+    );
+}
+
+export default function ProfileDashboard() {
+    return (
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading Profile...</div>}>
+            <ProfileDashboardContent />
+        </Suspense>
     );
 }
