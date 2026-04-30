@@ -141,7 +141,7 @@ function LoginForm() {
                     <div>
                         <div className="flex justify-between items-center mb-2">
                             <label className="block text-sm font-bold text-gray-700">Password</label>
-                            <a href="#" className="text-sm font-semibold text-indigo-600 hover:text-indigo-500 transition-colors">Forgot password?</a>
+                            <Link href="/forgot-password" title="Reset your password" className="text-sm font-semibold text-indigo-600 hover:text-indigo-500 transition-colors">Forgot password?</Link>
                         </div>
                         <div className="relative">
                             <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
