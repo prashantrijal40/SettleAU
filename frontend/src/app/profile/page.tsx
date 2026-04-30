@@ -299,7 +299,10 @@ function ProfileDashboardContent() {
                                             <MessageCircle className="w-6 h-6" />
                                         </div>
                                         <div>
-                                            <h4 className="text-lg font-black text-gray-900 group-hover:text-indigo-600 transition-colors">{chat.room_title}</h4>
+                                            <h4 className="text-lg font-black text-gray-900 group-hover:text-indigo-600 transition-colors">
+                                                {chat.room_name?.startsWith('job_') ? 'Job: ' : chat.room_name?.startsWith('room_') ? 'Room: ' : ''}
+                                                {chat.title}
+                                            </h4>
                                             <p className="text-gray-500 font-medium text-sm">Last message: {chat.last_message ? chat.last_message.substring(0, 40) + '...' : 'Start chatting'}</p>
                                         </div>
                                     </div>
