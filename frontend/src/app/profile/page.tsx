@@ -1,17 +1,20 @@
 "use client";
 import { useEffect, useState, useRef } from 'react';
 import axios from 'axios';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import ListingCard from '../../components/ListingCard';
 import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function ProfileDashboard() {
+    const searchParams = useSearchParams();
+    const initialTab = (searchParams.get('tab') as any) || 'listings';
+
     const [listings, setListings] = useState<any[]>([]);
     const [applications, setApplications] = useState<any[]>([]);
     const [savedListings, setSavedListings] = useState<any[]>([]);
     const [chats, setChats] = useState<any[]>([]);
-    const [activeTab, setActiveTab] = useState<'listings' | 'applications' | 'saved' | 'messages' | 'settings'>('listings');
+    const [activeTab, setActiveTab] = useState<'listings' | 'applications' | 'saved' | 'messages' | 'settings'>(initialTab);
     const [loading, setLoading] = useState(true);
     const [profile, setProfile] = useState<any>({});
     const [formData, setFormData] = useState({
@@ -29,6 +32,13 @@ export default function ProfileDashboard() {
     const [statusMessage, setStatusMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
     const router = useRouter();
     const settingsRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const tab = searchParams.get('tab');
+        if (tab && ['listings', 'applications', 'saved', 'messages', 'settings'].includes(tab)) {
+            setActiveTab(tab as any);
+        }
+    }, [searchParams]);
 
     useEffect(() => {
         if (activeTab === 'settings' && settingsRef.current) {
@@ -184,7 +194,14 @@ export default function ProfileDashboard() {
                     <div ref={settingsRef} className="bg-white rounded-3xl border border-gray-100 p-10 shadow-sm scroll-mt-24">
                         <div className="mb-10">
                             <h2 className="text-2xl font-black text-gray-900">Profile Settings</h2>
-                            <p className="text-gray-500 font-medium">Customize how you appear to others on SettleAU</p>
+                            <p className="text-gray-500 font-medium mb-6">Customize how you appear to others on SettleAU</p>
+                            
+                            {statusMessage && (
+                                <div className={`mb-6 p-4 rounded-2xl flex items-center shadow-lg animate-in fade-in slide-in-from-top-4 duration-300 ${statusMessage.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-rose-50 text-rose-700 border border-rose-100'}`}>
+                                    {statusMessage.type === 'success' ? <CheckCircle2 className="w-5 h-5 mr-3 shrink-0" /> : <XCircle className="w-5 h-5 mr-3 shrink-0" />}
+                                    <span className="font-bold text-sm">{statusMessage.text}</span>
+                                </div>
+                            )}
                         </div>
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-10 mb-10">
@@ -252,12 +269,6 @@ export default function ProfileDashboard() {
                         </div>
 
                         <div className="flex flex-col items-center pt-6 border-t border-gray-100">
-                            {statusMessage && (
-                                <div className={`mb-6 p-4 rounded-2xl flex items-center shadow-lg animate-in fade-in slide-in-from-bottom-4 duration-300 ${statusMessage.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-rose-50 text-rose-700 border border-rose-100'}`}>
-                                    {statusMessage.type === 'success' ? <CheckCircle2 className="w-5 h-5 mr-3 shrink-0" /> : <XCircle className="w-5 h-5 mr-3 shrink-0" />}
-                                    <span className="font-bold text-sm">{statusMessage.text}</span>
-                                </div>
-                            )}
                             <button 
                                 onClick={handleSaveProfile} 
                                 disabled={saveLoading}

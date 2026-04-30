@@ -87,7 +87,7 @@ export default function ChatRoom() {
                 <div className="px-6 py-4 bg-white border-b border-gray-100 flex items-center justify-between z-10 shadow-sm">
                     <div className="flex items-center space-x-4">
                         <button 
-                            onClick={() => router.back()}
+                            onClick={() => router.push('/profile?tab=messages')}
                             className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500"
                         >
                             <ChevronLeft className="w-6 h-6" />
@@ -111,7 +111,7 @@ export default function ChatRoom() {
                 </div>
                 
                 {/* Messaging Area */}
-                <div className="flex-1 px-6 py-8 overflow-y-auto bg-[#F8F9FD]/50 space-y-6 no-scrollbar">
+                <div className="flex-1 px-6 py-8 overflow-y-auto bg-[#F8F9FD]/50 space-y-6 no-scrollbar scroll-smooth">
                     {messages.length === 0 && (
                         <div className="flex flex-col items-center justify-center h-full opacity-30">
                             <MessageSquare className="w-16 h-16 text-indigo-300 mb-4" />
@@ -146,7 +146,8 @@ export default function ChatRoom() {
                             </div>
                         );
                     })}
-                    <div ref={messagesEndRef} />
+                    {/* Replaced scrollIntoView with a simple anchor to prevent page jumping */}
+                    <div ref={messagesEndRef} className="h-2" />
                 </div>
 
                 {/* Modern Input Area */}
