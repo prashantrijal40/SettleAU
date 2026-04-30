@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView
+from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView
 from users.social_auth import SocialLoginView
 from users.auth_views import PasswordResetRequestView, PasswordResetConfirmView
 from listings.views import UnifiedListingView, JobViewSet, RoomViewSet, ExportListingsView, MyListingsView, MyApplicationsView, ListingApplicationsView, UpdateApplicationStatusView, ToggleSavedListingView, MySavedListingsView
@@ -22,6 +22,7 @@ urlpatterns = [
     path('api/social-login/', SocialLoginView.as_view(), name='social-login'),
     path('api/password-reset/', PasswordResetRequestView.as_view(), name='password_reset'),
     path('api/password-reset/confirm/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
+    path('api/verify-contact-email/', VerifyContactEmailView.as_view(), name='verify-contact-email'),
     path('accounts/', include('allauth.urls')),
     
     path('api/listings/', UnifiedListingView.as_view(), name='listings-list'),

@@ -23,9 +23,10 @@ class SavedListingSerializer(serializers.ModelSerializer):
         model = SavedListing
         fields = '__all__'
 
+from users.serializers import PublicUserSerializer
+
 class JobSerializer(serializers.ModelSerializer):
-    owner_email = serializers.ReadOnlyField(source='owner.email')
-    owner_is_verified = serializers.ReadOnlyField(source='owner.is_verified')
+    owner_details = PublicUserSerializer(source='owner', read_only=True)
     gallery = serializers.SerializerMethodField()
     is_saved = serializers.SerializerMethodField()
 
@@ -54,8 +55,7 @@ class JobSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
 
 class RoomSerializer(serializers.ModelSerializer):
-    owner_email = serializers.ReadOnlyField(source='owner.email')
-    owner_is_verified = serializers.ReadOnlyField(source='owner.is_verified')
+    owner_details = PublicUserSerializer(source='owner', read_only=True)
     gallery = serializers.SerializerMethodField()
     is_saved = serializers.SerializerMethodField()
 
@@ -79,7 +79,6 @@ class RoomSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         user = self.context['request'].user
-        # Assuming anyone can post a room, maybe ensure a profile exists if desired
-        SeekerProfile.objects.get_or_create(user=user) # Optional, or just pass
+        SeekerProfile.objects.get_or_create(user=user)
         validated_data['owner'] = user
         return super().create(validated_data)

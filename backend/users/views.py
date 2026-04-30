@@ -76,6 +76,12 @@ class MyChatsView(APIView):
         chats_data.sort(key=lambda x: x['last_message_time'], reverse=True)
         return Response(chats_data)
 
+from django.core.mail import send_mail
+from django.utils.http import urlsafe_base64_encode
+from django.utils.encoding import force_bytes
+from django.contrib.auth.tokens import default_token_generator
+from django.template.loader import render_to_string
+
 class ProfileView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -83,16 +89,74 @@ class ProfileView(APIView):
         user = request.user
         return Response({
             'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
             'display_name': user.display_name,
-            'location': user.location
+            'location': user.location,
+            'phone_number': user.phone_number,
+            'contact_email': user.contact_email,
+            'company_name': user.company_name,
+            'show_email': user.show_email,
+            'show_phone': user.show_phone,
+            'is_contact_email_verified': user.is_contact_email_verified
         })
 
     def put(self, request):
         user = request.user
+        old_contact_email = user.contact_email
+        
+        user.first_name = request.data.get('first_name', user.first_name)
+        user.last_name = request.data.get('last_name', user.last_name)
         user.display_name = request.data.get('display_name', user.display_name)
         user.location = request.data.get('location', user.location)
+        user.phone_number = request.data.get('phone_number', user.phone_number)
+        user.contact_email = request.data.get('contact_email', user.contact_email)
+        user.company_name = request.data.get('company_name', user.company_name)
+        user.show_email = request.data.get('show_email', user.show_email)
+        user.show_phone = request.data.get('show_phone', user.show_phone)
+        
+        # If contact email changed, reset verification and send email
+        if user.contact_email and user.contact_email != old_contact_email:
+            user.is_contact_email_verified = False
+            self.send_verification_email(user)
+            
         user.save()
-        return Response({'status': 'Profile updated'})
+        return Response({'status': 'Profile updated', 'is_contact_email_verified': user.is_contact_email_verified})
+
+    def send_verification_email(self, user):
+        token = default_token_generator.make_token(user)
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        
+        # We'll use a specific verification link
+        verify_url = f"https://main.djnd16awas7kh.amplifyapp.com/verify-email?uidb64={uid}&token={token}"
+        
+        subject = "Verify your contact email - SettleAU"
+        message = f"Please click the link below to verify your contact email:\n\n{verify_url}\n\nIf you didn't request this, please ignore this email."
+        
+        try:
+            send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, [user.contact_email])
+        except Exception as e:
+            print(f"Failed to send verification email: {e}")
+
+class VerifyContactEmailView(APIView):
+    def get(self, request):
+        uidb64 = request.query_params.get('uidb64')
+        token = request.query_params.get('token')
+        
+        try:
+            from django.utils.http import urlsafe_base64_decode
+            from django.utils.encoding import force_str
+            uid = force_str(urlsafe_base64_decode(uidb64))
+            user = CustomUser.objects.get(pk=uid)
+            
+            if default_token_generator.check_token(user, token):
+                user.is_contact_email_verified = True
+                user.save()
+                return Response({'status': 'Email verified successfully'})
+            else:
+                return Response({'error': 'Invalid or expired token'}, status=400)
+        except Exception as e:
+            return Response({'error': str(e)}, status=400)
 
 class NotificationView(APIView):
     permission_classes = [permissions.IsAuthenticated]
