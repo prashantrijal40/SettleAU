@@ -28,9 +28,16 @@ export default function ProfileDashboard() {
     const [saveLoading, setSaveLoading] = useState(false);
     const [statusMessage, setStatusMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
     const router = useRouter();
+    const settingsRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (statusMessage) {
+        if (activeTab === 'settings' && settingsRef.current) {
+            settingsRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, [activeTab]);
+
+    useEffect(() => {
+        if (statusMessage && statusMessage.type === 'success') {
             const timer = setTimeout(() => setStatusMessage(null), 5000);
             return () => clearTimeout(timer);
         }
@@ -174,7 +181,7 @@ export default function ProfileDashboard() {
                 </div>
                 
                 {activeTab === 'settings' ? (
-                    <div className="bg-white rounded-3xl border border-gray-100 p-10 shadow-sm">
+                    <div ref={settingsRef} className="bg-white rounded-3xl border border-gray-100 p-10 shadow-sm scroll-mt-24">
                         <div className="mb-10">
                             <h2 className="text-2xl font-black text-gray-900">Profile Settings</h2>
                             <p className="text-gray-500 font-medium">Customize how you appear to others on SettleAU</p>

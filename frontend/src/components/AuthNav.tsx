@@ -73,10 +73,10 @@ export default function AuthNav() {
                         </div>
                     )}
                 </div>
-                <Link href="/profile" className="flex items-center text-indigo-600 hover:text-indigo-800 transition font-medium">
-                    <UserCircle className="w-6 h-6 mr-1" /> Profile
+                <Link href="/profile" className={`flex items-center transition-all font-bold text-sm uppercase tracking-wide px-3 py-2 rounded-lg ${pathname === '/profile' ? 'text-indigo-600' : 'text-gray-500 hover:text-indigo-600'}`}>
+                    <UserCircle className="w-5 h-5 mr-1.5" /> Profile
                 </Link>
-                <button onClick={handleLogout} className="text-gray-500 hover:text-rose-600 transition text-sm font-medium">Logout</button>
+                <button onClick={handleLogout} className="text-gray-400 hover:text-rose-600 transition-all text-xs font-black uppercase tracking-widest px-2 py-2">Logout</button>
             </div>
         );
     }
