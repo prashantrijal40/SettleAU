@@ -373,7 +373,7 @@ function ProfileDashboardContent() {
                             {listings.map(listing => (
                                 <div key={listing.id} className="relative group bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
                                     <div className="relative">
-                                        <ListingCard listing={listing} />
+                                        <ListingCard listing={listing} showButton={false} />
                                         <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-all z-10">
                                             <button 
                                                 onClick={() => {
@@ -395,15 +395,12 @@ function ProfileDashboardContent() {
                                         </div>
                                     </div>
                                     
-                                    <div className="p-4 bg-gray-50 border-t border-gray-100 grid grid-cols-3 gap-2">
-                                        <Link href={`/listing/${listing.job_title ? 'job' : 'room'}/${listing.id}`} className="text-center py-2 px-1 bg-white border border-gray-200 rounded-xl text-xs font-black text-gray-600 hover:bg-indigo-50 hover:text-indigo-600 transition-all">
-                                            View
-                                        </Link>
+                                    <div className="p-4 bg-gray-50 border-t border-gray-100 grid grid-cols-2 gap-2">
                                         <button 
                                             onClick={() => router.push(`/post?edit=${listing.id}&type=${listing.job_title ? 'job' : 'room'}`)}
                                             className="text-center py-2 px-1 bg-white border border-gray-200 rounded-xl text-xs font-black text-gray-600 hover:bg-indigo-50 hover:text-indigo-600 transition-all"
                                         >
-                                            Edit
+                                            Edit Listing
                                         </button>
                                         <button 
                                             onClick={() => {
@@ -421,7 +418,7 @@ function ProfileDashboardContent() {
                                             }}
                                             className="text-center py-2 px-1 bg-white border border-rose-100 rounded-xl text-xs font-black text-rose-500 hover:bg-rose-500 hover:text-white transition-all"
                                         >
-                                            Close
+                                            Close Listing
                                         </button>
                                     </div>
                                 </div>

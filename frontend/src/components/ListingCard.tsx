@@ -4,9 +4,9 @@ import { useState } from 'react';
 import axios from 'axios';
 import Image from 'next/image';
 
-export default function ListingCard({ listing, isOwner = false }: { listing: any, isOwner?: boolean }) {
-    const isJob = listing.type === 'job';
-    const detailLink = isOwner && isJob ? `/listing/${listing.type}/${listing.id}/applications` : `/listing/${listing.type}/${listing.id}`;
+export default function ListingCard({ listing, isOwner = false, showButton = true }: { listing: any, isOwner?: boolean, showButton?: boolean }) {
+    const isJob = listing.job_title !== undefined || listing.type === 'job';
+    const detailLink = isOwner && isJob ? `/listing/job/${listing.id}/applications` : `/listing/${isJob ? 'job' : 'room'}/${listing.id}`;
     const [isSaved, setIsSaved] = useState(listing.is_saved || false);
 
     const handleSave = async (e: React.MouseEvent) => {
@@ -17,7 +17,7 @@ export default function ListingCard({ listing, isOwner = false }: { listing: any
             return;
         }
         try {
-            await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/${listing.type}/${listing.id}/save/`, {}, {
+            await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/${isJob ? 'job' : 'room'}/${listing.id}/save/`, {}, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setIsSaved(!isSaved);
@@ -41,7 +41,7 @@ export default function ListingCard({ listing, isOwner = false }: { listing: any
     return (
         <Link href={detailLink} className="bg-white rounded-2xl shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col h-full border border-gray-100 cursor-pointer transform hover:-translate-y-2 overflow-hidden group">
             <div className="h-52 w-full bg-gray-100 relative overflow-hidden">
-                <Image src={imgSrc} alt={listing.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-700" priority={false} />
+                <Image src={imgSrc} alt={listing.title || listing.job_title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-700" priority={false} />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 <button 
                     onClick={handleSave} 
@@ -53,7 +53,7 @@ export default function ListingCard({ listing, isOwner = false }: { listing: any
             <div className="p-6 flex-grow flex flex-col bg-white">
                 <div className="flex justify-between items-start mb-3">
                     <h2 className="text-xl font-bold text-gray-900 leading-tight group-hover:text-indigo-600 transition-colors flex items-center gap-2">
-                        {listing.title}
+                        {listing.title || listing.job_title}
                         {listing.owner_is_verified && <BadgeCheck className="text-blue-500 w-5 h-5" />}
                     </h2>
                 </div>
@@ -80,11 +80,13 @@ export default function ListingCard({ listing, isOwner = false }: { listing: any
                 </div>
             </div>
             
-            <div className="p-4 bg-gray-50 border-t border-gray-100 mt-auto relative overflow-hidden">
-                <div className={`w-full py-2.5 rounded-xl font-bold transition-all duration-300 text-center text-sm shadow-sm group-hover:shadow-lg relative z-10 ${isOwner ? 'bg-indigo-600 text-white group-hover:bg-indigo-700' : (isJob ? 'bg-blue-600 text-white group-hover:bg-blue-700' : 'bg-emerald-600 text-white group-hover:bg-emerald-700')}`}>
-                    {isOwner ? (isJob ? 'View Applications' : 'View Listing') : (isJob ? 'View & Apply' : 'View & Message')}
+            {showButton && (
+                <div className="p-4 bg-gray-50 border-t border-gray-100 mt-auto relative overflow-hidden">
+                    <div className={`w-full py-2.5 rounded-xl font-bold transition-all duration-300 text-center text-sm shadow-sm group-hover:shadow-lg relative z-10 ${isOwner ? 'bg-indigo-600 text-white group-hover:bg-indigo-700' : (isJob ? 'bg-blue-600 text-white group-hover:bg-blue-700' : 'bg-emerald-600 text-white group-hover:bg-emerald-700')}`}>
+                        {isOwner ? (isJob ? 'View Applications' : 'View Listing') : (isJob ? 'View & Apply' : 'View & Message')}
+                    </div>
                 </div>
-            </div>
+            )}
         </Link>
     );
 }
