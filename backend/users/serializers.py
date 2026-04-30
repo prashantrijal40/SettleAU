@@ -17,7 +17,12 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CustomUser
-        fields = ['id', 'email', 'password', 'employer_profile', 'seeker_profile']
+        fields = [
+            'id', 'email', 'first_name', 'last_name', 'display_name', 'location', 
+            'phone_number', 'contact_email', 'company_name', 
+            'show_email', 'show_phone', 'is_verified', 'is_contact_email_verified',
+            'employer_profile', 'seeker_profile', 'password'
+        ]
         extra_kwargs = {'password': {'write_only': True}}
 
     def create(self, validated_data):
@@ -32,3 +37,16 @@ class UserSerializer(serializers.ModelSerializer):
             SeekerProfile.objects.create(user=user, **seeker_data)
             
         return user
+
+class PublicUserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CustomUser
+        fields = ['id', 'display_name', 'first_name', 'last_name', 'company_name', 'is_verified']
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if instance.show_email and instance.is_contact_email_verified:
+            data['contact_email'] = instance.contact_email
+        if instance.show_phone:
+            data['phone_number'] = instance.phone_number
+        return data

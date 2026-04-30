@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useParams, useRouter } from 'next/navigation';
-import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon } from 'lucide-react';
+import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon, UserCircle } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 
@@ -166,6 +166,59 @@ export default function ListingDetail() {
                             </div>
                         </div>
                     )}
+
+                    {/* Contact Information Section */}
+                    <div className="mb-10 bg-gray-50 rounded-3xl p-8 border border-gray-100">
+                        <h3 className="text-xl font-black text-gray-900 mb-6 flex items-center">
+                            <UserCircle className="w-6 h-6 mr-2 text-indigo-600" /> 
+                            Contact Information
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-4">
+                                <div>
+                                    <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Posted By</p>
+                                    <p className="text-lg font-bold text-gray-900 flex items-center">
+                                        {listing.owner_details?.company_name || `${listing.owner_details?.first_name} ${listing.owner_details?.last_name}` || listing.owner_details?.display_name || 'Anonymous User'}
+                                        {listing.owner_details?.is_verified && <CheckCircle2 className="w-4 h-4 ml-2 text-indigo-500" />}
+                                    </p>
+                                </div>
+                                {listing.owner_details?.company_name && (
+                                    <div>
+                                        <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Company</p>
+                                        <p className="text-lg font-bold text-gray-900">{listing.owner_details.company_name}</p>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="space-y-4">
+                                {listing.owner_details?.contact_email ? (
+                                    <div>
+                                        <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Email</p>
+                                        <a href={`mailto:${listing.owner_details.contact_email}`} className="text-lg font-bold text-indigo-600 hover:underline">
+                                            {listing.owner_details.contact_email}
+                                        </a>
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Email</p>
+                                        <p className="text-gray-500 italic">Not shared</p>
+                                    </div>
+                                )}
+                                {listing.owner_details?.phone_number ? (
+                                    <div>
+                                        <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Phone</p>
+                                        <a href={`tel:${listing.owner_details.phone_number}`} className="text-lg font-bold text-indigo-600 hover:underline">
+                                            {listing.owner_details.phone_number}
+                                        </a>
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Phone</p>
+                                        <p className="text-gray-500 italic">Not shared</p>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
 
                     <div className="border-t border-gray-100 pt-8 flex flex-col md:flex-row items-center justify-center gap-4">
                         <button
