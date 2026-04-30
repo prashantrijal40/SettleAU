@@ -91,16 +91,14 @@ TEMPLATES = [
 ]
 
 # Email settings (SendGrid SMTP)
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-if not DEBUG or os.environ.get('SENDGRID_API_KEY'):
-    # Use SendGrid in production or if API key is provided
-    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-    EMAIL_HOST = 'smtp.sendgrid.net'
-    EMAIL_PORT = 587
-    EMAIL_USE_TLS = True
-    EMAIL_HOST_USER = 'apikey'  # This is literal for SendGrid
-    EMAIL_HOST_PASSWORD = os.environ.get('SENDGRID_API_KEY', '')
-    DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'info@settleau.com')
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.sendgrid.net'
+EMAIL_PORT = 2525  # Often open when 587 is blocked
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'apikey'
+EMAIL_HOST_PASSWORD = os.environ.get('SENDGRID_API_KEY', '')
+DEFAULT_FROM_EMAIL = 'SettleAU <info@settleau.com>'
+EMAIL_TIMEOUT = 5  # Fail fast instead of loading forever
 
 WSGI_APPLICATION = 'core.wsgi.application'
 ASGI_APPLICATION = 'core.asgi.application'
