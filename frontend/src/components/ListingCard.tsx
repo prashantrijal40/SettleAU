@@ -4,8 +4,8 @@ import { useState } from 'react';
 import axios from 'axios';
 import Image from 'next/image';
 
-export default function ListingCard({ listing, isOwner = false, showButton = true }: { listing: any, isOwner?: boolean, showButton?: boolean }) {
-    const isJob = listing.job_title !== undefined || listing.type === 'job';
+export default function ListingCard({ listing, isOwner = false, showButton = true, showSaveButton = true }: { listing: any, isOwner?: boolean, showButton?: boolean, showSaveButton?: boolean }) {
+    const isJob = listing.type === 'job';
     const detailLink = isOwner && isJob ? `/listing/job/${listing.id}/applications` : `/listing/${isJob ? 'job' : 'room'}/${listing.id}`;
     const [isSaved, setIsSaved] = useState(listing.is_saved || false);
 
@@ -39,21 +39,23 @@ export default function ListingCard({ listing, isOwner = false, showButton = tru
         : placeholderImg;
 
     return (
-        <Link href={detailLink} className="bg-white rounded-2xl shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col h-full border border-gray-100 cursor-pointer transform hover:-translate-y-2 overflow-hidden group">
+        <Link href={detailLink} className="bg-white shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col h-full border border-gray-100 cursor-pointer overflow-hidden group">
             <div className="h-52 w-full bg-gray-100 relative overflow-hidden">
-                <Image src={imgSrc} alt={listing.title || listing.job_title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-700" priority={false} />
+                <Image src={imgSrc} alt={listing.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-700" priority={false} />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                <button 
-                    onClick={handleSave} 
-                    className="absolute top-4 right-4 z-20 p-2 bg-white/90 backdrop-blur-md rounded-full shadow-md hover:scale-110 transition-transform"
-                >
-                    <Heart className={`w-5 h-5 ${isSaved ? 'fill-rose-500 text-rose-500' : 'text-gray-500'}`} />
-                </button>
+                {showSaveButton && (
+                    <button 
+                        onClick={handleSave} 
+                        className="absolute top-4 right-4 z-20 p-2 bg-white/90 backdrop-blur-md rounded-full shadow-md hover:scale-110 transition-transform"
+                    >
+                        <Heart className={`w-5 h-5 ${isSaved ? 'fill-rose-500 text-rose-500' : 'text-gray-500'}`} />
+                    </button>
+                )}
             </div>
             <div className="p-6 flex-grow flex flex-col bg-white">
                 <div className="flex justify-between items-start mb-3">
                     <h2 className="text-xl font-bold text-gray-900 leading-tight group-hover:text-indigo-600 transition-colors flex items-center gap-2">
-                        {listing.title || listing.job_title}
+                        {listing.title}
                         {listing.owner_is_verified && <BadgeCheck className="text-blue-500 w-5 h-5" />}
                     </h2>
                 </div>

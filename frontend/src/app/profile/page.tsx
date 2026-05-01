@@ -371,43 +371,51 @@ function ProfileDashboardContent() {
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
                             {listings.map(listing => (
-                                <div key={listing.id} className="relative group bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
-                                    <div className="relative">
-                                        <ListingCard listing={listing} showButton={false} />
-                                        <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-all z-10">
-                                            <button 
-                                                onClick={() => {
-                                                    if (confirm("Are you sure you want to delete this listing?")) {
-                                                        const token = localStorage.getItem('access_token');
-                                                        const type = listing.job_title ? 'jobs' : 'rooms';
-                                                        axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/api/${type}/${listing.id}/`, {
-                                                            headers: { Authorization: `Bearer ${token}` }
-                                                        }).then(() => {
-                                                            setListings(listings.filter(l => l.id !== listing.id));
-                                                        });
-                                                    }
-                                                }}
-                                                className="bg-white/90 backdrop-blur-md p-2 rounded-xl text-rose-500 shadow-lg hover:bg-rose-500 hover:text-white transition-all"
-                                                title="Delete Listing"
-                                            >
-                                                <Trash2 className="w-5 h-5" />
-                                            </button>
-                                        </div>
-                                    </div>
+                                <div key={listing.id} className="relative group rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1">
+                                    {/* Delete button - top LEFT */}
+                                    <button 
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            if (confirm("Are you sure you want to delete this listing?")) {
+                                                const token = localStorage.getItem('access_token');
+                                                const endpoint = listing.type === 'job' ? 'jobs' : 'rooms';
+                                                axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${listing.id}/`, {
+                                                    headers: { Authorization: `Bearer ${token}` }
+                                                }).then(() => {
+                                                    setListings(listings.filter(l => l.id !== listing.id));
+                                                });
+                                            }
+                                        }}
+                                        className="absolute top-4 left-4 z-20 bg-white/90 backdrop-blur-md p-2 rounded-full text-rose-400 shadow-md opacity-0 group-hover:opacity-100 hover:bg-rose-500 hover:text-white transition-all"
+                                        title="Delete Listing"
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </button>
+
+                                    {/* Card content — no save button, no bottom CTA */}
+                                    <ListingCard listing={listing} showButton={false} showSaveButton={false} />
                                     
-                                    <div className="p-4 bg-gray-50 border-t border-gray-100 grid grid-cols-2 gap-2">
+                                    {/* Management bar — Edit + Close */}
+                                    <div className="grid grid-cols-2 border-t border-gray-100">
                                         <button 
-                                            onClick={() => router.push(`/post?edit=${listing.id}&type=${listing.job_title ? 'job' : 'room'}`)}
-                                            className="text-center py-2 px-1 bg-white border border-gray-200 rounded-xl text-xs font-black text-gray-600 hover:bg-indigo-50 hover:text-indigo-600 transition-all"
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                router.push(`/post?edit=${listing.id}&type=${listing.type}`);
+                                            }}
+                                            className="py-3 text-center text-sm font-bold text-gray-600 bg-gray-50 hover:bg-indigo-50 hover:text-indigo-600 transition-all border-r border-gray-100"
                                         >
-                                            Edit Listing
+                                            ✏️ Edit Listing
                                         </button>
                                         <button 
-                                            onClick={() => {
-                                                if (confirm("Close this listing? It will no longer be visible to others.")) {
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                if (confirm("Close this listing? It will be hidden from search.")) {
                                                     const token = localStorage.getItem('access_token');
-                                                    const type = listing.job_title ? 'jobs' : 'rooms';
-                                                    axios.patch(`${process.env.NEXT_PUBLIC_API_URL}/api/${type}/${listing.id}/`, 
+                                                    const endpoint = listing.type === 'job' ? 'jobs' : 'rooms';
+                                                    axios.patch(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${listing.id}/`, 
                                                         { is_active: false },
                                                         { headers: { Authorization: `Bearer ${token}` } }
                                                     ).then(() => {
@@ -416,9 +424,9 @@ function ProfileDashboardContent() {
                                                     });
                                                 }
                                             }}
-                                            className="text-center py-2 px-1 bg-white border border-rose-100 rounded-xl text-xs font-black text-rose-500 hover:bg-rose-500 hover:text-white transition-all"
+                                            className="py-3 text-center text-sm font-bold text-rose-400 bg-gray-50 hover:bg-rose-50 hover:text-rose-600 transition-all"
                                         >
-                                            Close Listing
+                                            🔒 Close Listing
                                         </button>
                                     </div>
                                 </div>
