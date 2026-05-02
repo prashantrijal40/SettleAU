@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SettleAU™ — Jobs & Rooms Marketplace",
-  description: "SettleAU™ — Australia's trusted marketplace for finding jobs and rooms. Connect with opportunities near you.",
+  title: "SettleAU™ — Jobs & Rooms",
+  description: "SettleAU™ — Australia's trusted platform for finding jobs and rooms. Connect with opportunities near you.",
 };
 
 export default function RootLayout({

@@ -7,9 +7,9 @@ django.setup()
 from users.models import CustomUser
 
 def create_admin():
-    if not CustomUser.objects.filter(email='admin@marketplace.com').exists():
-        CustomUser.objects.create_superuser(email='admin@marketplace.com', password='adminpassword123')
-        print("Superuser created: admin@marketplace.com / adminpassword123")
+    if (not CustomUser.objects.filter(email='admin@settleau.com').exists()):
+        CustomUser.objects.create_superuser(email='admin@settleau.com', password='adminpassword123')
+        print("Superuser created: admin@settleau.com / adminpassword123")
     else:
         print("Superuser already exists.")
 
