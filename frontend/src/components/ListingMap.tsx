@@ -49,7 +49,24 @@ export default function ListingMap({ listings }: { listings: any[] }) {
     }, [listings]);
 
     if (markers.length === 0) {
-        return <div className="h-96 flex items-center justify-center bg-gray-100 rounded-xl">Loading map...</div>;
+        // Default center (Darwin, Australia) if no listings
+        const defaultLat = -12.4634;
+        const defaultLon = 130.8456;
+        
+        return (
+            <div className="h-[600px] w-full rounded-2xl overflow-hidden shadow-lg border border-gray-200">
+                <MapContainer center={[defaultLat, defaultLon]} zoom={12} style={{ height: '100%', width: '100%' }}>
+                    <TileLayer
+                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    />
+                    <div className="absolute inset-0 z-[1000] flex items-center justify-center pointer-events-none">
+                        <div className="bg-white/90 backdrop-blur-sm px-6 py-3 rounded-full shadow-xl border border-gray-100 animate-pulse">
+                            <span className="text-gray-600 font-medium">No listings found in this area</span>
+                        </div>
+                    </div>
+                </MapContainer>
+            </div>
+        );
     }
 
     const centerLat = markers[0].lat;

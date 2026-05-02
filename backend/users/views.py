@@ -129,7 +129,7 @@ class ProfileView(APIView):
         uid = urlsafe_base64_encode(force_bytes(user.pk))
         
         # We'll use a specific verification link
-        verify_url = f"https://main.djnd16awas7kh.amplifyapp.com/verify-email?uidb64={uid}&token={token}"
+        verify_url = f"https://settleau.com/verify-email?uidb64={uid}&token={token}"
         
         subject = "Verify your contact email - SettleAU"
         message = f"Please click the link below to verify your contact email:\n\n{verify_url}\n\nIf you didn't request this, please ignore this email."
