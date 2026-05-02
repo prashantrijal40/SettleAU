@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView
+from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView, ContactView
 from users.social_auth import SocialLoginView
 from users.auth_views import PasswordResetRequestView, PasswordResetConfirmView
 from listings.views import UnifiedListingView, JobViewSet, RoomViewSet, ExportListingsView, MyListingsView, MyApplicationsView, ListingApplicationsView, UpdateApplicationStatusView, ToggleSavedListingView, MySavedListingsView
@@ -48,6 +48,7 @@ urlpatterns = [
     path('api/profile/', ProfileView.as_view(), name='profile'),
     path('api/notifications/', NotificationView.as_view(), name='notifications'),
     path('api/notifications/<int:pk>/read/', NotificationView.as_view(), name='notification-read'),
+    path('api/contact/', ContactView.as_view(), name='contact'),
 ]
 
 if settings.DEBUG:

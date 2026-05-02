@@ -198,5 +198,28 @@ class NotificationView(APIView):
             return Response({'status': 'Marked as read'})
         except:
             return Response({'error': 'Not found'}, status=404)
-
+class ContactView(APIView):
+    def post(self, request):
+        name = request.data.get('name')
+        email = request.data.get('email')
+        subject = request.data.get('subject')
+        message = request.data.get('message')
+        
+        if not all([name, email, subject, message]):
+            return Response({'error': 'All fields are required'}, status=400)
+            
+        full_message = f"New Contact Form Submission from SettleAU\n\nName: {name}\nEmail: {email}\nSubject: {subject}\n\nMessage:\n{message}"
+        
+        try:
+            send_mail(
+                f"SettleAU Contact: {subject}",
+                full_message,
+                settings.DEFAULT_FROM_EMAIL,
+                [settings.DEFAULT_FROM_EMAIL], # Send to admin
+                fail_silently=False,
+            )
+            return Response({'status': 'Message sent successfully'})
+        except Exception as e:
+            print(f"Error sending contact email: {e}")
+            return Response({'error': 'Failed to send message'}, status=500)
 
