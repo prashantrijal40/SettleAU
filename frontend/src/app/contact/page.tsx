@@ -1,23 +1,25 @@
 "use client";
 import { useState } from 'react';
 import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare } from 'lucide-react';
+import axios from 'axios';
 
 export default function ContactPage() {
     const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
     const [submitted, setSubmitted] = useState(false);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        
-        const body = `Hello SettleAU Team,\n\nYou have received a new message from your website contact form:\n\nName: ${formData.name}\nEmail: ${formData.email}\n\nMessage:\n${formData.message}`;
-        
-        const mailtoUrl = `mailto:hello@settleau.com?subject=${encodeURIComponent(formData.subject)}&body=${encodeURIComponent(body)}`;
-        
-        window.location.href = mailtoUrl;
-        
-        setSubmitted(true);
-        setTimeout(() => setSubmitted(false), 5000);
-        setFormData({ name: '', email: '', subject: '', message: '' });
+        try {
+            const res = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/contact/`, formData);
+            if (res.status === 200) {
+                setSubmitted(true);
+                setFormData({ name: '', email: '', subject: '', message: '' });
+                setTimeout(() => setSubmitted(false), 5000);
+            }
+        } catch (err) {
+            console.error("Error sending message:", err);
+            alert("Failed to send message. Please try again later.");
+        }
     };
 
     return (
