@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { UserCircle, Bell } from 'lucide-react';
@@ -11,16 +11,63 @@ export default function AuthNav() {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [notifications, setNotifications] = useState<any[]>([]);
     const [showNotifications, setShowNotifications] = useState(false);
+    const [userId, setUserId] = useState<number | null>(null);
+    const socketRef = useRef<WebSocket | null>(null);
 
     useEffect(() => {
         const token = localStorage.getItem('access_token');
         setIsLoggedIn(!!token);
         if (token) {
+            // Fetch Profile to get User ID
+            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, { headers: { Authorization: `Bearer ${token}` } })
+                .then(res => {
+                    setUserId(res.data.id);
+                })
+                .catch(err => console.error("Profile fetch error:", err));
+
+            // Fetch Notifications
             axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/notifications/`, { headers: { Authorization: `Bearer ${token}` } })
                 .then(res => setNotifications(res.data))
-                .catch(err => console.error(err));
+                .catch(err => console.error("Notif fetch error:", err));
         }
     }, [pathname]);
+
+    // WebSocket for Real-time Notifications
+    useEffect(() => {
+        if (!userId) return;
+
+        const wsUrl = `${process.env.NEXT_PUBLIC_WS_URL}/ws/notifications/${userId}/`;
+        console.log("Connecting to notifications WS:", wsUrl);
+        
+        const socket = new WebSocket(wsUrl);
+        socketRef.current = socket;
+
+        socket.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            if (data.type === 'notification') {
+                setNotifications(prev => [
+                    {
+                        id: Date.now(), // Temp ID
+                        message: data.message,
+                        target_url: data.target_url,
+                        created_at: new Date().toISOString()
+                    },
+                    ...prev
+                ]);
+            }
+        };
+
+        socket.onclose = () => {
+            console.log("Notification WS closed. Retrying in 5s...");
+            setTimeout(() => {
+                if (isLoggedIn) setUserId(prev => prev ? {...prev} as any : null); // Trigger re-effect
+            }, 5000);
+        };
+
+        return () => {
+            socket.close();
+        };
+    }, [userId, isLoggedIn]);
 
     const handleLogout = () => {
         localStorage.removeItem('access_token');
@@ -30,14 +77,22 @@ export default function AuthNav() {
     };
 
     const handleNotificationClick = (n: any) => {
-        axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/notifications/${n.id}/read/`, {}, { headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` } })
-            .then(() => {
-                setNotifications(notifications.filter(notif => notif.id !== n.id));
-                setShowNotifications(false);
-                if (n.target_url) {
-                    router.push(n.target_url);
-                }
-            });
+        const token = localStorage.getItem('access_token');
+        // If it's a real DB notification (number ID), mark as read
+        if (typeof n.id === 'number' && n.id < 1000000000000) {
+            axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/notifications/${n.id}/read/`, {}, { headers: { Authorization: `Bearer ${token}` } })
+                .then(() => {
+                    setNotifications(notifications.filter(notif => notif.id !== n.id));
+                });
+        } else {
+            // Temporary WS notification, just remove from list
+            setNotifications(notifications.filter(notif => notif.id !== n.id));
+        }
+        
+        setShowNotifications(false);
+        if (n.target_url) {
+            router.push(n.target_url);
+        }
     };
 
     if (isLoggedIn) {
@@ -48,23 +103,28 @@ export default function AuthNav() {
                         onClick={() => setShowNotifications(!showNotifications)}
                         className="relative text-gray-500 hover:text-indigo-600 transition p-1"
                     >
-                        <Bell className="w-6 h-6" />
+                        <Bell className={`w-6 h-6 ${notifications.length > 0 ? 'animate-bounce' : ''}`} />
                         {notifications.length > 0 && (
-                            <span className="absolute top-0 right-0 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white"></span>
+                            <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-white">
+                                {notifications.length}
+                            </span>
                         )}
                     </button>
                     {showNotifications && (
                         <div className="absolute right-0 mt-3 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 z-50">
-                            <div className="px-4 py-2 border-b border-gray-50 font-bold text-gray-900">Notifications</div>
+                            <div className="px-4 py-2 border-b border-gray-50 flex justify-between items-center">
+                                <span className="font-bold text-gray-900">Notifications</span>
+                                <span className="text-xs text-indigo-600 cursor-pointer" onClick={() => setNotifications([])}>Clear all</span>
+                            </div>
                             <div className="max-h-64 overflow-y-auto">
                                 {notifications.length === 0 ? (
                                     <div className="px-4 py-6 text-sm text-center text-gray-500">No new notifications</div>
                                 ) : (
                                     notifications.map(n => (
                                         <div key={n.id} onClick={() => handleNotificationClick(n)} className="px-4 py-3 hover:bg-gray-50 border-b border-gray-50 last:border-0 text-sm cursor-pointer group">
-                                            <p className="text-gray-800 group-hover:text-indigo-600 transition">{n.message}</p>
+                                            <p className="text-gray-800 group-hover:text-indigo-600 transition leading-tight">{n.message}</p>
                                             <div className="flex justify-between items-center mt-2">
-                                                <span className="text-xs text-gray-400">{new Date(n.created_at).toLocaleDateString()}</span>
+                                                <span className="text-xs text-gray-400">{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                             </div>
                                         </div>
                                     ))
