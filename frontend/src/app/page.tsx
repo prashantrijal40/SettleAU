@@ -99,7 +99,7 @@ export default function Home() {
                       <button onClick={() => setViewMode('map')} className={`px-5 py-2 rounded-full text-sm font-bold transition-all duration-300 ${viewMode === 'map' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800'}`}>Map</button>
                   </div>
 
-                  <div className="flex bg-gray-100/80 p-1.5 rounded-full overflow-x-auto max-w-full hide-scrollbar shadow-inner border border-gray-200/50">
+                  <div className="flex bg-gray-100/80 p-1.5 rounded-full overflow-x-auto scrollbar-hide max-w-full hide-scrollbar shadow-inner border border-gray-200/50">
                       <button 
                       onClick={() => setActiveFilter('ALL')}
                       className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'ALL' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}

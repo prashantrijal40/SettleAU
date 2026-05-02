@@ -9,11 +9,18 @@ from listings.views import UnifiedListingView, JobViewSet, RoomViewSet, ExportLi
 from django.conf import settings
 from django.conf.urls.static import static
 
+from django.http import HttpResponse
+
+def health_check(request):
+    return HttpResponse("OK", status=200)
+
 router = DefaultRouter()
 router.register(r'jobs', JobViewSet, basename='job')
 router.register(r'rooms', RoomViewSet, basename='room')
 
 urlpatterns = [
+    path('', health_check),
+    path('health/', health_check),
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),

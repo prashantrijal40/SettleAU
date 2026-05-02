@@ -148,7 +148,7 @@ function ProfileDashboardContent() {
                             </div>
                         </div>
                         <div>
-                            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Welcome, {profile.first_name || 'User'}</h1>
+                            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Welcome, {profile.display_name || profile.first_name || 'User'}</h1>
                             <p className="text-gray-500 font-medium">Manage your active listings and profile preferences</p>
                         </div>
                     </div>
