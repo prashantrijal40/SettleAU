@@ -15,7 +15,7 @@ export default function Footer() {
                             <span>Settle<span className="text-emerald-400">AU</span><sup className="text-[9px] text-gray-400 font-medium ml-0.5 -top-3">™</sup></span>
                         </Link>
                         <p className="text-gray-400 text-sm leading-relaxed mb-6">
-                            Australia&apos;s trusted marketplace for finding jobs and rooms.
+                            Australia&apos;s trusted platform for finding jobs and rooms.
                             Connecting people with opportunities, one listing at a time.
                         </p>
                         <div className="flex space-x-4">
