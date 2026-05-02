@@ -60,7 +60,10 @@ export default function AuthNav() {
         socket.onclose = () => {
             console.log("Notification WS closed. Retrying in 5s...");
             setTimeout(() => {
-                if (isLoggedIn) setUserId(prev => prev ? {...prev} as any : null); // Trigger re-effect
+                if (isLoggedIn) {
+                    // Re-trigger the effect by connecting again
+                    setUserId(prev => prev); 
+                }
             }, 5000);
         };
 
