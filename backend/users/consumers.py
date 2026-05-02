@@ -48,7 +48,10 @@ class ChatConsumer(AsyncWebsocketConsumer):
         
         from listings.models import JobListing, RoomListing
         from users.models import Notification, CustomUser
+        from asgiref.sync import async_to_sync
+        from channels.layer import get_channel_layer
         
+        channel_layer = get_channel_layer()
         owner = None
         title = room_name
         try:
@@ -63,22 +66,34 @@ class ChatConsumer(AsyncWebsocketConsumer):
         except Exception:
             pass
 
+        def send_notif_event(user, msg):
+            async_to_sync(channel_layer.group_send)(
+                f"notifications_{user.id}",
+                {
+                    "type": "notification_event",
+                    "message": msg,
+                    "target_url": f"/chat/{room_name}"
+                }
+            )
+
         if owner:
             if owner.display_name != sender:
-                Notification.objects.create(
+                notif = Notification.objects.create(
                     user=owner,
                     message=f"New message from {sender} regarding '{title}'",
                     target_url=f"/chat/{room_name}"
                 )
+                send_notif_event(owner, notif.message)
             else:
                 other_senders = RoomMessage.objects.filter(room_name=room_name).exclude(sender_name=sender).values_list('sender_name', flat=True).distinct()
                 users_to_notify = CustomUser.objects.filter(display_name__in=other_senders)
                 for u in users_to_notify:
-                    Notification.objects.create(
+                    notif = Notification.objects.create(
                         user=u,
                         message=f"New message from {sender} regarding '{title}'",
                         target_url=f"/chat/{room_name}"
                     )
+                    send_notif_event(u, notif.message)
 
     # Receive message from room group
     async def chat_message(self, event):
@@ -89,4 +104,34 @@ class ChatConsumer(AsyncWebsocketConsumer):
         await self.send(text_data=json.dumps({
             'message': message,
             'sender': sender
+        }))
+
+class NotificationConsumer(AsyncWebsocketConsumer):
+    async def connect(self):
+        # We'll use a user ID in the URL for simplicity, or scope['user']
+        # For now, let's use user_id from URL
+        self.user_id = self.scope['url_route']['kwargs'].get('user_id')
+        
+        if self.user_id:
+            self.group_name = f"notifications_{self.user_id}"
+            await self.channel_layer.group_add(
+                self.group_name,
+                self.channel_name
+            )
+            await self.accept()
+        else:
+            await self.close()
+
+    async def disconnect(self, close_code):
+        if hasattr(self, 'group_name'):
+            await self.channel_layer.group_discard(
+                self.group_name,
+                self.channel_name
+            )
+
+    async def notification_event(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'notification',
+            'message': event['message'],
+            'target_url': event['target_url']
         }))
