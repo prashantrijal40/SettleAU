@@ -36,7 +36,7 @@ class PasswordResetRequestView(APIView):
                 # These are the same parameters Django uses internally
                 ctx = {
                     'email': user.email,
-                    'domain': 'main.djnd16awas7kh.amplifyapp.com',
+                    'domain': 'settleau.com',
                     'site_name': 'SettleAU',
                     'uid': urlsafe_base64_encode(force_bytes(user.pk)),
                     'user': user,
@@ -45,15 +45,18 @@ class PasswordResetRequestView(APIView):
                 }
                 
                 from django.template.loader import render_to_string
-                email_content = render_to_string('registration/password_reset_email.html', ctx)
+                from django.utils.html import strip_tags
+                html_content = render_to_string('registration/password_reset_email.html', ctx)
+                text_content = strip_tags(html_content)
                 subject = render_to_string('registration/password_reset_subject.txt', ctx).strip()
                 
                 from django.core.mail import send_mail
                 send_mail(
                     subject,
-                    email_content,
+                    text_content,
                     settings.DEFAULT_FROM_EMAIL,
                     [user.email],
+                    html_message=html_content,
                     fail_silently=False,
                 )
                 

@@ -116,9 +116,12 @@ class ProfileView(APIView):
         user.show_email = request.data.get('show_email', user.show_email)
         user.show_phone = request.data.get('show_phone', user.show_phone)
         
-        # If contact email changed, reset verification and send email
-        if user.contact_email and user.contact_email != old_contact_email:
-            user.is_contact_email_verified = False
+        print(f"Profile update request for {user.email}: {request.data}")
+        
+        # If contact email changed or is unverified, send/resend email
+        if user.contact_email and (user.contact_email != old_contact_email or not user.is_contact_email_verified):
+            if user.contact_email != old_contact_email:
+                user.is_contact_email_verified = False
             self.send_verification_email(user)
             
         user.save()
@@ -132,12 +135,25 @@ class ProfileView(APIView):
         verify_url = f"https://settleau.com/verify-email?uidb64={uid}&token={token}"
         
         subject = "Verify your contact email - SettleAU"
-        message = f"Please click the link below to verify your contact email:\n\n{verify_url}\n\nIf you didn't request this, please ignore this email."
+        
+        ctx = {'verify_url': verify_url}
+        html_content = render_to_string('registration/verify_email.html', ctx)
+        text_content = f"Please click the link below to verify your contact email:\n\n{verify_url}"
         
         try:
-            send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, [user.contact_email])
+            print(f"Attempting to send verification email to: {user.contact_email} from {settings.DEFAULT_FROM_EMAIL}")
+            sent = send_mail(
+                subject, 
+                text_content, 
+                settings.DEFAULT_FROM_EMAIL, 
+                [user.contact_email],
+                html_message=html_content
+            )
+            print(f"Email send status: {'Success' if sent else 'Failed (0 emails sent)'}")
         except Exception as e:
-            print(f"Failed to send verification email: {e}")
+            print(f"CRITICAL: Failed to send verification email: {e}")
+            import traceback
+            traceback.print_exc()
 
 class VerifyContactEmailView(APIView):
     def get(self, request):
