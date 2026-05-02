@@ -54,7 +54,7 @@ export default function TermsPage() {
                     </div>
                     <div>
                         <h2 className="text-2xl font-black text-gray-900 mb-3">7. Governing Law</h2>
-                        <p className="text-gray-600 leading-relaxed">These terms are governed by the laws of South Australia, Australia. Any disputes shall be resolved in the courts of South Australia.</p>
+                        <p className="text-gray-600 leading-relaxed">These terms are governed by the laws of the Northern Territory, Australia. Any disputes shall be resolved in the courts of the Northern Territory.</p>
                     </div>
                     <div>
                         <h2 className="text-2xl font-black text-gray-900 mb-3">8. Contact</h2>
