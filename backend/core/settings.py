@@ -98,10 +98,10 @@ if os.environ.get('SENDGRID_API_KEY'):
     EMAIL_USE_TLS = True
     EMAIL_HOST_USER = 'apikey'
     EMAIL_HOST_PASSWORD = os.environ.get('SENDGRID_API_KEY')
-    DEFAULT_FROM_EMAIL = 'SettleAU <info@settleau.com>'
+    DEFAULT_FROM_EMAIL = 'SettleAU <prashantrijal40@gmail.com>'
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-    DEFAULT_FROM_EMAIL = 'info@settleau.com'
+    DEFAULT_FROM_EMAIL = 'prashantrijal40@gmail.com'
 
 EMAIL_TIMEOUT = 5
 
