@@ -69,8 +69,8 @@ export default function Home() {
     }
   };
 
-  const handleLocationDetected = (_locationName: string) => {
-    // Don't auto-filter — user must search explicitly. Banner still shows detected city.
+  const handleLocationDetected = (locationName: string) => {
+    setCurrentLocation(locationName);
   };
 
   return (
