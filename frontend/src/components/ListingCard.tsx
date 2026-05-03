@@ -30,8 +30,15 @@ export default function ListingCard({ listing, isOwner = false, showButton = tru
     const jobTypeMap: Record<string, string> = { FT: 'Full-time', PT: 'Part-time', CT: 'Contract', CS: 'Casual' };
     const roomTypeMap: Record<string, string> = { ST: 'Studio', SH: 'Shared', PR: 'Private Room' };
 
-    // Safely strip HTML tags for the preview using Regex
-    const plainDesc = listing.description ? listing.description.replace(/<[^>]+>/g, '') : "";
+    const stripHtml = (html: string): string => {
+        if (typeof document !== 'undefined') {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            return tmp.textContent || tmp.innerText || '';
+        }
+        return html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+    };
+    const plainDesc = listing.description ? stripHtml(listing.description) : "";
     
     // Handle Absolute vs Relative URL for images
     const placeholderImg = isJob ? '/placeholder-job-v2.png' : '/placeholder-room-v2.png';
