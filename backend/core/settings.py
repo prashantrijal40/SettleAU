@@ -131,9 +131,14 @@ else:
 # Database configuration
 DATABASE_URL = os.environ.get('DATABASE_URL')
 DB_HOST = os.environ.get('DB_HOST')
+DB_NAME = os.environ.get('DB_NAME')
+
+print(f"DEBUG: DATABASE_URL present: {bool(DATABASE_URL)}")
+print(f"DEBUG: DB_HOST present: {bool(DB_HOST)}")
+print(f"DEBUG: DB_NAME present: {bool(DB_NAME)}")
 
 if DATABASE_URL:
-    # Use DATABASE_URL if provided (Standard for many cloud providers)
+    print("DEBUG: Using DATABASE_URL for RDS connection")
     DATABASES = {
         'default': dj_database_url.config(
             default=DATABASE_URL,
@@ -142,11 +147,11 @@ if DATABASE_URL:
         )
     }
 elif DB_HOST:
-    # Use explicit RDS variables if provided
+    print(f"DEBUG: Using DB_HOST ({DB_HOST}) for RDS connection")
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.environ.get('DB_NAME'),
+            'NAME': DB_NAME,
             'USER': os.environ.get('DB_USER'),
             'PASSWORD': os.environ.get('DB_PASSWORD'),
             'HOST': DB_HOST,
@@ -154,7 +159,7 @@ elif DB_HOST:
         }
     }
 else:
-    # Fallback for local development
+    print("WARNING: No RDS variables found. FALLING BACK TO SQLITE (Data will be lost on restart!)")
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
