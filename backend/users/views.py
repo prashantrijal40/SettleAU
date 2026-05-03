@@ -142,13 +142,15 @@ class ProfileView(APIView):
         text_content = f"Please click the link below to verify your contact email:\n\n{verify_url}"
         
         try:
-            print(f"Attempting to send verification email to: {user.contact_email} from {settings.DEFAULT_FROM_EMAIL}")
+            from_email = 'SettleAU <prashantrijal40@gmail.com>'
+            print(f"Attempting to send verification email to: {user.contact_email} from {from_email}")
             sent = send_mail(
                 subject, 
                 text_content, 
-                settings.DEFAULT_FROM_EMAIL, 
+                from_email, 
                 [user.contact_email],
-                html_message=html_content
+                html_message=html_content,
+                fail_silently=False
             )
             print(f"Email send status: {'Success' if sent else 'Failed (0 emails sent)'}")
         except Exception as e:
