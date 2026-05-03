@@ -446,8 +446,8 @@ function ProfileDashboardContent() {
                                                 e.preventDefault();
                                                 e.stopPropagation();
                                                 const path = listing.type === 'job' 
-                                                    ? `/listing/job/${listing.slug || listing.id}/applications`
-                                                    : `/listing/room/${listing.slug || listing.id}/applications`;
+                                                    ? `/listing/job/${listing.id}/applications`
+                                                    : `/listing/room/${listing.id}/applications`;
                                                 router.push(path);
                                             }}
                                             className="w-full py-3 text-center text-sm font-black text-white bg-indigo-600 hover:bg-indigo-700 transition-all border-b border-indigo-700/20"
