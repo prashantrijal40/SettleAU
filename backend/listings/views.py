@@ -25,9 +25,13 @@ class UnifiedListingView(APIView):
         jobs = JobListing.objects.filter(is_active=True).annotate(type=Value('job', output_field=CharField()))
         rooms = RoomListing.objects.filter(is_active=True).annotate(type=Value('room', output_field=CharField()))
         
-        if request.user.is_authenticated and request.user.location:
-            jobs = jobs.filter(location__icontains=request.user.location)
-            rooms = rooms.filter(location__icontains=request.user.location)
+        # Default to user's location only if no search location is provided
+        location = request.query_params.get('location')
+        if not location and request.user.is_authenticated and request.user.location:
+            # Only use the first word of the user's location (like "Darwin") to avoid being too strict
+            user_city = request.user.location.split(',')[0].split(' ')[0]
+            jobs = jobs.filter(location__icontains=user_city)
+            rooms = rooms.filter(location__icontains=user_city)
 
         # Advanced filtering
         job_type = request.query_params.get('job_type')
@@ -71,10 +75,18 @@ class MyListingsView(APIView):
         all_listings.sort(key=lambda x: x['created_at'], reverse=True)
         return Response(all_listings)
 
-class JobViewSet(viewsets.ModelViewSet):
-    queryset = JobListing.objects.all()
-    serializer_class = JobSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    def get_object(self):
+        queryset = self.filter_queryset(self.get_queryset())
+        lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
+        filter_kwargs = {self.lookup_field: self.kwargs[lookup_url_kwarg]}
+        
+        # Try finding by ID first, then by slug
+        try:
+            if self.kwargs[lookup_url_kwarg].isdigit():
+                return queryset.get(pk=self.kwargs[lookup_url_kwarg])
+            return queryset.get(slug=self.kwargs[lookup_url_kwarg])
+        except:
+            return queryset.get(slug=self.kwargs[lookup_url_kwarg])
 
     def perform_create(self, serializer):
         listing = serializer.save()
@@ -200,6 +212,16 @@ class RoomViewSet(viewsets.ModelViewSet):
     queryset = RoomListing.objects.all()
     serializer_class = RoomSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def get_object(self):
+        queryset = self.filter_queryset(self.get_queryset())
+        lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
+        try:
+            if self.kwargs[lookup_url_kwarg].isdigit():
+                return queryset.get(pk=self.kwargs[lookup_url_kwarg])
+            return queryset.get(slug=self.kwargs[lookup_url_kwarg])
+        except:
+            return queryset.get(slug=self.kwargs[lookup_url_kwarg])
 
     def perform_create(self, serializer):
         listing = serializer.save()

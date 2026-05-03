@@ -6,7 +6,8 @@ import Image from 'next/image';
 
 export default function ListingCard({ listing, isOwner = false, showButton = true, showSaveButton = true }: { listing: any, isOwner?: boolean, showButton?: boolean, showSaveButton?: boolean }) {
     const isJob = listing.type === 'job';
-    const detailLink = isOwner && isJob ? `/listing/job/${listing.id}/applications` : `/listing/${isJob ? 'job' : 'room'}/${listing.id}`;
+    const slugOrId = listing.slug || listing.id;
+    const detailLink = isOwner && isJob ? `/listing/job/${slugOrId}/applications` : `/listing/${isJob ? 'job' : 'room'}/${slugOrId}`;
     const [isSaved, setIsSaved] = useState(listing.is_saved || false);
 
     const handleSave = async (e: React.MouseEvent) => {
@@ -32,10 +33,11 @@ export default function ListingCard({ listing, isOwner = false, showButton = tru
     // Safely strip HTML tags for the preview using Regex
     const plainDesc = listing.description ? listing.description.replace(/<[^>]+>/g, '') : "";
     
-    // Handle Absolute vs Relative URL for images — use type-specific placeholders
+    // Handle Absolute vs Relative URL for images
     const placeholderImg = isJob ? '/placeholder-job-v2.png' : '/placeholder-room-v2.png';
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
     const imgSrc = listing.cover_image 
-        ? (listing.cover_image.startsWith('http') ? listing.cover_image : `http://127.0.0.1:8000${listing.cover_image}`)
+        ? (listing.cover_image.startsWith('http') ? listing.cover_image : `${baseUrl}${listing.cover_image}`)
         : placeholderImg;
 
     return (
