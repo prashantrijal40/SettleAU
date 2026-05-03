@@ -187,7 +187,11 @@ class ListingApplicationsView(APIView):
     
     def get(self, request, pk):
         try:
-            job = JobListing.objects.get(id=pk, owner=request.user)
+            if pk.isdigit():
+                job = JobListing.objects.get(id=pk, owner=request.user)
+            else:
+                job = JobListing.objects.get(slug=pk, owner=request.user)
+                
             apps = JobApplication.objects.filter(job=job).order_by('-applied_at')
             data = []
             for app in apps:
@@ -207,7 +211,11 @@ class RoomApplicationsView(APIView):
     
     def get(self, request, pk):
         try:
-            room = RoomListing.objects.get(id=pk, owner=request.user)
+            if pk.isdigit():
+                room = RoomListing.objects.get(id=pk, owner=request.user)
+            else:
+                room = RoomListing.objects.get(slug=pk, owner=request.user)
+                
             apps = RoomApplication.objects.filter(room=room).order_by('-applied_at')
             data = []
             for app in apps:
@@ -296,7 +304,7 @@ class RoomViewSet(viewsets.ModelViewSet):
         Notification.objects.create(
             user=room.owner,
             message=f"New application received for your room: {room.title}!",
-            target_url=f"/profile?tab=listings" # Or a specific room applications view if created later
+            target_url=f"/listing/room/{room.id}/applications"
         )
         
         return Response({'detail': 'Successfully applied!'}, status=201)
