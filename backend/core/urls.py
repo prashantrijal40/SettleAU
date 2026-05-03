@@ -11,7 +11,16 @@ from django.conf.urls.static import static
 
 from django.http import HttpResponse
 
+from django.db import connections
+from django.db.utils import OperationalError
+
 def health_check(request):
+    try:
+        # Check database connection
+        db_conn = connections['default']
+        db_conn.cursor()
+    except OperationalError:
+        return HttpResponse("Database unreachable", status=503)
     return HttpResponse("OK", status=200)
 
 router = DefaultRouter()

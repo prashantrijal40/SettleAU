@@ -44,13 +44,19 @@ END
 }
 
 echo "Waiting for database to be ready..."
-MAX_RETRIES=5
+MAX_RETRIES=10
 COUNT=0
 while ! check_db; do
     COUNT=$((COUNT+1))
     if [ $COUNT -ge $MAX_RETRIES ]; then
-        echo "Database still not reachable after $MAX_RETRIES attempts. Proceeding anyway..."
-        break
+        echo "CRITICAL: Database still not reachable after $MAX_RETRIES attempts."
+        if [ "$DEBUG" = "False" ]; then
+            echo "CRITICAL: In production mode, failing startup to prevent data loss via SQLite fallback."
+            exit 1
+        else
+            echo "Proceeding with fallback for development/local mode..."
+            break
+        fi
     fi
     echo "Retry $COUNT/$MAX_RETRIES..."
     sleep 5
