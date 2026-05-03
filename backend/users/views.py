@@ -142,7 +142,7 @@ class ProfileView(APIView):
         text_content = f"Please click the link below to verify your contact email:\n\n{verify_url}"
         
         try:
-            from_email = 'SettleAU <prashantrijal40@gmail.com>'
+            from_email = 'SettleAU <info@settleau.com>'
             print(f"Attempting to send verification email to: {user.contact_email} from {from_email}")
             sent = send_mail(
                 subject, 
