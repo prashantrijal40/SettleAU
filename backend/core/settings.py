@@ -130,12 +130,17 @@ else:
 
 # Database configuration
 DATABASE_URL = os.environ.get('DATABASE_URL')
-DB_HOST = os.environ.get('DB_HOST')
-DB_NAME = os.environ.get('DB_NAME')
+# Support both standard and RDS-specific variable names
+DB_HOST = os.environ.get('DB_HOST') or os.environ.get('RDS_HOSTNAME')
+DB_NAME = os.environ.get('DB_NAME') or os.environ.get('RDS_DB_NAME')
+DB_USER = os.environ.get('DB_USER') or os.environ.get('RDS_USERNAME')
+DB_PASSWORD = os.environ.get('DB_PASSWORD') or os.environ.get('RDS_PASSWORD')
+DB_PORT = os.environ.get('DB_PORT') or os.environ.get('RDS_PORT', '5432')
 
 print(f"DEBUG: DATABASE_URL present: {bool(DATABASE_URL)}")
 print(f"DEBUG: DB_HOST present: {bool(DB_HOST)}")
 print(f"DEBUG: DB_NAME present: {bool(DB_NAME)}")
+print(f"DEBUG: DB_USER present: {bool(DB_USER)}")
 
 if DATABASE_URL:
     print("DEBUG: Using DATABASE_URL for RDS connection")
@@ -152,20 +157,30 @@ elif DB_HOST:
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': DB_NAME,
-            'USER': os.environ.get('DB_USER'),
-            'PASSWORD': os.environ.get('DB_PASSWORD'),
+            'USER': DB_USER,
+            'PASSWORD': DB_PASSWORD,
             'HOST': DB_HOST,
-            'PORT': os.environ.get('DB_PORT', '5432'),
+            'PORT': DB_PORT,
         }
     }
 else:
-    print("WARNING: No RDS variables found. FALLING BACK TO SQLITE (Data will be lost on restart!)")
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
+    if not DEBUG:
+        print("CRITICAL: No RDS variables found in production! This will cause data loss.")
+        # We still provide a fallback to avoid total crash, but it's dangerous
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.sqlite3',
+                'NAME': BASE_DIR / 'db.sqlite3',
+            }
         }
-    }
+    else:
+        print("WARNING: No RDS variables found. FALLING BACK TO SQLITE")
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.sqlite3',
+                'NAME': BASE_DIR / 'db.sqlite3',
+            }
+        }
 
 
 # Password validation
