@@ -31,12 +31,27 @@ export default function ListingCard({ listing, isOwner = false, showButton = tru
     const roomTypeMap: Record<string, string> = { ST: 'Studio', SH: 'Shared', PR: 'Private Room' };
 
     const stripHtml = (html: string): string => {
+        if (!html) return "";
         if (typeof document !== 'undefined') {
             const tmp = document.createElement('div');
             tmp.innerHTML = html;
             return tmp.textContent || tmp.innerText || '';
         }
-        return html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+        // Fallback for SSR
+        return html
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/&amp;/g, '&')
+            .replace(/&nbsp;/g, ' ')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'")
+            .replace(/&rsquo;/g, "'")
+            .replace(/&lsquo;/g, "'")
+            .replace(/&ldquo;/g, '"')
+            .replace(/&rdquo;/g, '"')
+            .replace(/\s+/g, ' ')
+            .trim();
     };
     const plainDesc = listing.description ? stripHtml(listing.description) : "";
     
@@ -51,6 +66,12 @@ export default function ListingCard({ listing, isOwner = false, showButton = tru
         <Link href={detailLink} className="bg-white shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col h-full border border-gray-100 cursor-pointer overflow-hidden group">
             <div className="h-52 w-full bg-gray-100 relative overflow-hidden">
                 <Image src={imgSrc} alt={listing.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-700" priority={false} />
+                {!listing.is_active && (
+                    <div className="absolute top-4 left-4 z-20 px-3 py-1 bg-rose-600 text-white text-xs font-black rounded-full shadow-lg flex items-center gap-1.5 animate-pulse">
+                        <span className="w-1.5 h-1.5 bg-white rounded-full"></span>
+                        CLOSED
+                    </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 {showSaveButton && (
                     <button 
