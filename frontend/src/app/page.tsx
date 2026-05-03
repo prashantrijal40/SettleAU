@@ -96,27 +96,29 @@ export default function Home() {
                       <button onClick={() => setViewMode('map')} className={`px-5 py-2 rounded-full text-sm font-bold transition-all duration-300 ${viewMode === 'map' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800'}`}>Map</button>
                   </div>
 
-                  <div className="flex bg-gray-100/80 p-1.5 rounded-full overflow-x-auto scrollbar-hide max-w-full hide-scrollbar shadow-inner border border-gray-200/50">
-                      <button 
-                      onClick={() => setActiveFilter('ALL')}
-                      className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'ALL' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}
-                  >
-                      All
-                  </button>
-                  {currentType === 'job' ? (
-                      <>
-                          <button onClick={() => setActiveFilter('FT')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'FT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Full-time</button>
-                          <button onClick={() => setActiveFilter('PT')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'PT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Part-time</button>
-                          <button onClick={() => setActiveFilter('CT')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'CT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Contract</button>
-                          <button onClick={() => setActiveFilter('CS')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'CS' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Casual</button>
-                      </>
-                  ) : (
-                      <>
-                          <button onClick={() => setActiveFilter('ST')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'ST' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Studio</button>
-                          <button onClick={() => setActiveFilter('PR')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'PR' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Private Room</button>
-                          <button onClick={() => setActiveFilter('SH')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'SH' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Shared</button>
-                      </>
-                  )}
+                  <div className="w-full flex bg-gray-100/80 p-1.5 rounded-2xl sm:rounded-full overflow-x-auto no-scrollbar shadow-inner border border-gray-200/50">
+                      <div className="flex px-2 sm:px-0 gap-1">
+                        <button 
+                            onClick={() => setActiveFilter('ALL')}
+                            className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'ALL' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}
+                        >
+                            All
+                        </button>
+                        {currentType === 'job' ? (
+                            <>
+                                <button onClick={() => setActiveFilter('FT')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'FT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Full-time</button>
+                                <button onClick={() => setActiveFilter('PT')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'PT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Part-time</button>
+                                <button onClick={() => setActiveFilter('CT')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'CT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Contract</button>
+                                <button onClick={() => setActiveFilter('CS')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'CS' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Casual</button>
+                            </>
+                        ) : (
+                            <>
+                                <button onClick={() => setActiveFilter('ST')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'ST' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Studio</button>
+                                <button onClick={() => setActiveFilter('PR')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'PR' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Private Room</button>
+                                <button onClick={() => setActiveFilter('SH')} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'SH' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Shared</button>
+                            </>
+                        )}
+                      </div>
                   </div>
               </div>
           </div>
