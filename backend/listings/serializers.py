@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.contrib.contenttypes.models import ContentType
-from .models import JobListing, RoomListing, ListingImage, JobApplication, SavedListing
+from .models import JobListing, RoomListing, ListingImage, JobApplication, RoomApplication, SavedListing
 from users.models import EmployerProfile, SeekerProfile
 
 class ListingImageSerializer(serializers.ModelSerializer):
@@ -17,6 +17,16 @@ class JobApplicationSerializer(serializers.ModelSerializer):
     class Meta:
         model = JobApplication
         fields = ['id', 'job', 'job_title', 'job_location', 'job_salary', 'job_type', 'applied_at', 'status']
+
+class RoomApplicationSerializer(serializers.ModelSerializer):
+    room_title = serializers.ReadOnlyField(source='room.title')
+    room_location = serializers.ReadOnlyField(source='room.location')
+    room_price = serializers.ReadOnlyField(source='room.price_per_week')
+    room_type = serializers.ReadOnlyField(source='room.room_type')
+    
+    class Meta:
+        model = RoomApplication
+        fields = ['id', 'room', 'room_title', 'room_location', 'room_price', 'room_type', 'applied_at', 'status']
 
 class SavedListingSerializer(serializers.ModelSerializer):
     class Meta:

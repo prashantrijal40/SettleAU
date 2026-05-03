@@ -12,9 +12,10 @@ function ProfileDashboardContent() {
 
     const [listings, setListings] = useState<any[]>([]);
     const [applications, setApplications] = useState<any[]>([]);
+    const [roomApplications, setRoomApplications] = useState<any[]>([]);
     const [savedListings, setSavedListings] = useState<any[]>([]);
     const [chats, setChats] = useState<any[]>([]);
-    const [activeTab, setActiveTab] = useState<'listings' | 'applications' | 'saved' | 'messages' | 'settings'>(initialTab);
+    const [activeTab, setActiveTab] = useState<'listings' | 'applications' | 'room-applications' | 'saved' | 'messages' | 'settings'>(initialTab);
     const [loading, setLoading] = useState(true);
     const [profile, setProfile] = useState<any>({});
     const [formData, setFormData] = useState({
@@ -35,7 +36,7 @@ function ProfileDashboardContent() {
 
     useEffect(() => {
         const tab = searchParams.get('tab');
-        if (tab && ['listings', 'applications', 'saved', 'messages', 'settings'].includes(tab)) {
+        if (tab && ['listings', 'applications', 'room-applications', 'saved', 'messages', 'settings'].includes(tab)) {
             setActiveTab(tab as any);
         }
     }, [searchParams]);
@@ -75,14 +76,18 @@ function ProfileDashboardContent() {
             }),
             axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/saved/`, {
                 headers: { Authorization: `Bearer ${token}` }
+            }),
+            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/my-room-applications/`, {
+                headers: { Authorization: `Bearer ${token}` }
             })
         ])
-        .then(([listingsRes, appsRes, chatsRes, profRes, savedRes]) => {
+        .then(([listingsRes, appsRes, chatsRes, profRes, savedRes, roomAppsRes]) => {
             setListings(listingsRes.data);
             setApplications(appsRes.data);
             setChats(chatsRes.data);
             setProfile(profRes.data);
             setSavedListings(savedRes.data);
+            setRoomApplications(roomAppsRes.data);
             setFormData({
                 first_name: profRes.data.first_name || '',
                 last_name: profRes.data.last_name || '',
@@ -169,6 +174,12 @@ function ProfileDashboardContent() {
                         className={`px-6 py-4 font-bold text-sm uppercase tracking-wider border-b-2 transition-all whitespace-nowrap ${activeTab === 'applications' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-400 hover:text-gray-600'}`}
                     >
                         Jobs Applied ({applications.length})
+                    </button>
+                    <button 
+                        onClick={() => setActiveTab('room-applications')}
+                        className={`px-6 py-4 font-bold text-sm uppercase tracking-wider border-b-2 transition-all whitespace-nowrap ${activeTab === 'room-applications' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-400 hover:text-gray-600'}`}
+                    >
+                        Rooms Applied ({roomApplications.length})
                     </button>
                     <button 
                         onClick={() => setActiveTab('saved')}
@@ -343,6 +354,38 @@ function ProfileDashboardContent() {
                             ))}
                         </div>
                     )
+                ) : activeTab === 'room-applications' ? (
+                    roomApplications.length === 0 ? (
+                        <div className="bg-white rounded-3xl border border-gray-100 p-12 text-center shadow-sm">
+                            <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <PlusCircle className="w-8 h-8 text-gray-300" />
+                            </div>
+                            <h3 className="text-xl font-black text-gray-900 mb-2">No room applications found</h3>
+                            <p className="text-gray-500 font-medium max-w-sm mx-auto">You haven't applied for any rooms yet. Browse listings to find your next home!</p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            {roomApplications.map(app => (
+                                <div key={app.id} className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+                                    <div className="p-6 flex-1">
+                                        <div className="flex justify-between items-start mb-4">
+                                            <h4 className="text-xl font-black text-gray-900">{app.room_title}</h4>
+                                            <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
+                                                app.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 
+                                                app.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700'
+                                            }`}>
+                                                {app.status}
+                                            </span>
+                                        </div>
+                                        <p className="text-gray-500 font-medium text-sm line-clamp-3 mb-6">Applied on {new Date(app.created_at).toLocaleDateString()}</p>
+                                    </div>
+                                    <Link href={`/listing/room/${app.room}`} className="block w-full py-4 bg-gray-50 text-center font-black text-gray-700 hover:bg-indigo-600 hover:text-white transition-all border-t border-gray-100">
+                                        View Listing
+                                    </Link>
+                                </div>
+                            ))}
+                        </div>
+                    )
                 ) : activeTab === 'saved' ? (
                     savedListings.length === 0 ? (
                         <div className="bg-white rounded-3xl border border-gray-100 p-12 text-center shadow-sm">
@@ -396,40 +439,55 @@ function ProfileDashboardContent() {
                                     {/* Card content — no save button, no bottom CTA */}
                                     <ListingCard listing={listing} showButton={false} showSaveButton={false} />
                                     
-                                    {/* Management bar — Edit + Close */}
-                                    <div className="grid grid-cols-2 border-t border-gray-100">
+                                    {/* Management bar — Edit + Close + View Apps */}
+                                    <div className="flex flex-col border-t border-gray-100">
                                         <button 
                                             onClick={(e) => {
                                                 e.preventDefault();
                                                 e.stopPropagation();
-                                                router.push(`/post?edit=${listing.id}&type=${listing.type}`);
+                                                const path = listing.type === 'job' 
+                                                    ? `/listing/job/${listing.slug || listing.id}/applications`
+                                                    : `/listing/room/${listing.slug || listing.id}/applications`;
+                                                router.push(path);
                                             }}
-                                            className="py-3 text-center text-sm font-bold text-gray-600 bg-gray-50 hover:bg-indigo-50 hover:text-indigo-600 transition-all border-r border-gray-100"
+                                            className="w-full py-3 text-center text-sm font-black text-white bg-indigo-600 hover:bg-indigo-700 transition-all border-b border-indigo-700/20"
                                         >
-                                            ✏️ Edit Listing
+                                            👥 View Applications
                                         </button>
-                                        <button 
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                const newStatus = !listing.is_active;
-                                                const action = newStatus ? "Re-open" : "Close";
-                                                if (confirm(`${action} this listing?`)) {
-                                                    const token = localStorage.getItem('access_token');
-                                                    const endpoint = listing.type === 'job' ? 'jobs' : 'rooms';
-                                                    axios.patch(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${listing.id}/`, 
-                                                        { is_active: newStatus },
-                                                        { headers: { Authorization: `Bearer ${token}` } }
-                                                    ).then(() => {
-                                                        setListings(listings.map(l => l.id === listing.id ? { ...l, is_active: newStatus } : l));
-                                                        setStatusMessage({ type: 'success', text: `Listing ${newStatus ? 'opened' : 'closed'} successfully.` });
-                                                    });
-                                                }
-                                            }}
-                                            className={`py-3 text-center text-sm font-bold bg-gray-50 transition-all ${listing.is_active ? 'text-rose-400 hover:bg-rose-50 hover:text-rose-600' : 'text-emerald-500 hover:bg-emerald-50 hover:text-emerald-700'}`}
-                                        >
-                                            {listing.is_active ? '🔒 Close Listing' : '🔓 Re-open Listing'}
-                                        </button>
+                                        <div className="grid grid-cols-2">
+                                            <button 
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    router.push(`/post?edit=${listing.id}&type=${listing.type}`);
+                                                }}
+                                                className="py-3 text-center text-sm font-bold text-gray-600 bg-gray-50 hover:bg-gray-100 transition-all border-r border-gray-100"
+                                            >
+                                                ✏️ Edit Listing
+                                            </button>
+                                            <button 
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    const newStatus = !listing.is_active;
+                                                    const action = newStatus ? "Re-open" : "Close";
+                                                    if (confirm(`${action} this listing?`)) {
+                                                        const token = localStorage.getItem('access_token');
+                                                        const endpoint = listing.type === 'job' ? 'jobs' : 'rooms';
+                                                        axios.patch(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${listing.id}/`, 
+                                                            { is_active: newStatus },
+                                                            { headers: { Authorization: `Bearer ${token}` } }
+                                                        ).then(() => {
+                                                            setListings(listings.map(l => l.id === listing.id ? { ...l, is_active: newStatus } : l));
+                                                            setStatusMessage({ type: 'success', text: `Listing ${newStatus ? 'opened' : 'closed'} successfully.` });
+                                                        });
+                                                    }
+                                                }}
+                                                className={`py-3 text-center text-sm font-bold bg-gray-50 transition-all ${listing.is_active ? 'text-rose-400 hover:bg-rose-50 hover:text-rose-600' : 'text-emerald-500 hover:bg-emerald-50 hover:text-emerald-700'}`}
+                                            >
+                                                {listing.is_active ? '🔒 Close Listing' : '🔓 Re-open Listing'}
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             ))}

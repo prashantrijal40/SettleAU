@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.contenttypes.admin import GenericTabularInline
-from .models import JobListing, RoomListing, ListingImage, JobApplication, SavedListing
+from .models import JobListing, RoomListing, ListingImage, JobApplication, RoomApplication, SavedListing
 
 class ListingImageInline(GenericTabularInline):
     model = ListingImage
@@ -25,6 +25,12 @@ class JobApplicationAdmin(admin.ModelAdmin):
     list_display = ('applicant', 'job', 'status', 'applied_at')
     list_filter = ('status', 'applied_at')
     search_fields = ('applicant__email', 'job__title')
+
+@admin.register(RoomApplication)
+class RoomApplicationAdmin(admin.ModelAdmin):
+    list_display = ('applicant', 'room', 'status', 'applied_at')
+    list_filter = ('status', 'applied_at')
+    search_fields = ('applicant__email', 'room__title')
 
 @admin.register(SavedListing)
 class SavedListingAdmin(admin.ModelAdmin):

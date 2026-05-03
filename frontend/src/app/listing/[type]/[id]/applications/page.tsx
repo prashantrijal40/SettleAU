@@ -14,7 +14,7 @@ export default function ListingApplications() {
     const router = useRouter();
 
     useEffect(() => {
-        if (type !== 'job') {
+        if (type !== 'job' && type !== 'room') {
             router.push('/profile');
             return;
         }
@@ -25,7 +25,11 @@ export default function ListingApplications() {
             return;
         }
 
-        axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/jobs/${id}/applications/`, {
+        const endpoint = type === 'job' 
+            ? `${process.env.NEXT_PUBLIC_API_URL}/api/jobs/${id}/applications/`
+            : `${process.env.NEXT_PUBLIC_API_URL}/api/rooms/${id}/applications/`;
+
+        axios.get(endpoint, {
             headers: { Authorization: `Bearer ${token}` }
         })
         .then(res => {
@@ -40,7 +44,11 @@ export default function ListingApplications() {
 
     const handleStatusChange = (appId: number, status: string) => {
         const token = localStorage.getItem('access_token');
-        axios.put(`${process.env.NEXT_PUBLIC_API_URL}/api/applications/${appId}/status/`, { status }, {
+        const endpoint = type === 'job'
+            ? `${process.env.NEXT_PUBLIC_API_URL}/api/applications/${appId}/status/`
+            : `${process.env.NEXT_PUBLIC_API_URL}/api/room-applications/${appId}/status/`;
+
+        axios.put(endpoint, { status }, {
             headers: { Authorization: `Bearer ${token}` }
         })
         .then(() => {
@@ -61,8 +69,8 @@ export default function ListingApplications() {
                 </Link>
                 
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 mb-8">
-                    <h1 className="text-3xl font-black text-gray-900">Job Applications</h1>
-                    <p className="text-gray-500 mt-2">Manage the candidates who applied to this position.</p>
+                    <h1 className="text-3xl font-black text-gray-900">{type === 'job' ? 'Job' : 'Room'} Applications</h1>
+                    <p className="text-gray-500 mt-2">Manage the candidates who applied to this listing.</p>
                 </div>
 
                 {applications.length === 0 ? (
@@ -110,7 +118,7 @@ export default function ListingApplications() {
                                                     </button>
                                                 </>
                                             )}
-                                            <Link href={`/chat/job_${id}`} className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 px-3 py-2 rounded-lg transition border border-indigo-100 hover:bg-indigo-100 inline-flex items-center ml-2">
+                                            <Link href={`/chat/${type}_${id}`} className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 px-3 py-2 rounded-lg transition border border-indigo-100 hover:bg-indigo-100 inline-flex items-center ml-2">
                                                 <MessageCircle className="w-4 h-4 mr-1" /> Chat
                                             </Link>
                                         </td>
