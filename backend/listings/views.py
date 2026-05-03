@@ -75,6 +75,11 @@ class MyListingsView(APIView):
         all_listings.sort(key=lambda x: x['created_at'], reverse=True)
         return Response(all_listings)
 
+class JobViewSet(viewsets.ModelViewSet):
+    queryset = JobListing.objects.all()
+    serializer_class = JobSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
     def get_object(self):
         queryset = self.filter_queryset(self.get_queryset())
         lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
