@@ -57,7 +57,19 @@ export default function ChatRoom() {
             .then(res => setMessages(res.data))
             .catch(err => console.error("Failed to fetch chat history:", err));
 
-        const socket = new WebSocket(`${process.env.NEXT_PUBLIC_WS_URL}/ws/chat/${roomName}/`);
+        // Construct WebSocket URL robustly
+        let wsBase = process.env.NEXT_PUBLIC_WS_URL;
+        
+        if (!wsBase && typeof window !== 'undefined') {
+            // Fallback to current domain if NEXT_PUBLIC_WS_URL is missing
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            wsBase = `${protocol}//${window.location.host}`;
+        } else if (wsBase && wsBase.startsWith('http')) {
+            // Convert http(s) to ws(s) if necessary
+            wsBase = wsBase.replace(/^http/, 'ws');
+        }
+
+        const socket = new WebSocket(`${wsBase}/ws/chat/${roomName}/`);
         
         socket.onmessage = (event) => {
             const data = JSON.parse(event.data);
