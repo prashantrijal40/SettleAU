@@ -75,7 +75,6 @@ class JobViewSet(viewsets.ModelViewSet):
     def get_object(self):
         queryset = self.filter_queryset(self.get_queryset())
         lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
-        filter_kwargs = {self.lookup_field: self.kwargs[lookup_url_kwarg]}
         
         # Try finding by ID first, then by slug
         lookup_val = self.kwargs[lookup_url_kwarg]

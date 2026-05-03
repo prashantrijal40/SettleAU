@@ -24,13 +24,14 @@ RUN pip install --upgrade pip && \
 # Copy project
 COPY . /app/
 
-# Run migrations and collect static files
-# Note: In a real ECS environment, you'd usually run migrations as a separate task
-# or part of a startup script.
+# Collect static files at build time
 RUN python manage.py collectstatic --noinput
 
-# Expose the port the app runs on
-EXPOSE 8000
+# Make start script executable
+RUN chmod +x /app/start.sh
 
-# Start the application using Gunicorn
-CMD ["gunicorn", "core.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]
+# Expose the port the app runs on
+EXPOSE 8080
+
+# Use start.sh which runs migrations then starts the server
+CMD ["/app/start.sh"]

@@ -1,7 +1,12 @@
 #!/bin/bash
+set -e
 
-# Wait for database if needed
-# (App Runner handles this mostly, but good for stability)
+# Print database connection info for debugging
+echo "=== Database Connection Check ==="
+echo "DB_HOST is set: $([ -n \"$DB_HOST\" ] && echo 'YES' || echo 'NO')"
+echo "DB_NAME is set: $([ -n \"$DB_NAME\" ] && echo 'YES' || echo 'NO')"
+echo "DATABASE_URL is set: $([ -n \"$DATABASE_URL\" ] && echo 'YES' || echo 'NO')"
+echo "================================="
 
 # Run migrations
 echo "Running migrations..."
@@ -11,7 +16,6 @@ python manage.py migrate --noinput
 echo "Collecting static files..."
 python manage.py collectstatic --noinput
 
-# Start Gunicorn (or Daphne if using WebSockets)
-echo "Starting server..."
-# Using daphne to support both HTTP and WebSockets
-daphne -b 0.0.0.0 -p 8080 core.asgi:application
+# Start Gunicorn
+echo "Starting server on port 8080..."
+gunicorn core.wsgi:application --bind 0.0.0.0:8080 --workers 3 --timeout 120
