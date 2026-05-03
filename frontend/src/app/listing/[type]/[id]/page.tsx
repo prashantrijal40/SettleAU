@@ -74,11 +74,12 @@ export default function ListingDetail() {
             <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
                 {(() => {
                     const placeholderImg = isJob ? '/placeholder-job-v2.png' : '/placeholder-room-v2.png';
+                    const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
                     const coverSrc = listing.cover_image
-                        ? (listing.cover_image.startsWith('http') ? listing.cover_image : `http://127.0.0.1:8000${listing.cover_image}`)
+                        ? (listing.cover_image.startsWith('http') ? listing.cover_image : `${baseUrl}${listing.cover_image}`)
                         : placeholderImg;
                     return (
-                        <div className="w-full h-72 relative bg-gray-200">
+                        <div className="w-full h-80 md:h-96 relative bg-gray-200">
                             <Image src={coverSrc} alt={listing.title} fill className="object-cover" priority />
                         </div>
                     );
@@ -122,15 +123,14 @@ export default function ListingDetail() {
                         )}
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 mb-10">
-                        <div className="lg:col-span-2 prose max-w-none text-gray-700 leading-relaxed text-lg">
-                            <h3 className="text-xl font-bold text-gray-900 mb-3">Description</h3>
-                            {/* Rendering HTML carefully since we used React Quill */}
-                            <div dangerouslySetInnerHTML={{ __html: listing.description }} className="bg-white" />
+                    <div className="flex flex-col lg:flex-row gap-10 mb-10">
+                        <div className="flex-1 prose max-w-none text-gray-700 leading-relaxed text-lg">
+                            <h3 className="text-xl font-bold text-gray-900 mb-3 border-b pb-2">Description</h3>
+                            <div dangerouslySetInnerHTML={{ __html: listing.description }} className="bg-white py-2" />
                         </div>
-                        <div className="relative z-0">
-                            <h3 className="text-xl font-bold text-gray-900 mb-3">Location</h3>
-                            <div className="rounded-xl overflow-hidden shadow-inner border border-gray-100">
+                        <div className="w-full lg:w-80 flex-shrink-0">
+                            <h3 className="text-xl font-bold text-gray-900 mb-3 border-b pb-2">Location</h3>
+                            <div className="rounded-2xl overflow-hidden shadow-lg border border-gray-100 h-64 lg:h-72">
                                 <MapComponent locationString={listing.location} />
                             </div>
                         </div>
@@ -138,13 +138,19 @@ export default function ListingDetail() {
 
                     {listing.gallery && listing.gallery.length > 0 && (
                         <div className="mb-10">
-                            <h3 className="text-xl font-bold text-gray-900 mb-3 flex items-center"><ImageIcon className="w-5 h-5 mr-2" /> Gallery</h3>
-                            <div className="flex gap-4 overflow-x-auto pb-4">
-                                {listing.gallery.map((img: string, idx: number) => (
-                                    <div key={idx} className="h-40 w-60 relative flex-shrink-0">
-                                        <Image src={img} fill className="rounded-lg shadow-sm border border-gray-200 object-cover" alt="Gallery" />
-                                    </div>
-                                ))}
+                            <h3 className="text-xl font-bold text-gray-900 mb-3 flex items-center border-b pb-2">
+                                <ImageIcon className="w-5 h-5 mr-2 text-indigo-500" /> Gallery
+                            </h3>
+                            <div className="flex gap-4 overflow-x-auto pb-6 pt-2 scrollbar-hide">
+                                {listing.gallery.map((img: string, idx: number) => {
+                                    const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+                                    const fullImgUrl = img.startsWith('http') ? img : `${baseUrl}${img}`;
+                                    return (
+                                        <div key={idx} className="h-48 w-72 relative flex-shrink-0 hover:scale-105 transition-transform duration-300">
+                                            <Image src={fullImgUrl} fill className="rounded-2xl shadow-md border border-gray-100 object-cover" alt="Gallery" />
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
                     )}

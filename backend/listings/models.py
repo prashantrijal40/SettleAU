@@ -1,9 +1,13 @@
 from django.db import models
 from django.conf import settings
 
+from django.utils.text import slugify
+import uuid
+
 class BaseListing(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='%(class)ss')
     title = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=300, unique=True, blank=True, null=True)
     description = models.TextField()
     location = models.CharField(max_length=255)
     cover_image = models.ImageField(upload_to='listing_images/', blank=True, null=True)
@@ -12,6 +16,13 @@ class BaseListing(models.Model):
 
     class Meta:
         abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.title)
+            # Add a short unique suffix to avoid collisions
+            self.slug = f"{base_slug}-{str(uuid.uuid4())[:8]}"
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.title
