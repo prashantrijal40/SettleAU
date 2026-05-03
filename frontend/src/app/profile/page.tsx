@@ -412,21 +412,23 @@ function ProfileDashboardContent() {
                                             onClick={(e) => {
                                                 e.preventDefault();
                                                 e.stopPropagation();
-                                                if (confirm("Close this listing? It will be hidden from search.")) {
+                                                const newStatus = !listing.is_active;
+                                                const action = newStatus ? "Re-open" : "Close";
+                                                if (confirm(`${action} this listing?`)) {
                                                     const token = localStorage.getItem('access_token');
                                                     const endpoint = listing.type === 'job' ? 'jobs' : 'rooms';
                                                     axios.patch(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${listing.id}/`, 
-                                                        { is_active: false },
+                                                        { is_active: newStatus },
                                                         { headers: { Authorization: `Bearer ${token}` } }
                                                     ).then(() => {
-                                                        setListings(listings.filter(l => l.id !== listing.id));
-                                                        setStatusMessage({ type: 'success', text: "Listing closed successfully." });
+                                                        setListings(listings.map(l => l.id === listing.id ? { ...l, is_active: newStatus } : l));
+                                                        setStatusMessage({ type: 'success', text: `Listing ${newStatus ? 'opened' : 'closed'} successfully.` });
                                                     });
                                                 }
                                             }}
-                                            className="py-3 text-center text-sm font-bold text-rose-400 bg-gray-50 hover:bg-rose-50 hover:text-rose-600 transition-all"
+                                            className={`py-3 text-center text-sm font-bold bg-gray-50 transition-all ${listing.is_active ? 'text-rose-400 hover:bg-rose-50 hover:text-rose-600' : 'text-emerald-500 hover:bg-emerald-50 hover:text-emerald-700'}`}
                                         >
-                                            🔒 Close Listing
+                                            {listing.is_active ? '🔒 Close Listing' : '🔓 Re-open Listing'}
                                         </button>
                                     </div>
                                 </div>

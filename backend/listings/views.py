@@ -93,7 +93,7 @@ class JobViewSet(viewsets.ModelViewSet):
             return queryset.get(pk=lookup_val)
 
     def perform_create(self, serializer):
-        listing = serializer.save()
+        listing = serializer.save(owner=self.request.user, is_active=True)
         images = self.request.FILES.getlist('images')
         for image in images:
             ListingImage.objects.create(
@@ -238,7 +238,7 @@ class RoomViewSet(viewsets.ModelViewSet):
             return queryset.get(pk=lookup_val)
 
     def perform_create(self, serializer):
-        listing = serializer.save()
+        listing = serializer.save(owner=self.request.user, is_active=True)
         images = self.request.FILES.getlist('images')
         for image in images:
             ListingImage.objects.create(

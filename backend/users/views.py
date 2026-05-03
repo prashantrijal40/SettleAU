@@ -142,7 +142,7 @@ class ProfileView(APIView):
         text_content = f"Please click the link below to verify your contact email:\n\n{verify_url}"
         
         try:
-            from_email = 'SettleAU <info@settleau.com>'
+            from_email = settings.DEFAULT_FROM_EMAIL
             print(f"Attempting to send verification email to: {user.contact_email} from {from_email}")
             sent = send_mail(
                 subject, 
@@ -192,7 +192,9 @@ class NotificationView(APIView):
             } for n in notifications
         ])
 
-    def post(self, request, pk):
+    def post(self, request, pk=None):
+        if pk is None:
+            return Response({'error': 'ID is required'}, status=400)
         try:
             n = Notification.objects.get(id=pk, user=request.user)
             n.is_read = True
