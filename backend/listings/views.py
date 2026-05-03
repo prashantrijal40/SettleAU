@@ -7,8 +7,8 @@ from rest_framework.response import Response
 from itertools import chain
 from django.db.models import Value, CharField
 from django.contrib.contenttypes.models import ContentType
-from .models import JobListing, RoomListing, ListingImage, JobApplication, SavedListing
-from .serializers import JobSerializer, RoomSerializer, JobApplicationSerializer, SavedListingSerializer
+from .models import JobListing, RoomListing, ListingImage, JobApplication, RoomApplication, SavedListing
+from .serializers import JobSerializer, RoomSerializer, JobApplicationSerializer, RoomApplicationSerializer, SavedListingSerializer
 from users.models import SeekerProfile, Notification, CustomUser
 
 def notify_users_in_location(listing, type_str):
@@ -128,6 +128,12 @@ class MyApplicationsView(APIView):
         apps = JobApplication.objects.filter(applicant=request.user).order_by('-applied_at')
         return Response(JobApplicationSerializer(apps, many=True).data)
 
+class MyRoomApplicationsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    def get(self, request):
+        apps = RoomApplication.objects.filter(applicant=request.user).order_by('-applied_at')
+        return Response(RoomApplicationSerializer(apps, many=True).data)
+
 class ToggleSavedListingView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     
@@ -196,21 +202,49 @@ class ListingApplicationsView(APIView):
         except JobListing.DoesNotExist:
             return Response([])
 
+class RoomApplicationsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def get(self, request, pk):
+        try:
+            room = RoomListing.objects.get(id=pk, owner=request.user)
+            apps = RoomApplication.objects.filter(room=room).order_by('-applied_at')
+            data = []
+            for app in apps:
+                data.append({
+                    'id': app.id,
+                    'applicant_name': app.applicant.display_name,
+                    'applicant_email': app.applicant.email,
+                    'applied_at': app.applied_at.isoformat(),
+                    'status': app.status
+                })
+            return Response(data)
+        except RoomListing.DoesNotExist:
+            return Response([])
+
 class UpdateApplicationStatusView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def put(self, request, pk):
         try:
             app = JobApplication.objects.get(id=pk, job__owner=request.user)
-            new_status = request.data.get('status')
-            if new_status in ['Pending', 'Approved', 'Rejected']:
-                app.status = new_status
-                app.save()
-                return Response({'status': 'Success'})
-            return Response({'error': 'Invalid status'}, status=400)
+            app.status = request.data.get('status')
+            app.save()
+            return Response({'status': 'updated'})
         except JobApplication.DoesNotExist:
             return Response({'error': 'Not found'}, status=404)
 
+class UpdateRoomApplicationStatusView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def put(self, request, pk):
+        try:
+            app = RoomApplication.objects.get(id=pk, room__owner=request.user)
+            app.status = request.data.get('status')
+            app.save()
+            return Response({'status': 'updated'})
+        except RoomApplication.DoesNotExist:
+            return Response({'error': 'Not found'}, status=404)
 
 class RoomViewSet(viewsets.ModelViewSet):
     queryset = RoomListing.objects.all()
@@ -247,6 +281,25 @@ class RoomViewSet(viewsets.ModelViewSet):
                 object_id=listing.id
             )
         notify_users_in_location(listing, 'Room')
+
+    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
+    def apply(self, request, pk=None):
+        room = self.get_object()
+        user = request.user
+        if RoomApplication.objects.filter(room=room, applicant=user).exists():
+            return Response({'detail': 'You have already applied for this room.'}, status=400)
+        
+        RoomApplication.objects.create(room=room, applicant=user)
+        SeekerProfile.objects.get_or_create(user=user)
+        
+        from users.models import Notification
+        Notification.objects.create(
+            user=room.owner,
+            message=f"New application received for your room: {room.title}!",
+            target_url=f"/profile?tab=listings" # Or a specific room applications view if created later
+        )
+        
+        return Response({'detail': 'Successfully applied!'}, status=201)
 
 class ExportListingsView(APIView):
     def get(self, request):

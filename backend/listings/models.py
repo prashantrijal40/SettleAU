@@ -67,6 +67,15 @@ class JobApplication(models.Model):
     class Meta:
         unique_together = ('job', 'applicant')
 
+class RoomApplication(models.Model):
+    room = models.ForeignKey(RoomListing, on_delete=models.CASCADE, related_name='applications')
+    applicant = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='room_applications')
+    applied_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=20, default='Pending')
+
+    class Meta:
+        unique_together = ('room', 'applicant')
+
 class SavedListing(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='saved_listings')
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)

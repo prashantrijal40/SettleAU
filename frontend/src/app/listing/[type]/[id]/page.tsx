@@ -44,13 +44,12 @@ export default function ListingDetail() {
 
         if (type === 'room') {
             try {
-                await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/messages/send/`, {
-                    receiver: listing.owner,
-                    content: `Hi, I am interested in ${listing.title}`
-                }, { headers: { Authorization: `Bearer ${token}` } });
-                setActionMessage('Message sent successfully!');
-            } catch (err) {
-                setActionMessage('Failed to send message.');
+                await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/rooms/${id}/apply/`, {}, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                setActionMessage('Application submitted successfully!');
+            } catch (err: any) {
+                setActionMessage(err.response?.data?.detail || 'Failed to apply.');
             }
         } else {
             try {
@@ -234,7 +233,7 @@ export default function ListingDetail() {
                             className={`w-full md:w-auto px-10 py-4 rounded-xl font-bold text-lg text-white shadow-lg transition transform hover:-translate-y-1 ${isJob ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/30' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'
                                 } flex items-center justify-center`}
                         >
-                            {isJob ? <><CheckCircle2 className="w-5 h-5 mr-2" /> Apply Now</> : <><MessageCircle className="w-5 h-5 mr-2" /> Message Landlord</>}
+                            <CheckCircle2 className="w-5 h-5 mr-2" /> Apply Now
                         </button>
                         <button
                             onClick={() => router.push(`/chat/${type}_${listing.id}`)}
