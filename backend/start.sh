@@ -68,10 +68,6 @@ python manage.py migrate --noinput
 echo "Collecting static files..."
 python manage.py collectstatic --noinput
 
-echo "Starting Gunicorn on port 8000..."
-exec gunicorn core.wsgi:application \
-    --bind 0.0.0.0:8000 \
-    --workers 3 \
-    --timeout 120 \
-    --access-logfile - \
-    --error-logfile -
+# Start Daphne server (supports both HTTP and WebSockets)
+echo "Starting Daphne server on port 8000..."
+exec daphne -b 0.0.0.0 -p 8000 core.asgi:application
