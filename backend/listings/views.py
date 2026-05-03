@@ -25,14 +25,6 @@ class UnifiedListingView(APIView):
         jobs = JobListing.objects.filter(is_active=True).annotate(type=Value('job', output_field=CharField()))
         rooms = RoomListing.objects.filter(is_active=True).annotate(type=Value('room', output_field=CharField()))
         
-        # Default to user's location only if no search location is provided
-        location = request.query_params.get('location')
-        if not location and request.user.is_authenticated and request.user.location:
-            # Only use the first word of the user's location (like "Darwin") to avoid being too strict
-            user_city = request.user.location.split(',')[0].split(' ')[0]
-            jobs = jobs.filter(location__icontains=user_city)
-            rooms = rooms.filter(location__icontains=user_city)
-
         # Advanced filtering
         job_type = request.query_params.get('job_type')
         room_type = request.query_params.get('room_type')
