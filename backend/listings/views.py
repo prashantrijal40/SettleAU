@@ -78,12 +78,20 @@ class JobViewSet(viewsets.ModelViewSet):
         filter_kwargs = {self.lookup_field: self.kwargs[lookup_url_kwarg]}
         
         # Try finding by ID first, then by slug
+        lookup_val = self.kwargs[lookup_url_kwarg]
+        
+        if lookup_val.isdigit():
+            try:
+                return queryset.get(pk=lookup_val)
+            except:
+                pass # Try slug if ID not found
+        
+        # Safe lookup for slug
         try:
-            if self.kwargs[lookup_url_kwarg].isdigit():
-                return queryset.get(pk=self.kwargs[lookup_url_kwarg])
-            return queryset.get(slug=self.kwargs[lookup_url_kwarg])
+            return queryset.get(slug=lookup_val)
         except:
-            return queryset.get(slug=self.kwargs[lookup_url_kwarg])
+            # Final fallback to ID just in case it's a non-digit ID (unlikely but safe)
+            return queryset.get(pk=lookup_val)
 
     def perform_create(self, serializer):
         listing = serializer.save()
@@ -213,12 +221,22 @@ class RoomViewSet(viewsets.ModelViewSet):
     def get_object(self):
         queryset = self.filter_queryset(self.get_queryset())
         lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
+        
+        # Try finding by ID first, then by slug
+        lookup_val = self.kwargs[lookup_url_kwarg]
+        
+        if lookup_val.isdigit():
+            try:
+                return queryset.get(pk=lookup_val)
+            except:
+                pass # Try slug if ID not found
+        
+        # Safe lookup for slug
         try:
-            if self.kwargs[lookup_url_kwarg].isdigit():
-                return queryset.get(pk=self.kwargs[lookup_url_kwarg])
-            return queryset.get(slug=self.kwargs[lookup_url_kwarg])
+            return queryset.get(slug=lookup_val)
         except:
-            return queryset.get(slug=self.kwargs[lookup_url_kwarg])
+            # Final fallback to ID just in case it's a non-digit ID (unlikely but safe)
+            return queryset.get(pk=lookup_val)
 
     def perform_create(self, serializer):
         listing = serializer.save()

@@ -41,8 +41,13 @@ class CustomUser(AbstractUser):
 
     def save(self, *args, **kwargs):
         if not self.display_name:
-            import uuid
-            self.display_name = f"user_{uuid.uuid4().hex[:8]}"
+            if self.first_name:
+                self.display_name = f"{self.first_name} {self.last_name}".strip()
+            
+            # If still empty (e.g. both first and last name are empty)
+            if not self.display_name:
+                import uuid
+                self.display_name = f"user_{uuid.uuid4().hex[:8]}"
         super().save(*args, **kwargs)
 
     def __str__(self):
