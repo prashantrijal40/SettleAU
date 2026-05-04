@@ -67,10 +67,12 @@ class MyListingsView(APIView):
         all_listings.sort(key=lambda x: x['created_at'], reverse=True)
         return Response(all_listings)
 
+from .permissions import IsOwnerOrReadOnly
+
 class JobViewSet(viewsets.ModelViewSet):
     queryset = JobListing.objects.all()
     serializer_class = JobSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
 
     def get_object(self):
         queryset = self.filter_queryset(self.get_queryset())
@@ -257,7 +259,7 @@ class UpdateRoomApplicationStatusView(APIView):
 class RoomViewSet(viewsets.ModelViewSet):
     queryset = RoomListing.objects.all()
     serializer_class = RoomSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
 
     def get_object(self):
         queryset = self.filter_queryset(self.get_queryset())
