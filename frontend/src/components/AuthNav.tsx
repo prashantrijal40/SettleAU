@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { UserCircle, Bell } from 'lucide-react';
 import axios from 'axios';
 
-export default function AuthNav() {
+export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell-only' | 'menu-only' }) {
     const router = useRouter();
     const pathname = usePathname();
     const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -37,8 +37,6 @@ export default function AuthNav() {
         if (!userId) return;
 
         const wsUrl = `${process.env.NEXT_PUBLIC_WS_URL}/ws/notifications/${userId}/`;
-        console.log("Connecting to notifications WS:", wsUrl);
-        
         const socket = new WebSocket(wsUrl);
         socketRef.current = socket;
 
@@ -47,7 +45,7 @@ export default function AuthNav() {
             if (data.type === 'notification') {
                 setNotifications(prev => [
                     {
-                        id: Date.now(), // Temp ID
+                        id: Date.now(),
                         message: data.message,
                         target_url: data.target_url,
                         created_at: new Date().toISOString()
@@ -58,10 +56,8 @@ export default function AuthNav() {
         };
 
         socket.onclose = () => {
-            console.log("Notification WS closed. Retrying in 5s...");
             setTimeout(() => {
                 if (isLoggedIn) {
-                    // Re-trigger the effect by connecting again
                     setUserId(prev => prev); 
                 }
             }, 5000);
@@ -81,14 +77,12 @@ export default function AuthNav() {
 
     const handleNotificationClick = (n: any) => {
         const token = localStorage.getItem('access_token');
-        // If it's a real DB notification (number ID), mark as read
         if (typeof n.id === 'number' && n.id < 1000000000000) {
             axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/notifications/${n.id}/read/`, {}, { headers: { Authorization: `Bearer ${token}` } })
                 .then(() => {
                     setNotifications(notifications.filter(notif => notif.id !== n.id));
                 });
         } else {
-            // Temporary WS notification, just remove from list
             setNotifications(notifications.filter(notif => notif.id !== n.id));
         }
         
@@ -99,14 +93,14 @@ export default function AuthNav() {
     };
 
     if (isLoggedIn) {
-        return (
-            <div className="flex items-center space-x-6">
+        if (variant === 'bell-only') {
+            return (
                 <div className="relative">
                     <button 
                         onClick={() => setShowNotifications(!showNotifications)}
-                        className="relative text-gray-500 hover:text-indigo-600 transition p-1"
+                        className="relative text-gray-500 hover:text-indigo-600 transition p-2 bg-gray-50 rounded-xl border border-gray-100 shadow-sm"
                     >
-                        <Bell className={`w-6 h-6 ${notifications.length > 0 ? 'animate-bounce' : ''}`} />
+                        <Bell className={`w-6 h-6 ${notifications.length > 0 ? 'animate-bounce text-indigo-600' : ''}`} />
                         {notifications.length > 0 && (
                             <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-white">
                                 {notifications.length}
@@ -114,21 +108,19 @@ export default function AuthNav() {
                         )}
                     </button>
                     {showNotifications && (
-                        <div className="absolute right-0 mt-3 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 z-50">
-                            <div className="px-4 py-2 border-b border-gray-50 flex justify-between items-center">
-                                <span className="font-bold text-gray-900">Notifications</span>
-                                <span className="text-xs text-indigo-600 cursor-pointer" onClick={() => setNotifications([])}>Clear all</span>
+                        <div className="fixed sm:absolute right-4 sm:right-0 top-20 sm:top-auto sm:mt-3 w-[calc(100vw-32px)] sm:w-80 bg-white rounded-2xl shadow-2xl border border-gray-100 py-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-200">
+                            <div className="px-4 py-3 border-b border-gray-50 flex justify-between items-center">
+                                <span className="font-black text-gray-900 text-sm uppercase tracking-tighter">Notifications</span>
+                                <span className="text-xs font-bold text-indigo-600 cursor-pointer hover:underline" onClick={() => setNotifications([])}>Clear all</span>
                             </div>
-                            <div className="max-h-64 overflow-y-auto">
+                            <div className="max-h-[60vh] sm:max-h-96 overflow-y-auto">
                                 {notifications.length === 0 ? (
-                                    <div className="px-4 py-6 text-sm text-center text-gray-500">No new notifications</div>
+                                    <div className="px-4 py-12 text-center text-gray-400 italic text-sm">No new notifications</div>
                                 ) : (
                                     notifications.map(n => (
-                                        <div key={n.id} onClick={() => handleNotificationClick(n)} className="px-4 py-3 hover:bg-gray-50 border-b border-gray-50 last:border-0 text-sm cursor-pointer group">
-                                            <p className="text-gray-800 group-hover:text-indigo-600 transition leading-tight">{n.message}</p>
-                                            <div className="flex justify-between items-center mt-2">
-                                                <span className="text-xs text-gray-400">{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                                            </div>
+                                        <div key={n.id} onClick={() => handleNotificationClick(n)} className="px-5 py-4 hover:bg-indigo-50/30 border-b border-gray-50 last:border-0 cursor-pointer group transition-colors">
+                                            <p className="text-sm text-gray-800 group-hover:text-indigo-700 transition leading-relaxed font-medium">{n.message}</p>
+                                            <span className="text-[10px] text-gray-400 uppercase font-black mt-2 block tracking-widest">{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                         </div>
                                     ))
                                 )}
@@ -136,18 +128,76 @@ export default function AuthNav() {
                         </div>
                     )}
                 </div>
-                <Link href="/profile" className="flex items-center text-indigo-600 hover:text-indigo-800 transition font-medium">
-                    <UserCircle className="w-6 h-6 mr-1" /> Profile
-                </Link>
-                <button onClick={handleLogout} className="text-gray-500 hover:text-rose-600 transition text-sm font-medium">Logout</button>
+            );
+        }
+
+        if (variant === 'menu-only') {
+            return (
+                <div className="flex flex-col gap-4 w-full">
+                    <Link href="/profile" className="flex items-center justify-center gap-3 bg-indigo-600 text-white font-black px-6 py-4 rounded-2xl shadow-lg shadow-indigo-500/20 active:scale-95 transition-all text-lg">
+                        <UserCircle className="w-6 h-6" /> Profile Settings
+                    </Link>
+                    <button onClick={handleLogout} className="text-gray-400 hover:text-rose-600 transition-colors font-bold py-2 text-sm uppercase tracking-widest">Logout from Account</button>
+                </div>
+            );
+        }
+
+        return (
+            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4 md:gap-6 w-full md:w-auto">
+                <div className="flex items-center justify-between md:justify-start gap-4">
+                    <div className="relative">
+                        <button 
+                            onClick={() => setShowNotifications(!showNotifications)}
+                            className="relative text-gray-500 hover:text-indigo-600 transition p-2 md:p-1 bg-white md:bg-transparent rounded-lg md:rounded-none border border-gray-100 md:border-0 shadow-sm md:shadow-none"
+                        >
+                            <Bell className={`w-5 h-5 md:w-6 md:h-6 ${notifications.length > 0 ? 'animate-bounce' : ''}`} />
+                            {notifications.length > 0 && (
+                                <span className="absolute -top-0.5 -right-0.5 md:-top-1 md:-right-1 bg-rose-500 text-white text-[9px] md:text-[10px] font-bold px-1.2 md:px-1.5 py-0.2 md:py-0.5 rounded-full border-2 border-white">
+                                    {notifications.length}
+                                </span>
+                            )}
+                        </button>
+                        {showNotifications && (
+                            <div className="absolute right-0 md:right-0 mt-3 w-[280px] sm:w-80 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                                <div className="px-4 py-2 border-b border-gray-50 flex justify-between items-center">
+                                    <span className="font-bold text-gray-900 text-sm">Notifications</span>
+                                    <span className="text-xs text-indigo-600 cursor-pointer hover:underline" onClick={() => setNotifications([])}>Clear all</span>
+                                </div>
+                                <div className="max-h-64 overflow-y-auto">
+                                    {notifications.length === 0 ? (
+                                        <div className="px-4 py-8 text-xs md:text-sm text-center text-gray-400 italic">No new notifications</div>
+                                    ) : (
+                                        notifications.map(n => (
+                                            <div key={n.id} onClick={() => handleNotificationClick(n)} className="px-4 py-3 hover:bg-gray-50 border-b border-gray-50 last:border-0 text-sm cursor-pointer group transition-colors">
+                                                <p className="text-gray-800 group-hover:text-indigo-600 transition leading-snug">{n.message}</p>
+                                                <div className="flex justify-between items-center mt-2">
+                                                    <span className="text-[10px] text-gray-400 uppercase font-medium">{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                    <Link href="/profile" className="flex-1 md:flex-none flex items-center justify-center md:justify-start bg-indigo-600 md:bg-transparent text-white md:text-indigo-600 hover:text-indigo-800 transition font-bold md:font-medium px-4 py-2.5 md:p-0 rounded-xl md:rounded-none shadow-md md:shadow-none">
+                        <UserCircle className="w-5 h-5 md:w-6 md:h-6 mr-2 md:mr-1" /> Profile
+                    </Link>
+                </div>
+                <button onClick={handleLogout} className="text-gray-500 hover:text-rose-600 transition text-sm font-bold md:font-medium py-2 md:py-0 border border-gray-200 md:border-0 rounded-xl md:rounded-none">Logout</button>
             </div>
         );
     }
 
-    return (
-        <div className="flex items-center gap-4">
-            <Link href="/login" className="text-indigo-600 hover:text-indigo-800 transition-colors font-bold px-4 py-2 rounded-full hover:bg-indigo-50">Login</Link>
-            <Link href="/register" className="bg-indigo-600 text-white px-6 py-2.5 rounded-full hover:bg-indigo-700 transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 font-bold">Sign Up</Link>
-        </div>
-    );
+    if (!isLoggedIn) {
+        if (variant === 'bell-only') return null;
+        return (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto">
+                <Link href="/login" className="text-indigo-600 hover:text-indigo-800 transition-colors font-bold px-4 py-3 sm:py-2 rounded-xl sm:rounded-full hover:bg-indigo-50 border border-indigo-100 sm:border-transparent text-center">Login</Link>
+                <Link href="/register" className="bg-indigo-600 text-white px-6 py-3 sm:py-2.5 rounded-xl sm:rounded-full hover:bg-indigo-700 transition-all shadow-md hover:shadow-lg active:scale-95 font-bold text-center">Sign Up</Link>
+            </div>
+        );
+    }
+
+    return null;
 }

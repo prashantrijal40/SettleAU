@@ -194,81 +194,81 @@ function PostAdContent() {
                     <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50 rounded-full blur-3xl -z-10 opacity-50 transform translate-x-1/2 -translate-y-1/2"></div>
                     
                     {!isEdit && (
-                        <div className="flex bg-gray-100 p-1.5 rounded-2xl mb-10 shadow-inner">
+                        <div className="flex bg-gray-100 p-1 md:p-1.5 rounded-2xl mb-8 md:mb-10 shadow-inner overflow-hidden">
                             <button
                                 type="button"
-                                className={`flex-1 py-3.5 rounded-xl font-bold flex justify-center items-center transition-all duration-300 ${adCategory === 'job' ? 'bg-white shadow-md text-indigo-700 scale-[1.02]' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-200/50'}`}
+                                className={`flex-1 py-3 md:py-3.5 rounded-xl font-bold flex justify-center items-center transition-all duration-300 text-xs md:text-base ${adCategory === 'job' ? 'bg-white shadow-md text-indigo-700 scale-[1.02]' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-200/50'}`}
                                 onClick={() => setAdCategory('job')}
                             >
-                                <Briefcase className="w-5 h-5 mr-2" /> Post a Job
+                                <Briefcase className="w-4 h-4 md:w-5 md:h-5 mr-1.5 md:mr-2" /> <span className="hidden xs:inline">Post a</span> Job
                             </button>
                             <button
                                 type="button"
-                                className={`flex-1 py-3.5 rounded-xl font-bold flex justify-center items-center transition-all duration-300 ${adCategory === 'room' ? 'bg-white shadow-md text-emerald-700 scale-[1.02]' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-200/50'}`}
+                                className={`flex-1 py-3 md:py-3.5 rounded-xl font-bold flex justify-center items-center transition-all duration-300 text-xs md:text-base ${adCategory === 'room' ? 'bg-white shadow-md text-emerald-700 scale-[1.02]' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-200/50'}`}
                                 onClick={() => setAdCategory('room')}
                             >
-                                <Home className="w-5 h-5 mr-2" /> Post a Room
+                                <Home className="w-4 h-4 md:w-5 md:h-5 mr-1.5 md:mr-2" /> <span className="hidden xs:inline">Post a</span> Room
                             </button>
                         </div>
                     )}
 
-                    <form onSubmit={handleSubmit} className="space-y-8">
-                        <div className="space-y-6">
-                            <h2 className="text-xl font-bold text-gray-800 border-b border-gray-100 pb-3 flex items-center">
+                    <form onSubmit={handleSubmit} className="space-y-6 md:space-y-8">
+                        <div className="space-y-4 md:space-y-6">
+                            <h2 className="text-lg md:text-xl font-bold text-gray-800 border-b border-gray-100 pb-3 flex items-center">
                                 <FileText className="w-5 h-5 mr-2 text-indigo-500" /> Basic Information
                             </h2>
                             
                             <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-2">Listing Title</label>
+                                <label className="block text-xs md:text-sm font-bold text-gray-700 mb-2">Listing Title</label>
                                 <input 
                                     value={title} 
                                     onChange={e => setTitle(e.target.value)} 
                                     required 
                                     placeholder={adCategory === 'job' ? "e.g. Senior Frontend Developer" : "e.g. Spacious Studio Apartment"} 
-                                    className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all font-medium" 
+                                    className="w-full p-3.5 md:p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all font-medium text-sm md:text-base" 
                                 />
                             </div>
                             
                             <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-2">Description</label>
-                                <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden pb-12 sm:pb-8">
-                                    <ReactQuill theme="snow" value={description} onChange={setDescription} className="h-64 border-none" />
+                                <label className="block text-xs md:text-sm font-bold text-gray-700 mb-2">Description</label>
+                                <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden">
+                                    <ReactQuill theme="snow" value={description} onChange={setDescription} className="h-48 md:h-64 border-none mb-10 md:mb-12" />
                                 </div>
                             </div>
                             
                             <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-2">Location</label>
+                                <label className="block text-xs md:text-sm font-bold text-gray-700 mb-2">Location</label>
                                 <div className="relative">
-                                    <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                                    <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 md:w-5 md:h-5" />
                                     <input 
                                         value={location} 
                                         onChange={e => setLocation(e.target.value)} 
                                         required 
                                         placeholder="City, Suburb, or exact address" 
-                                        className="w-full p-4 pl-12 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all font-medium" 
+                                        className="w-full p-3.5 pl-11 md:p-4 md:pl-12 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all font-medium text-sm md:text-base" 
                                     />
                                 </div>
                             </div>
                         </div>
 
-                        <div className="space-y-6 pt-6">
-                            <h2 className="text-xl font-bold text-gray-800 border-b border-gray-100 pb-3 flex items-center">
+                        <div className="space-y-4 md:space-y-6 pt-4 md:pt-6">
+                            <h2 className="text-lg md:text-xl font-bold text-gray-800 border-b border-gray-100 pb-3 flex items-center">
                                 <ImageIcon className="w-5 h-5 mr-2 text-indigo-500" /> Media & Images
                             </h2>
                             
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-8">
                                 <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-2">Cover Image</label>
+                                    <label className="block text-xs md:text-sm font-bold text-gray-700 mb-2">Cover Image</label>
                                     {!coverPreview ? (
-                                        <label className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-gray-300 rounded-2xl cursor-pointer bg-gray-50 hover:bg-gray-100 hover:border-indigo-400 transition-all group">
+                                        <label className="flex flex-col items-center justify-center w-full h-40 md:h-48 border-2 border-dashed border-gray-300 rounded-2xl cursor-pointer bg-gray-50 hover:bg-gray-100 hover:border-indigo-400 transition-all group">
                                             <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                                <UploadCloud className="w-10 h-10 text-gray-400 group-hover:text-indigo-500 mb-3 transition-colors" />
-                                                <p className="mb-2 text-sm text-gray-500 font-medium"><span className="font-bold text-indigo-600">Click to upload</span></p>
+                                                <UploadCloud className="w-8 h-8 md:w-10 md:h-10 text-gray-400 group-hover:text-indigo-500 mb-2 md:mb-3 transition-colors" />
+                                                <p className="mb-1 text-xs md:text-sm text-gray-500 font-medium"><span className="font-bold text-indigo-600">Click to upload</span></p>
                                             </div>
                                             <input type="file" accept="image/*" className="hidden" onChange={handleCoverSelect} />
                                         </label>
                                     ) : (
-                                        <div className="relative w-full h-48 rounded-2xl overflow-hidden group shadow-md border border-gray-200">
+                                        <div className="relative w-full h-40 md:h-48 rounded-2xl overflow-hidden group shadow-md border border-gray-200">
                                             <img src={coverPreview} className="w-full h-full object-cover" alt="Cover Preview" />
                                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                                 <button type="button" onClick={removeCoverFile} className="bg-rose-500 text-white p-2 rounded-full hover:bg-rose-600 transition-transform transform hover:scale-110 shadow-lg">
@@ -280,11 +280,11 @@ function PostAdContent() {
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-2">Add Gallery Images</label>
-                                    <label className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-gray-300 rounded-2xl cursor-pointer bg-gray-50 hover:bg-gray-100 hover:border-indigo-400 transition-all group">
+                                    <label className="block text-xs md:text-sm font-bold text-gray-700 mb-2">Gallery Images</label>
+                                    <label className="flex flex-col items-center justify-center w-full h-40 md:h-48 border-2 border-dashed border-gray-300 rounded-2xl cursor-pointer bg-gray-50 hover:bg-gray-100 hover:border-indigo-400 transition-all group">
                                         <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
-                                            <ImageIcon className="w-10 h-10 text-gray-400 group-hover:text-indigo-500 mb-3 transition-colors" />
-                                            <p className="mb-2 text-sm text-gray-500 font-medium"><span className="font-bold text-indigo-600">Click to add</span> more photos</p>
+                                            <ImageIcon className="w-8 h-8 md:w-10 md:h-10 text-gray-400 group-hover:text-indigo-500 mb-2 md:mb-3 transition-colors" />
+                                            <p className="mb-1 text-xs md:text-sm text-gray-500 font-medium"><span className="font-bold text-indigo-600">Click to add</span></p>
                                         </div>
                                         <input type="file" multiple accept="image/*" className="hidden" onChange={handleGallerySelect} />
                                     </label>

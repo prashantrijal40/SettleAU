@@ -200,10 +200,12 @@ class ListingApplicationsView(APIView):
             for app in apps:
                 data.append({
                     'id': app.id,
+                    'applicant_id': app.applicant.id,
                     'applicant_name': app.applicant.display_name,
                     'applicant_email': app.applicant.email,
                     'applied_at': app.applied_at.isoformat(),
-                    'status': app.status
+                    'status': app.status,
+                    'listing_title': job.title
                 })
             return Response(data)
         except JobListing.DoesNotExist:
@@ -225,10 +227,12 @@ class RoomApplicationsView(APIView):
             for app in apps:
                 data.append({
                     'id': app.id,
+                    'applicant_id': app.applicant.id,
                     'applicant_name': app.applicant.display_name,
                     'applicant_email': app.applicant.email,
                     'applied_at': app.applied_at.isoformat(),
-                    'status': app.status
+                    'status': app.status,
+                    'listing_title': room.title
                 })
             return Response(data)
         except RoomListing.DoesNotExist:
