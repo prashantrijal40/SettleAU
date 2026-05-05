@@ -8,17 +8,17 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
     return (
         <main className="min-h-screen bg-gray-50">
-            <section className="bg-gradient-to-br from-gray-900 to-gray-800 text-white py-20 px-6">
+            <section className="bg-gradient-to-br from-gray-900 to-gray-800 text-white py-12 md:py-20 px-6">
                 <div className="max-w-4xl mx-auto text-center">
-                    <p className="text-indigo-400 font-bold text-sm uppercase tracking-widest mb-4">Legal</p>
-                    <h1 className="text-5xl font-black mb-4 tracking-tight">Privacy Policy</h1>
-                    <p className="text-gray-400 font-medium">Last updated: April 30, 2026</p>
+                    <p className="text-indigo-400 font-bold text-xs md:text-sm uppercase tracking-widest mb-4">Legal</p>
+                    <h1 className="text-3xl md:text-5xl font-black mb-4 tracking-tight">Privacy Policy</h1>
+                    <p className="text-gray-400 font-medium text-xs md:text-sm">Last updated: April 30, 2026</p>
                 </div>
             </section>
-            <section className="max-w-4xl mx-auto px-6 py-16">
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-10 sm:p-14 space-y-8">
+            <section className="max-w-4xl mx-auto px-4 md:px-6 py-10 md:py-16">
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-14 space-y-6 md:space-y-8">
                     <div>
-                        <h2 className="text-2xl font-black text-gray-900 mb-3">1. Information We Collect</h2>
+                        <h2 className="text-xl md:text-2xl font-black text-gray-900 mb-3">1. Information We Collect</h2>
                         <p className="text-gray-600 leading-relaxed mb-3">At SettleAU™ Digital, we collect information to provide better services:</p>
                         <ul className="list-disc pl-6 text-gray-600 space-y-2">
                             <li><strong>Account Info:</strong> Email address, display name, and location.</li>

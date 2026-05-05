@@ -43,8 +43,10 @@ export default function RootLayout({
         <div className="flex-1">
           {children}
         </div>
-        <Footer />
-        <a href="/post" className="fixed bottom-8 right-8 bg-indigo-600 hover:bg-indigo-700 text-white p-4 rounded-full shadow-2xl hover:shadow-indigo-500/50 transition-all duration-300 hover:scale-110 flex items-center justify-center z-50 group">
+        <div id="global-footer">
+          <Footer />
+        </div>
+        <a id="global-post-button" href="/post" className="fixed bottom-8 right-8 bg-indigo-600 hover:bg-indigo-700 text-white p-4 rounded-full shadow-2xl hover:shadow-indigo-500/50 transition-all duration-300 hover:scale-110 flex items-center justify-center z-[999] group">
           <PlusCircle className="w-8 h-8" />
           <span className="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs group-hover:ml-3 transition-all duration-300 font-bold text-lg">
             Post Ad
