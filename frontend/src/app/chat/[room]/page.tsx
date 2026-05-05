@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import axios from 'axios';
 import { ChevronLeft, Send, MoreVertical, MessageSquare } from 'lucide-react';
@@ -31,11 +31,10 @@ export default function ChatRoom() {
         return () => clearTimeout(timer);
     }, [messages]);
 
-    const connectWebSocket = () => {
+    const connectWebSocket = useCallback(() => {
         if (ws.current?.readyState === WebSocket.OPEN || ws.current?.readyState === WebSocket.CONNECTING) return;
 
         let wsBase = process.env.NEXT_PUBLIC_WS_URL;
-        
         if (!wsBase && typeof window !== 'undefined') {
             const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
             wsBase = `${protocol}//${window.location.host}`;
@@ -44,40 +43,72 @@ export default function ChatRoom() {
         }
 
         const token = localStorage.getItem('access_token');
-        console.log("Connecting to WebSocket with token...");
+        if (!token) {
+            console.error("No token found, redirecting to login...");
+            router.push('/login');
+            return;
+        }
+
+        console.log(`Connecting to WebSocket: ${wsBase}/ws/chat/${roomName}/`);
+        setIsConnecting(true);
+        setActionMessage("");
+
         const socket = new WebSocket(`${wsBase}/ws/chat/${roomName}/?token=${token}`);
-        
+        ws.current = socket;
+
+        // Connection timeout
+        const timeout = setTimeout(() => {
+            if (socket.readyState !== WebSocket.OPEN) {
+                console.error("WebSocket connection timed out");
+                setIsConnecting(false);
+                setIsConnected(false);
+                setActionMessage("Connection timed out. Retrying...");
+                socket.close();
+            }
+        }, 10000);
+
         socket.onopen = () => {
             console.log("WebSocket Connected");
             setIsConnected(true);
             setIsConnecting(false);
+            setActionMessage("");
+            clearTimeout(timeout);
         };
 
         socket.onmessage = (event) => {
             const data = JSON.parse(event.data);
-            setMessages(prev => {
-                const exists = prev.some(m => m.message === data.message && m.sender === data.sender && !m.timestamp);
-                if (exists) {
-                    return prev.map(m => (m.message === data.message && m.sender === data.sender && !m.timestamp) ? data : m);
-                }
-                return [...prev, data];
-            });
+            if (data.error) {
+                console.error("Chat error:", data.error);
+                setActionMessage(`Error: ${data.error}`);
+                if (data.error === 'Authentication required') router.push('/login');
+            } else {
+                setMessages(prev => {
+                    const exists = prev.some(m => m.message === data.message && m.sender === data.sender && !m.timestamp);
+                    if (exists) {
+                        return prev.map(m => (m.message === data.message && m.sender === data.sender && !m.timestamp) ? data : m);
+                    }
+                    return [...prev, data];
+                });
+            }
         };
 
         socket.onclose = (e) => {
-            console.log('Socket closed. Reconnecting...', e.reason);
+            console.log('Socket closed. Reconnecting...', e.reason || "No reason");
             setIsConnected(false);
-            setIsConnecting(true);
-            setTimeout(connectWebSocket, 3000);
+            setIsConnecting(false);
+            clearTimeout(timeout);
+            if (!e.wasClean && token) {
+                setTimeout(connectWebSocket, 3000);
+            }
         };
 
         socket.onerror = (err) => {
             console.error('Socket error:', err);
-            socket.close();
+            setIsConnected(false);
+            setIsConnecting(false);
+            setActionMessage("Connection error. Retrying...");
         };
-
-        ws.current = socket;
-    };
+    }, [roomName, router]);
 
     useEffect(() => {
         if (roomName.startsWith('job_')) {
@@ -107,7 +138,9 @@ export default function ChatRoom() {
         axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/chat/${roomName}/history/`)
             .then(res => setMessages(res.data))
             .catch(err => console.error("Failed to fetch chat history:", err));
+    }, [roomName]);
 
+    useEffect(() => {
         connectWebSocket();
 
         return () => {
@@ -116,7 +149,7 @@ export default function ChatRoom() {
                 ws.current.close();
             }
         };
-    }, [roomName]);
+    }, [connectWebSocket]);
 
     const sendMessage = (e: React.FormEvent) => {
         e.preventDefault();
