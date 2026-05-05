@@ -7,12 +7,25 @@ class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.room_name = self.scope['url_route']['kwargs']['room_name']
         self.room_group_name = 'chat_%s' % self.room_name
+        
+        # 1. Get user from scope or token
         user = self.scope.get('user')
+        if not user or not user.is_authenticated:
+            # Try to get token from query string
+            query_string = self.scope.get('query_string', b'').decode()
+            from urllib.parse import parse_qs
+            params = parse_qs(query_string)
+            token = params.get('token', [None])[0]
+            if token:
+                user = await self.get_user_from_token(token)
 
         # Security check: only authenticated participants can join
         if not user or not user.is_authenticated:
+            print(f"Connection rejected: User not authenticated for room {self.room_name}")
             await self.close()
             return
+
+        self.scope['user'] = user # Store for later use
 
         # Parse room name (e.g., job_3_user_123)
         parts = self.room_name.split('_')
@@ -25,6 +38,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             is_owner = await self.is_listing_owner(listing_type, listing_id, user)
 
             if not (is_seeker or is_owner or user.is_staff):
+                print(f"Connection rejected: User {user.id} not authorized for room {self.room_name}")
                 await self.close()
                 return
         
@@ -35,6 +49,19 @@ class ChatConsumer(AsyncWebsocketConsumer):
         )
 
         await self.accept()
+
+    @database_sync_to_async
+    def get_user_from_token(self, token):
+        try:
+            from rest_framework_simplejwt.tokens import AccessToken
+            from django.contrib.auth import get_user_model
+            User = get_user_model()
+            access_token = AccessToken(token)
+            user_id = access_token['user_id']
+            return User.objects.get(id=user_id)
+        except Exception as e:
+            print(f"WebSocket Token Auth Error: {e}")
+            return None
 
     @database_sync_to_async
     def is_listing_owner(self, l_type, l_id, user):

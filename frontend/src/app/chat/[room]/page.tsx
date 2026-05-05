@@ -13,6 +13,8 @@ export default function ChatRoom() {
     const [input, setInput] = useState('');
     const [roomTitle, setRoomTitle] = useState(roomName);
     const [mySenderName, setMySenderName] = useState('User');
+    const [isConnected, setIsConnected] = useState(false);
+    const [isConnecting, setIsConnecting] = useState(true);
     const ws = useRef<WebSocket | null>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -23,12 +25,13 @@ export default function ChatRoom() {
     };
 
     useEffect(() => {
-        // Use a small timeout to ensure DOM has updated
         const timer = setTimeout(scrollToBottom, 100);
         return () => clearTimeout(timer);
     }, [messages]);
 
     const connectWebSocket = () => {
+        if (ws.current?.readyState === WebSocket.OPEN || ws.current?.readyState === WebSocket.CONNECTING) return;
+
         let wsBase = process.env.NEXT_PUBLIC_WS_URL;
         
         if (!wsBase && typeof window !== 'undefined') {
@@ -38,9 +41,16 @@ export default function ChatRoom() {
             wsBase = wsBase.replace(/^http/, 'ws');
         }
 
-        console.log("Connecting to WebSocket:", `${wsBase}/ws/chat/${roomName}/`);
-        const socket = new WebSocket(`${wsBase}/ws/chat/${roomName}/`);
+        const token = localStorage.getItem('access_token');
+        console.log("Connecting to WebSocket with token...");
+        const socket = new WebSocket(`${wsBase}/ws/chat/${roomName}/?token=${token}`);
         
+        socket.onopen = () => {
+            console.log("WebSocket Connected");
+            setIsConnected(true);
+            setIsConnecting(false);
+        };
+
         socket.onmessage = (event) => {
             const data = JSON.parse(event.data);
             setMessages(prev => {
@@ -53,12 +63,14 @@ export default function ChatRoom() {
         };
 
         socket.onclose = (e) => {
-            console.log('Socket closed. Reconnecting in 3 seconds...', e.reason);
+            console.log('Socket closed. Reconnecting...', e.reason);
+            setIsConnected(false);
+            setIsConnecting(true);
             setTimeout(connectWebSocket, 3000);
         };
 
         socket.onerror = (err) => {
-            console.error('Socket encountered error: ', err);
+            console.error('Socket error:', err);
             socket.close();
         };
 
@@ -114,8 +126,11 @@ export default function ChatRoom() {
             ws.current.send(JSON.stringify(newMessage));
             setMessages(prev => [...prev, newMessage]);
             setInput('');
-        } else if (ws.current?.readyState !== WebSocket.OPEN) {
-            connectWebSocket();
+        } else {
+            console.warn("Cannot send: Socket state is", ws.current?.readyState);
+            if (ws.current?.readyState !== WebSocket.CONNECTING) {
+                connectWebSocket();
+            }
         }
     };
 
@@ -143,8 +158,10 @@ export default function ChatRoom() {
                             <div>
                                 <h2 className="text-xl font-black text-gray-900 leading-tight">{roomTitle}</h2>
                                 <div className="flex items-center gap-1.5">
-                                    <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                                    <span className="text-[10px] font-black text-emerald-500 uppercase tracking-widest">Active Chat</span>
+                                    <div className={`w-2 h-2 ${isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500 animate-bounce'} rounded-full`} />
+                                    <span className={`text-[10px] font-black ${isConnected ? 'text-emerald-500' : 'text-amber-500'} uppercase tracking-widest`}>
+                                        {isConnected ? 'Connected' : isConnecting ? 'Connecting...' : 'Disconnected'}
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -208,8 +225,8 @@ export default function ChatRoom() {
                             />
                             <button 
                                 type="submit" 
-                                disabled={!input.trim()}
-                                className="absolute right-2 top-2 bottom-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white p-3 rounded-xl transition-all shadow-lg shadow-indigo-200 flex items-center justify-center group-hover:scale-105 active:scale-95"
+                                disabled={!input.trim() || !isConnected}
+                                className={`absolute right-2 top-2 bottom-2 ${isConnected ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-300'} text-white p-3 rounded-xl transition-all shadow-lg shadow-indigo-200 flex items-center justify-center group-hover:scale-105 active:scale-95`}
                             >
                                 <Send className="w-5 h-5" />
                             </button>
