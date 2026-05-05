@@ -159,13 +159,16 @@ export default function ListingDetail() {
                         )}
                     </div>
 
-                    <div className="flex flex-col lg:flex-row gap-10 mb-10">
-                        <div className="flex-1 prose max-w-none text-gray-700 leading-relaxed text-lg">
-                            <h3 className="text-xl font-bold text-gray-900 mb-3 border-b pb-2">Description</h3>
-                            <div dangerouslySetInnerHTML={{ __html: listing.description }} className="bg-white py-2" />
+                    <div className="flex flex-col lg:flex-row gap-10 mb-10 overflow-hidden">
+                        <div className="flex-1 min-w-0">
+                            <h3 className="text-xl font-black text-gray-900 mb-3 border-b border-gray-100 pb-2 uppercase tracking-widest text-xs">Description</h3>
+                            <div 
+                                dangerouslySetInnerHTML={{ __html: listing.description }} 
+                                className="prose max-w-none text-gray-700 leading-relaxed text-lg break-words overflow-hidden whitespace-pre-wrap" 
+                            />
                         </div>
                         <div className="w-full lg:w-80 flex-shrink-0">
-                            <h3 className="text-xl font-bold text-gray-900 mb-3 border-b pb-2">Location</h3>
+                            <h3 className="text-xl font-black text-gray-900 mb-3 border-b border-gray-100 pb-2 uppercase tracking-widest text-xs">Location</h3>
                             <div className="rounded-2xl overflow-hidden shadow-lg border border-gray-100 h-64 lg:h-72">
                                 <MapComponent locationString={listing.location} />
                             </div>
@@ -280,7 +283,21 @@ export default function ListingDetail() {
                             <MessageCircle className="w-5 h-5 mr-2" /> Live Chat
                         </button>
                     </div>
-                    {actionMessage && <div className="mt-4 text-center"><p className="font-medium text-indigo-600 bg-indigo-50 inline-block px-4 py-2 rounded-lg">{actionMessage}</p></div>}
+                    {actionMessage && (
+                        <div className="mt-6 text-center animate-in fade-in slide-in-from-top-2">
+                            <p className="font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 inline-flex flex-col md:flex-row items-center gap-3 px-6 py-4 rounded-2xl shadow-sm">
+                                {actionMessage}
+                                {(actionMessage.toLowerCase().includes('already applied')) && (
+                                    <button
+                                        onClick={() => router.push(`/profile?tab=${isJob ? 'applications' : 'room-applications'}`)}
+                                        className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-md hover:shadow-indigo-200"
+                                    >
+                                        View your application
+                                    </button>
+                                )}
+                            </p>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
