@@ -57,37 +57,103 @@ export default function ChatRoom() {
             .then(res => setMessages(res.data))
             .catch(err => console.error("Failed to fetch chat history:", err));
 
-        // Construct WebSocket URL robustly
+    const connectWebSocket = () => {
         let wsBase = process.env.NEXT_PUBLIC_WS_URL;
         
         if (!wsBase && typeof window !== 'undefined') {
-            // Fallback to current domain if NEXT_PUBLIC_WS_URL is missing
             const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
             wsBase = `${protocol}//${window.location.host}`;
         } else if (wsBase && wsBase.startsWith('http')) {
-            // Convert http(s) to ws(s) if necessary
             wsBase = wsBase.replace(/^http/, 'ws');
         }
 
+        console.log("Connecting to WebSocket:", `${wsBase}/ws/chat/${roomName}/`);
         const socket = new WebSocket(`${wsBase}/ws/chat/${roomName}/`);
         
         socket.onmessage = (event) => {
             const data = JSON.parse(event.data);
-            setMessages(prev => [...prev, data]);
+            // Only add if it's not already there (prevents duplicates from optimistic updates)
+            setMessages(prev => {
+                const exists = prev.some(m => m.message === data.message && m.sender === data.sender && !m.timestamp);
+                if (exists) {
+                    // Replace the optimistic message with the real one (or just keep it)
+                    return prev.map(m => (m.message === data.message && m.sender === data.sender && !m.timestamp) ? data : m);
+                }
+                return [...prev, data];
+            });
+        };
+
+        socket.onclose = (e) => {
+            console.log('Socket closed. Reconnecting in 3 seconds...', e.reason);
+            setTimeout(connectWebSocket, 3000);
+        };
+
+        socket.onerror = (err) => {
+            console.error('Socket encountered error: ', err);
+            socket.close();
         };
 
         ws.current = socket;
-        return () => socket.close(1000, "Component unmounted");
+    };
+
+    useEffect(() => {
+        if (roomName.startsWith('job_')) {
+            const id = roomName.split('_')[1];
+            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/jobs/${id}/`)
+                .then(res => setRoomTitle(res.data.title))
+                .catch(err => console.error(err));
+        } else if (roomName.startsWith('room_')) {
+            const id = roomName.split('_')[1];
+            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/rooms/${id}/`)
+                .then(res => setRoomTitle(res.data.title))
+                .catch(err => console.error(err));
+        }
+
+        const token = localStorage.getItem('access_token');
+        if (token) {
+            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, { headers: { Authorization: `Bearer ${token}` } })
+                .then(res => setMySenderName(res.data.display_name))
+                .catch(err => {
+                    try {
+                        const payload = JSON.parse(atob(token.split('.')[1]));
+                        setMySenderName(`User ${payload.user_id}`);
+                    } catch (e) {}
+                });
+        }
+
+        axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/chat/${roomName}/history/`)
+            .then(res => setMessages(res.data))
+            .catch(err => console.error("Failed to fetch chat history:", err));
+
+        connectWebSocket();
+
+        return () => {
+            if (ws.current) {
+                ws.current.onclose = null; // Prevent reconnection on unmount
+                ws.current.close();
+            }
+        };
     }, [roomName]);
 
     const sendMessage = (e: React.FormEvent) => {
         e.preventDefault();
-        if (input.trim() && ws.current) {
-            ws.current.send(JSON.stringify({
+        if (input.trim() && ws.current && ws.current.readyState === WebSocket.OPEN) {
+            const newMessage = {
                 'message': input,
                 'sender': mySenderName
-            }));
+            };
+            
+            // 1. Send via WebSocket
+            ws.current.send(JSON.stringify(newMessage));
+            
+            // 2. Optimistic Update: Add to UI immediately
+            setMessages(prev => [...prev, newMessage]);
+            
+            // 3. Clear input
             setInput('');
+        } else if (ws.current?.readyState !== WebSocket.OPEN) {
+            console.warn("WebSocket is not open. Trying to reconnect...");
+            connectWebSocket();
         }
     };
 

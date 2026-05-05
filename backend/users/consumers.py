@@ -7,7 +7,27 @@ class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.room_name = self.scope['url_route']['kwargs']['room_name']
         self.room_group_name = 'chat_%s' % self.room_name
+        user = self.scope.get('user')
 
+        # Security check: only authenticated participants can join
+        if not user or not user.is_authenticated:
+            await self.close()
+            return
+
+        # Parse room name (e.g., job_3_user_123)
+        parts = self.room_name.split('_')
+        if len(parts) >= 4:
+            listing_type = parts[0]
+            listing_id = parts[1]
+            seeker_id = parts[3]
+
+            is_seeker = str(user.id) == str(seeker_id)
+            is_owner = await self.is_listing_owner(listing_type, listing_id, user)
+
+            if not (is_seeker or is_owner or user.is_staff):
+                await self.close()
+                return
+        
         # Join room group
         await self.channel_layer.group_add(
             self.room_group_name,
@@ -15,6 +35,18 @@ class ChatConsumer(AsyncWebsocketConsumer):
         )
 
         await self.accept()
+
+    @database_sync_to_async
+    def is_listing_owner(self, l_type, l_id, user):
+        try:
+            from listings.models import JobListing, RoomListing
+            if l_type == 'job':
+                return JobListing.objects.get(id=int(l_id)).owner == user
+            elif l_type == 'room':
+                return RoomListing.objects.get(id=int(l_id)).owner == user
+        except:
+            pass
+        return False
 
     async def disconnect(self, close_code):
         # Leave room group
@@ -25,75 +57,88 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     # Receive message from WebSocket
     async def receive(self, text_data):
-        text_data_json = json.loads(text_data)
-        message = text_data_json['message']
-        sender = text_data_json.get('sender', 'Anonymous')
-
-        # Save message to DB
-        await self.save_message(self.room_name, sender, message)
-
-        # Send message to room group
-        await self.channel_layer.group_send(
-            self.room_group_name,
-            {
-                'type': 'chat_message',
-                'message': message,
-                'sender': sender
-            }
-        )
-
-    @database_sync_to_async
-    def save_message(self, room_name, sender, message):
-        RoomMessage.objects.create(room_name=room_name, sender_name=sender, message=message)
-        
-        from listings.models import JobListing, RoomListing
-        from users.models import Notification, CustomUser
-        from asgiref.sync import async_to_sync
-        from channels.layer import get_channel_layer
-        
-        channel_layer = get_channel_layer()
-        owner = None
-        title = room_name
         try:
-            if room_name.startswith('job_'):
-                job = JobListing.objects.get(id=int(room_name.split('_')[1]))
-                owner = job.owner
-                title = job.title
-            elif room_name.startswith('room_'):
-                room = RoomListing.objects.get(id=int(room_name.split('_')[1]))
-                owner = room.owner
-                title = room.title
-        except Exception:
-            pass
+            text_data_json = json.loads(text_data)
+            message = text_data_json['message']
+            sender = text_data_json.get('sender', 'Anonymous')
 
-        def send_notif_event(user, msg):
-            async_to_sync(channel_layer.group_send)(
-                f"notifications_{user.id}",
+            # Send message to room group IMMEDIATELY for real-time feel
+            await self.channel_layer.group_send(
+                self.room_group_name,
                 {
-                    "type": "notification_event",
-                    "message": msg,
-                    "target_url": f"/chat/{room_name}"
+                    'type': 'chat_message',
+                    'message': message,
+                    'sender': sender
                 }
             )
 
-        if owner:
-            if owner.display_name != sender:
-                notif = Notification.objects.create(
-                    user=owner,
-                    message=f"New message from {sender} regarding '{title}'",
-                    target_url=f"/chat/{room_name}"
-                )
-                send_notif_event(owner, notif.message)
-            else:
-                other_senders = RoomMessage.objects.filter(room_name=room_name).exclude(sender_name=sender).values_list('sender_name', flat=True).distinct()
-                users_to_notify = CustomUser.objects.filter(display_name__in=other_senders)
-                for u in users_to_notify:
-                    notif = Notification.objects.create(
-                        user=u,
-                        message=f"New message from {sender} regarding '{title}'",
-                        target_url=f"/chat/{room_name}"
-                    )
-                    send_notif_event(u, notif.message)
+            # Save message to DB in background
+            await self.save_message(self.room_name, sender, message)
+        except Exception as e:
+            print(f"Error in receive: {e}")
+
+    @database_sync_to_async
+    def save_message(self, room_name, sender, message):
+        try:
+            # 1. Save to DB
+            RoomMessage.objects.create(room_name=room_name, sender_name=sender, message=message)
+            
+            # 2. Notification logic (wrapped in try-except to be safe)
+            try:
+                from listings.models import JobListing, RoomListing
+                from users.models import Notification, CustomUser
+                from asgiref.sync import async_to_sync
+                from channels.layer import get_channel_layer
+                
+                channel_layer = get_channel_layer()
+                owner = None
+                title = room_name
+                
+                if room_name.startswith('job_'):
+                    job = JobListing.objects.get(id=int(room_name.split('_')[1]))
+                    owner = job.owner
+                    title = job.title
+                elif room_name.startswith('room_'):
+                    room = RoomListing.objects.get(id=int(room_name.split('_')[1]))
+                    owner = room.owner
+                    title = room.title
+
+                def send_notif_event(user, msg):
+                    try:
+                        async_to_sync(channel_layer.group_send)(
+                            f"notifications_{user.id}",
+                            {
+                                "type": "notification_event",
+                                "message": msg,
+                                "target_url": f"/chat/{room_name}"
+                            }
+                        )
+                    except Exception as ne:
+                        print(f"Failed to send notif event: {ne}")
+
+                if owner:
+                    if owner.display_name != sender:
+                        notif = Notification.objects.create(
+                            user=owner,
+                            message=f"New message from {sender} regarding '{title}'",
+                            target_url=f"/chat/{room_name}"
+                        )
+                        send_notif_event(owner, notif.message)
+                    else:
+                        # Notify other participants
+                        other_senders = RoomMessage.objects.filter(room_name=room_name).exclude(sender_name=sender).values_list('sender_name', flat=True).distinct()
+                        users_to_notify = CustomUser.objects.filter(display_name__in=other_senders)
+                        for u in users_to_notify:
+                            notif = Notification.objects.create(
+                                user=u,
+                                message=f"New message from {sender} regarding '{title}'",
+                                target_url=f"/chat/{room_name}"
+                            )
+                            send_notif_event(u, notif.message)
+            except Exception as e:
+                print(f"Error in notification logic: {e}")
+        except Exception as e:
+            print(f"Error saving message: {e}")
 
     # Receive message from room group
     async def chat_message(self, event):

@@ -22,8 +22,36 @@ class MessageCreateView(generics.CreateAPIView):
         serializer.save(sender=self.request.user)
 
 class RoomHistoryView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
     def get(self, request, room_name):
-        messages = RoomMessage.objects.filter(room_name=room_name)
+        # 1. Parse room name (e.g., job_3_user_123)
+        parts = room_name.split('_')
+        if len(parts) < 4:
+            # Fallback for old rooms or invalid format
+            return Response({'error': 'Invalid room format'}, status=400)
+            
+        listing_type = parts[0]
+        listing_id = parts[1]
+        seeker_id = parts[3]
+
+        # 2. Check if user is the seeker
+        is_seeker = str(request.user.id) == str(seeker_id)
+        
+        # 3. Check if user is the owner
+        is_owner = False
+        try:
+            if listing_type == 'job':
+                is_owner = JobListing.objects.get(id=int(listing_id)).owner == request.user
+            elif listing_type == 'room':
+                is_owner = RoomListing.objects.get(id=int(listing_id)).owner == request.user
+        except:
+            pass
+
+        if not (is_seeker or is_owner or request.user.is_staff):
+            return Response({'error': 'You do not have permission to view this chat'}, status=403)
+
+        messages = RoomMessage.objects.filter(room_name=room_name).order_by('timestamp')
         return Response([
             {
                 'sender': msg.sender_name,
@@ -36,35 +64,55 @@ class MyChatsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        user_identity = f"User {request.user.id}"
-        messages_sent = RoomMessage.objects.filter(sender_name=user_identity)
-        room_names = set([msg.room_name for msg in messages_sent])
+        # 1. Rooms where I am the seeker (ends with _user_MYID)
+        seeker_suffix = f"_user_{request.user.id}"
+        seeker_rooms = RoomMessage.objects.filter(room_name__contains=seeker_suffix).values_list('room_name', flat=True).distinct()
         
+        # 2. Rooms where I am the owner
+        # We find rooms starting with job_X or room_X where I am the owner
         my_jobs = JobListing.objects.filter(owner=request.user)
-        for job in my_jobs:
-            room_names.add(f"job_{job.id}")
-            
         my_rooms = RoomListing.objects.filter(owner=request.user)
-        for room in my_rooms:
-            room_names.add(f"room_{room.id}")
+        
+        owner_listing_prefixes = []
+        for j in my_jobs:
+            owner_listing_prefixes.append(f"job_{j.id}_")
+        for r in my_rooms:
+            owner_listing_prefixes.append(f"room_{r.id}_")
+            
+        # This is a bit heavy but efficient enough for now
+        # Better: find all unique room names and filter them in Python or use __startswith in a Q object
+        from django.db.models import Q
+        query = Q()
+        for p in owner_listing_prefixes:
+            query |= Q(room_name__startswith=p)
+            
+        owner_rooms = []
+        if owner_listing_prefixes:
+            owner_rooms = RoomMessage.objects.filter(query).values_list('room_name', flat=True).distinct()
+            
+        all_room_names = set(list(seeker_rooms) + list(owner_rooms))
             
         chats_data = []
-        for room_name in room_names:
+        for room_name in all_room_names:
             last_msg = RoomMessage.objects.filter(room_name=room_name).order_by('-timestamp').first()
             if not last_msg:
                 continue
                 
             title = room_name
-            if room_name.startswith('job_'):
-                try:
-                    title = JobListing.objects.get(id=int(room_name.split('_')[1])).title
-                except:
-                    pass
-            elif room_name.startswith('room_'):
-                try:
-                    title = RoomListing.objects.get(id=int(room_name.split('_')[1])).title
-                except:
-                    pass
+            parts = room_name.split('_')
+            listing_type = parts[0]
+            listing_id = parts[1]
+            
+            try:
+                if listing_type == 'job':
+                    title = JobListing.objects.get(id=int(listing_id)).title
+                elif listing_type == 'room':
+                    title = RoomListing.objects.get(id=int(listing_id)).title
+            except:
+                pass
+            
+            # If I am owner, show seeker's name in title? 
+            # Or just keep listing title.
                     
             chats_data.append({
                 'room_name': room_name,

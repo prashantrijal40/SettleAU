@@ -14,11 +14,16 @@ export default function ListingDetail() {
     const type = params.type;
     const id = params.id;
 
-    const [listing, setListing] = useState<any>(null);
-    const [loading, setLoading] = useState(true);
-    const [actionMessage, setActionMessage] = useState('');
+    const [currentUser, setCurrentUser] = useState<any>(null);
 
     useEffect(() => {
+        const token = localStorage.getItem('access_token');
+        if (token) {
+            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, {
+                headers: { Authorization: `Bearer ${token}` }
+            }).then(res => setCurrentUser(res.data)).catch(() => {});
+        }
+
         const endpoint = type === 'job'
             ? `${process.env.NEXT_PUBLIC_API_URL}/api/jobs/${id}/`
             : `${process.env.NEXT_PUBLIC_API_URL}/api/rooms/${id}/`;
@@ -61,6 +66,25 @@ export default function ListingDetail() {
                 setActionMessage(err.response?.data?.detail || 'Failed to apply.');
             }
         }
+    };
+
+    const handleChatNavigation = () => {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            alert('You must be logged in to chat!');
+            router.push(`/login?redirect=/listing/${type}/${id}`);
+            return;
+        }
+
+        if (!currentUser) {
+            alert('Please wait while we load your profile...');
+            return;
+        }
+
+        // Create a unique room name for this seeker and listing
+        // Format: job_3_user_123
+        const roomName = `${type}_${listing.id}_user_${currentUser.id}`;
+        router.push(`/chat/${roomName}`);
     };
 
     if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">Loading...</div>;
@@ -236,7 +260,7 @@ export default function ListingDetail() {
                             <CheckCircle2 className="w-5 h-5 mr-2" /> Apply Now
                         </button>
                         <button
-                            onClick={() => router.push(`/chat/${type}_${listing.id}`)}
+                            onClick={handleChatNavigation}
                             className={`w-full md:w-auto px-10 py-4 rounded-xl font-bold text-lg shadow-sm transition transform hover:-translate-y-1 ${isJob ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
                                 } flex items-center justify-center`}
                         >
