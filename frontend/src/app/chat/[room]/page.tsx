@@ -17,6 +17,7 @@ export default function ChatRoom() {
     const [mySenderName, setMySenderName] = useState('User');
     const [isConnected, setIsConnected] = useState(false);
     const [isConnecting, setIsConnecting] = useState(true);
+    const [actionMessage, setActionMessage] = useState('');
     const ws = useRef<WebSocket | null>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -193,9 +194,9 @@ export default function ChatRoom() {
                             <div>
                                 <h2 className="text-xl font-black text-gray-900 leading-tight">{roomTitle}</h2>
                                 <div className="flex items-center gap-1.5">
-                                    <div className={`w-2 h-2 ${isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500 animate-bounce'} rounded-full`} />
-                                    <span className={`text-[10px] font-black ${isConnected ? 'text-emerald-500' : 'text-amber-500'} uppercase tracking-widest`}>
-                                        {isConnected ? 'Connected' : isConnecting ? 'Connecting...' : 'Disconnected'}
+                                    <div className={`w-2 h-2 ${isConnected ? 'bg-emerald-500 animate-pulse' : (actionMessage.includes('Error') || actionMessage.includes('timed out')) ? 'bg-rose-500' : 'bg-amber-500 animate-bounce'} rounded-full`} />
+                                    <span className={`text-[10px] font-black ${isConnected ? 'text-emerald-500' : (actionMessage.includes('Error') || actionMessage.includes('timed out')) ? 'text-rose-500' : 'text-amber-500'} uppercase tracking-widest`}>
+                                        {actionMessage || (isConnected ? 'Connected' : isConnecting ? 'Connecting...' : 'Disconnected')}
                                     </span>
                                 </div>
                             </div>
