@@ -299,12 +299,21 @@ function ProfileDashboardContent() {
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 gap-4">
-                            {chats.map(chat => (
-                                <Link 
-                                    key={chat.room_name} 
-                                    href={`/chat/${chat.room_name}`}
-                                    className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between group"
-                                >
+                            {chats.map(chat => {
+                                const slugify = (text: string) => {
+                                    return text
+                                        .toLowerCase()
+                                        .replace(/[^\w ]+/g, '')
+                                        .replace(/ +/g, '-');
+                                };
+                                const prettyUrl = `/chat/${slugify(chat.title)}--${chat.room_name}`;
+                                
+                                return (
+                                    <Link 
+                                        key={chat.room_name} 
+                                        href={prettyUrl}
+                                        className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between group"
+                                    >
                                     <div className="flex items-center space-x-5">
                                         <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 font-black group-hover:bg-indigo-600 group-hover:text-white transition-all">
                                             <MessageCircle className="w-6 h-6" />

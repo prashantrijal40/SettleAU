@@ -2,6 +2,13 @@ import json
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 from .models import RoomMessage
+import re
+
+def slugify(text):
+    text = text.lower()
+    text = re.sub(r'[^\w\s-]', '', text)
+    text = re.sub(r'[-\s]+', '-', text).strip('-')
+    return text
 
 class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -130,14 +137,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
                     owner = room.owner
                     title = room.title
 
-                def send_notif_event(user, msg):
+                def send_notif_event(user, msg, target_url):
                     try:
                         async_to_sync(channel_layer.group_send)(
                             f"notifications_{user.id}",
                             {
                                 "type": "notification_event",
                                 "message": msg,
-                                "target_url": f"/chat/{room_name}"
+                                "target_url": target_url
                             }
                         )
                     except Exception as ne:
@@ -148,9 +155,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
                         notif = Notification.objects.create(
                             user=owner,
                             message=f"New message from {sender} regarding '{title}'",
-                            target_url=f"/chat/{room_name}"
+                            target_url=f"/chat/{slugify(title)}--{room_name}"
                         )
-                        send_notif_event(owner, notif.message)
+                        send_notif_event(owner, notif.message, f"/chat/{slugify(title)}--{room_name}")
                     else:
                         # Notify other participants
                         other_senders = RoomMessage.objects.filter(room_name=room_name).exclude(sender_name=sender).values_list('sender_name', flat=True).distinct()
@@ -159,9 +166,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
                             notif = Notification.objects.create(
                                 user=u,
                                 message=f"New message from {sender} regarding '{title}'",
-                                target_url=f"/chat/{room_name}"
+                                target_url=f"/chat/{slugify(title)}--{room_name}"
                             )
-                            send_notif_event(u, notif.message)
+                            send_notif_event(u, notif.message, f"/chat/{slugify(title)}--{room_name}")
             except Exception as e:
                 print(f"Error in notification logic: {e}")
         except Exception as e:
