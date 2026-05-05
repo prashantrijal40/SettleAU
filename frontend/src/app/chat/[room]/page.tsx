@@ -7,7 +7,9 @@ import { ChevronLeft, Send, MoreVertical, MessageSquare } from 'lucide-react';
 export default function ChatRoom() {
     const params = useParams();
     const router = useRouter();
-    const roomName = params.room as string;
+    const rawRoom = params.room as string;
+    // Extract the technical name from the pretty URL (e.g. "title--room_1_user_3" -> "room_1_user_3")
+    const roomName = rawRoom.includes('--') ? rawRoom.split('--').pop()! : rawRoom;
     
     const [messages, setMessages] = useState<{sender: string, message: string, timestamp?: string}[]>([]);
     const [input, setInput] = useState('');

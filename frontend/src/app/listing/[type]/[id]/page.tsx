@@ -71,6 +71,13 @@ export default function ListingDetail() {
         }
     };
 
+    const slugify = (text: string) => {
+        return text
+            .toLowerCase()
+            .replace(/[^\w ]+/g, '')
+            .replace(/ +/g, '-');
+    };
+
     const handleChatNavigation = () => {
         const token = localStorage.getItem('access_token');
         if (!token) {
@@ -84,10 +91,13 @@ export default function ListingDetail() {
             return;
         }
 
-        // Create a unique room name for this seeker and listing
-        // Format: job_3_user_123
-        const roomName = `${type}_${listing.id}_user_${currentUser.id}`;
-        router.push(`/chat/${roomName}`);
+        // Create a pretty, SEO-friendly URL
+        // Format: spacious-apartment-room--room_1_user_3
+        const titleSlug = slugify(listing.title);
+        const technicalRoomName = `${type}_${listing.id}_user_${currentUser.id}`;
+        const prettyRoomName = `${titleSlug}--${technicalRoomName}`;
+        
+        router.push(`/chat/${prettyRoomName}`);
     };
 
     if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">Loading...</div>;
