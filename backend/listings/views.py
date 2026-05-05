@@ -189,7 +189,8 @@ class ListingApplicationsView(APIView):
     
     def get(self, request, pk):
         try:
-            if pk.isdigit():
+            # pk could be id (int) or slug (str)
+            if isinstance(pk, int) or (isinstance(pk, str) and pk.isdigit()):
                 job = JobListing.objects.get(id=pk, owner=request.user)
             else:
                 job = JobListing.objects.get(slug=pk, owner=request.user)
@@ -206,14 +207,15 @@ class ListingApplicationsView(APIView):
                 })
             return Response(data)
         except JobListing.DoesNotExist:
-            return Response([])
+            from django.http import Http404
+            raise Http404("Job listing not found or you are not the owner")
 
 class RoomApplicationsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     
     def get(self, request, pk):
         try:
-            if pk.isdigit():
+            if isinstance(pk, int) or (isinstance(pk, str) and pk.isdigit()):
                 room = RoomListing.objects.get(id=pk, owner=request.user)
             else:
                 room = RoomListing.objects.get(slug=pk, owner=request.user)
@@ -230,7 +232,8 @@ class RoomApplicationsView(APIView):
                 })
             return Response(data)
         except RoomListing.DoesNotExist:
-            return Response([])
+            from django.http import Http404
+            raise Http404("Room listing not found or you are not the owner")
 
 class UpdateApplicationStatusView(APIView):
     permission_classes = [permissions.IsAuthenticated]
