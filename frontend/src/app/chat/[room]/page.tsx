@@ -28,35 +28,6 @@ export default function ChatRoom() {
         return () => clearTimeout(timer);
     }, [messages]);
 
-    useEffect(() => {
-        if (roomName.startsWith('job_')) {
-            const id = roomName.split('_')[1];
-            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/jobs/${id}/`)
-                .then(res => setRoomTitle(res.data.title))
-                .catch(err => console.error(err));
-        } else if (roomName.startsWith('room_')) {
-            const id = roomName.split('_')[1];
-            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/rooms/${id}/`)
-                .then(res => setRoomTitle(res.data.title))
-                .catch(err => console.error(err));
-        }
-
-        const token = localStorage.getItem('access_token');
-        if (token) {
-            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, { headers: { Authorization: `Bearer ${token}` } })
-                .then(res => setMySenderName(res.data.display_name))
-                .catch(err => {
-                    try {
-                        const payload = JSON.parse(atob(token.split('.')[1]));
-                        setMySenderName(`User ${payload.user_id}`);
-                    } catch (e) {}
-                });
-        }
-
-        axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/chat/${roomName}/history/`)
-            .then(res => setMessages(res.data))
-            .catch(err => console.error("Failed to fetch chat history:", err));
-
     const connectWebSocket = () => {
         let wsBase = process.env.NEXT_PUBLIC_WS_URL;
         
@@ -72,11 +43,9 @@ export default function ChatRoom() {
         
         socket.onmessage = (event) => {
             const data = JSON.parse(event.data);
-            // Only add if it's not already there (prevents duplicates from optimistic updates)
             setMessages(prev => {
                 const exists = prev.some(m => m.message === data.message && m.sender === data.sender && !m.timestamp);
                 if (exists) {
-                    // Replace the optimistic message with the real one (or just keep it)
                     return prev.map(m => (m.message === data.message && m.sender === data.sender && !m.timestamp) ? data : m);
                 }
                 return [...prev, data];
@@ -129,7 +98,7 @@ export default function ChatRoom() {
 
         return () => {
             if (ws.current) {
-                ws.current.onclose = null; // Prevent reconnection on unmount
+                ws.current.onclose = null;
                 ws.current.close();
             }
         };
@@ -142,17 +111,10 @@ export default function ChatRoom() {
                 'message': input,
                 'sender': mySenderName
             };
-            
-            // 1. Send via WebSocket
             ws.current.send(JSON.stringify(newMessage));
-            
-            // 2. Optimistic Update: Add to UI immediately
             setMessages(prev => [...prev, newMessage]);
-            
-            // 3. Clear input
             setInput('');
         } else if (ws.current?.readyState !== WebSocket.OPEN) {
-            console.warn("WebSocket is not open. Trying to reconnect...");
             connectWebSocket();
         }
     };
@@ -162,41 +124,44 @@ export default function ChatRoom() {
     };
 
     return (
-        <div className="min-h-screen bg-[#F8F9FD] flex flex-col items-center">
-            <div className="w-full max-w-3xl bg-white shadow-[0_10px_40px_rgba(0,0,0,0.04)] md:my-6 md:rounded-3xl border border-gray-100 flex flex-col h-screen md:h-[85vh] overflow-hidden">
+        <div className="min-h-screen bg-gray-50 flex flex-col items-center py-10 px-4">
+            <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col h-[85vh]">
                 
-                {/* Professional Header */}
-                <div className="px-6 py-4 bg-white border-b border-gray-100 flex items-center justify-between z-10 shadow-sm">
-                    <div className="flex items-center space-x-4">
+                {/* Modern Header */}
+                <div className="p-6 bg-white border-b border-gray-100 flex items-center justify-between">
+                    <div className="flex items-center gap-4">
                         <button 
-                            onClick={() => router.push('/profile?tab=messages')}
-                            className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500"
+                            onClick={() => router.back()}
+                            className="p-3 bg-gray-50 hover:bg-gray-100 rounded-2xl transition-all active:scale-95"
                         >
-                            <ChevronLeft className="w-6 h-6" />
+                            <ChevronLeft className="w-5 h-5 text-gray-600" />
                         </button>
-                        <div className="flex items-center space-x-3">
-                            <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-black text-sm shadow-indigo-200 shadow-lg">
-                                <MessageSquare className="w-5 h-5" />
+                        <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-200">
+                                <MessageSquare className="w-6 h-6 text-white" />
                             </div>
                             <div>
-                                <h2 className="text-lg font-black text-gray-900 leading-tight">{roomTitle}</h2>
-                                <div className="flex items-center">
-                                    <div className="w-2 h-2 bg-emerald-500 rounded-full mr-2"></div>
-                                    <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">Active Chat</span>
+                                <h2 className="text-xl font-black text-gray-900 leading-tight">{roomTitle}</h2>
+                                <div className="flex items-center gap-1.5">
+                                    <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                                    <span className="text-[10px] font-black text-emerald-500 uppercase tracking-widest">Active Chat</span>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <button className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400">
-                        <MoreVertical className="w-5 h-5" />
+                    <button className="p-3 bg-gray-50 hover:bg-gray-100 rounded-2xl transition-all">
+                        <MoreVertical className="w-5 h-5 text-gray-400" />
                     </button>
                 </div>
-                
-                {/* Messaging Area */}
-                <div ref={scrollContainerRef} className="flex-1 px-6 py-8 overflow-y-auto bg-[#F8F9FD]/50 space-y-6 no-scrollbar scroll-smooth">
+
+                {/* Messages Feed */}
+                <div 
+                    ref={scrollContainerRef}
+                    className="flex-1 overflow-y-auto p-6 space-y-6 scroll-smooth bg-[#fafafa]"
+                >
                     {messages.length === 0 && (
-                        <div className="flex flex-col items-center justify-center h-full opacity-30">
-                            <MessageSquare className="w-16 h-16 text-indigo-300 mb-4" />
+                        <div className="h-full flex flex-col items-center justify-center opacity-20">
+                            <MessageSquare className="w-20 h-20 mb-4" />
                             <p className="text-gray-500 font-bold">Start a conversation...</p>
                         </div>
                     )}
