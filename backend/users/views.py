@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from listings.models import JobListing, RoomListing
 from .models import Notification
 from django.conf import settings
+from django.db import models
 
 class RegisterView(generics.CreateAPIView):
     queryset = CustomUser.objects.all()
@@ -25,20 +26,30 @@ class RoomHistoryView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, room_name):
-        # 1. Parse room name (e.g., job_3_user_123)
-        parts = room_name.split('_')
+        # 1. Staff bypass
+        if request.user.is_staff:
+            messages = RoomMessage.objects.filter(room_name__contains=room_name).order_by('timestamp')
+            return Response([
+                {
+                    'sender': msg.sender_name,
+                    'message': msg.message,
+                    'timestamp': msg.timestamp.isoformat()
+                } for msg in messages
+            ])
+
+        # 2. Parse room name (e.g., job_3_user_123 or title--job_3_user_3)
+        technical_name = room_name.split('--')[-1]
+        parts = technical_name.split('_')
+        
         if len(parts) < 4:
-            # Fallback for old rooms or invalid format
             return Response({'error': 'Invalid room format'}, status=400)
             
         listing_type = parts[0]
         listing_id = parts[1]
         seeker_id = parts[3]
 
-        # 2. Check if user is the seeker
+        # 3. Check permissions
         is_seeker = str(request.user.id) == str(seeker_id)
-        
-        # 3. Check if user is the owner
         is_owner = False
         try:
             if listing_type == 'job':
@@ -48,10 +59,14 @@ class RoomHistoryView(APIView):
         except:
             pass
 
-        if not (is_seeker or is_owner or request.user.is_staff):
+        if not (is_seeker or is_owner):
             return Response({'error': 'You do not have permission to view this chat'}, status=403)
 
-        messages = RoomMessage.objects.filter(room_name=room_name).order_by('timestamp')
+        # 4. Fetch messages (flexible match to catch both pretty and technical names)
+        messages = RoomMessage.objects.filter(
+            models.Q(room_name=room_name) | models.Q(room_name=technical_name)
+        ).order_by('timestamp')
+        
         return Response([
             {
                 'sender': msg.sender_name,
