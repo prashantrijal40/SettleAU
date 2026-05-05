@@ -82,13 +82,24 @@ export default function ChatRoom() {
                 console.error("Chat error:", data.error);
                 setActionMessage(`Error: ${data.error}`);
                 if (data.error === 'Authentication required') router.push('/login');
-            } else {
+            } else if (data.message) {
                 setMessages(prev => {
-                    const exists = prev.some(m => m.message === data.message && m.sender === data.sender && !m.timestamp);
+                    // Check if this message already exists (either from history or local send)
+                    // If local send, it might have no timestamp yet
+                    const exists = prev.some(m => 
+                        m.message === data.message && 
+                        m.sender === data.sender && 
+                        (!m.timestamp || m.timestamp === data.timestamp)
+                    );
+                    
                     if (exists) {
-                        return prev.map(m => (m.message === data.message && m.sender === data.sender && !m.timestamp) ? data : m);
+                        return prev.map(m => 
+                            (m.message === data.message && m.sender === data.sender && !m.timestamp) 
+                            ? { ...m, timestamp: data.timestamp || new Date().toISOString() } 
+                            : m
+                        );
                     }
-                    return [...prev, data];
+                    return [...prev, { ...data, timestamp: data.timestamp || new Date().toISOString() }];
                 });
             }
         };
@@ -126,6 +137,7 @@ export default function ChatRoom() {
 
         const token = localStorage.getItem('access_token');
         if (token) {
+            // Fetch profile
             axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, { headers: { Authorization: `Bearer ${token}` } })
                 .then(res => setMySenderName(res.data.display_name))
                 .catch(err => {
@@ -134,11 +146,14 @@ export default function ChatRoom() {
                         setMySenderName(`User ${payload.user_id}`);
                     } catch (e) {}
                 });
-        }
 
-        axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/chat/${roomName}/history/`)
+            // Fetch history
+            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/chat/${roomName}/history/`, {
+                headers: { Authorization: `Bearer ${token}` }
+            })
             .then(res => setMessages(res.data))
             .catch(err => console.error("Failed to fetch chat history:", err));
+        }
     }, [roomName]);
 
     useEffect(() => {
