@@ -327,8 +327,9 @@ function ProfileDashboardContent() {
                                         </div>
                                     </div>
                                     <span className="text-indigo-600 font-black text-sm opacity-0 group-hover:opacity-100 transition-opacity">Open Chat &rarr;</span>
-                                </Link>
-                            ))}
+                                    </Link>
+                                );
+                            })}
                         </div>
                     )
                 ) : activeTab === 'applications' ? (
