@@ -15,6 +15,7 @@ export default function ChatRoom() {
     const [input, setInput] = useState('');
     const [roomTitle, setRoomTitle] = useState(roomName);
     const [mySenderName, setMySenderName] = useState('User');
+    const [isProfileLoading, setIsProfileLoading] = useState(true);
     const [isConnected, setIsConnected] = useState(false);
     const [isConnecting, setIsConnecting] = useState(true);
     const [actionMessage, setActionMessage] = useState('');
@@ -139,12 +140,16 @@ export default function ChatRoom() {
         if (token) {
             // Fetch profile
             axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, { headers: { Authorization: `Bearer ${token}` } })
-                .then(res => setMySenderName(res.data.display_name))
+                .then(res => {
+                    setMySenderName(res.data.display_name);
+                    setIsProfileLoading(false);
+                })
                 .catch(err => {
                     try {
                         const payload = JSON.parse(atob(token.split('.')[1]));
                         setMySenderName(`User ${payload.user_id}`);
                     } catch (e) {}
+                    setIsProfileLoading(false);
                 });
 
             // Fetch history
@@ -227,22 +232,27 @@ export default function ChatRoom() {
                     ref={scrollContainerRef}
                     className="flex-1 overflow-y-auto p-6 space-y-6 scroll-smooth bg-[#fafafa]"
                 >
-                    {messages.length === 0 && (
+                    {isProfileLoading ? (
+                        <div className="h-full flex flex-col items-center justify-center space-y-4 opacity-50">
+                            <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                            <p className="text-gray-500 font-bold uppercase tracking-widest text-xs">Syncing your identity...</p>
+                        </div>
+                    ) : messages.length === 0 ? (
                         <div className="h-full flex flex-col items-center justify-center opacity-20">
                             <MessageSquare className="w-20 h-20 mb-4" />
                             <p className="text-gray-500 font-bold">Start a conversation...</p>
                         </div>
-                    )}
-                    {messages.map((msg, idx) => {
-                        const isMe = msg.sender === mySenderName;
-                        return (
-                            <div key={idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}>
-                                <div className={`flex max-w-[85%] md:max-w-[70%] ${isMe ? 'flex-row-reverse' : 'flex-row'} items-end gap-3`}>
-                                    
-                                    {/* Avatar */}
-                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-black text-white shrink-0 shadow-sm ${isMe ? 'bg-indigo-600 ml-2' : 'bg-gray-400 mr-2'}`}>
-                                        {getInitials(msg.sender)}
-                                    </div>
+                    ) : (
+                        messages.map((msg, idx) => {
+                            const isMe = msg.sender === mySenderName;
+                            return (
+                                <div key={idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}>
+                                    <div className={`flex max-w-[85%] md:max-w-[70%] ${isMe ? 'flex-row-reverse' : 'flex-row'} items-end gap-3`}>
+                                        
+                                        {/* Avatar */}
+                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-black text-white shrink-0 shadow-sm ${isMe ? 'bg-indigo-600 ml-2' : 'bg-gray-400 mr-2'}`}>
+                                            {getInitials(msg.sender)}
+                                        </div>
 
                                     {/* Bubble */}
                                     <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
@@ -260,7 +270,8 @@ export default function ChatRoom() {
                                 </div>
                             </div>
                         );
-                    })}
+                    })
+                )}
                 </div>
 
                 {/* Modern Input Area */}
