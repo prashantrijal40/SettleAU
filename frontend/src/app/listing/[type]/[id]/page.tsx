@@ -15,6 +15,9 @@ export default function ListingDetail() {
     const id = params.id;
 
     const [currentUser, setCurrentUser] = useState<any>(null);
+    const [listing, setListing] = useState<any>(null);
+    const [loading, setLoading] = useState(true);
+    const [actionMessage, setActionMessage] = useState('');
 
     useEffect(() => {
         const token = localStorage.getItem('access_token');
