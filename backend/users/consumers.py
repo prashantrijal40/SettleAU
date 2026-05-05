@@ -15,24 +15,30 @@ class ChatConsumer(AsyncWebsocketConsumer):
         self.room_name = self.scope['url_route']['kwargs']['room_name']
         self.room_group_name = 'chat_%s' % self.room_name
         
+        # Accept connection first to avoid handshake timeouts
+        await self.accept()
+        
         # 1. Get user from scope or token
         user = self.scope.get('user')
-        if not user or not user.is_authenticated:
+        if not (user and user.is_authenticated):
             # Try to get token from query string
             query_string = self.scope.get('query_string', b'').decode()
             from urllib.parse import parse_qs
             params = parse_qs(query_string)
-            token = params.get('token', [None])[0]
-            if token:
+            token_list = params.get('token', [None])
+            token = token_list[0] if token_list else None
+            
+            if token and token != 'null' and token != 'undefined':
                 user = await self.get_user_from_token(token)
 
         # Security check: only authenticated participants can join
-        if not user or not user.is_authenticated:
-            print(f"Connection rejected: User not authenticated for room {self.room_name}")
+        if not (user and user.is_authenticated):
+            print(f"WebSocket rejected: Anonymous user for room {self.room_name}")
+            await self.send(text_data=json.dumps({'error': 'Authentication required'}))
             await self.close()
             return
 
-        self.scope['user'] = user # Store for later use
+        self.scope['user'] = user
 
         # Parse room name (e.g., job_3_user_123)
         parts = self.room_name.split('_')
@@ -45,7 +51,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
             is_owner = await self.is_listing_owner(listing_type, listing_id, user)
 
             if not (is_seeker or is_owner or user.is_staff):
-                print(f"Connection rejected: User {user.id} not authorized for room {self.room_name}")
+                print(f"WebSocket rejected: User {user.id} not authorized for room {self.room_name}")
+                await self.send(text_data=json.dumps({'error': 'Unauthorized'}))
                 await self.close()
                 return
         
@@ -54,8 +61,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
             self.room_group_name,
             self.channel_name
         )
-
-        await self.accept()
 
     @database_sync_to_async
     def get_user_from_token(self, token):
