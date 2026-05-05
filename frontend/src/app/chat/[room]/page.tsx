@@ -34,7 +34,16 @@ export default function ChatRoom() {
     }, [messages]);
 
     const connectWebSocket = useCallback(() => {
-        if (ws.current?.readyState === WebSocket.OPEN || ws.current?.readyState === WebSocket.CONNECTING) return;
+        // Prevent multiple connections or connecting without token
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            router.push('/login');
+            return;
+        }
+
+        if (ws.current?.readyState === WebSocket.OPEN || ws.current?.readyState === WebSocket.CONNECTING) {
+            return;
+        }
 
         let wsBase = process.env.NEXT_PUBLIC_WS_URL;
         if (!wsBase && typeof window !== 'undefined') {
@@ -42,13 +51,6 @@ export default function ChatRoom() {
             wsBase = `${protocol}//${window.location.host}`;
         } else if (wsBase && wsBase.startsWith('http')) {
             wsBase = wsBase.replace(/^http/, 'ws');
-        }
-
-        const token = localStorage.getItem('access_token');
-        if (!token) {
-            console.error("No token found, redirecting to login...");
-            router.push('/login');
-            return;
         }
 
         console.log(`Connecting to WebSocket: ${wsBase}/ws/chat/${roomName}/`);
@@ -60,7 +62,7 @@ export default function ChatRoom() {
 
         // Connection timeout
         const timeout = setTimeout(() => {
-            if (socket.readyState !== WebSocket.OPEN) {
+            if (socket === ws.current && socket.readyState !== WebSocket.OPEN) {
                 console.error("WebSocket connection timed out");
                 setIsConnecting(false);
                 setIsConnected(false);
@@ -70,6 +72,7 @@ export default function ChatRoom() {
         }, 10000);
 
         socket.onopen = () => {
+            if (socket !== ws.current) return;
             console.log("WebSocket Connected");
             setIsConnected(true);
             setIsConnecting(false);
@@ -78,6 +81,7 @@ export default function ChatRoom() {
         };
 
         socket.onmessage = (event) => {
+            if (socket !== ws.current) return;
             const data = JSON.parse(event.data);
             if (data.error) {
                 console.error("Chat error:", data.error);
@@ -85,8 +89,6 @@ export default function ChatRoom() {
                 if (data.error === 'Authentication required') router.push('/login');
             } else if (data.message) {
                 setMessages(prev => {
-                    // Check if this message already exists (either from history or local send)
-                    // If local send, it might have no timestamp yet
                     const exists = prev.some(m => 
                         m.message === data.message && 
                         m.sender === data.sender && 
@@ -106,19 +108,24 @@ export default function ChatRoom() {
         };
 
         socket.onclose = (e) => {
-            console.log('Socket closed. Reconnecting...', e.reason || "No reason");
+            if (socket !== ws.current) return;
+            console.log('Socket closed.', e.reason || "No reason");
             setIsConnected(false);
             setIsConnecting(false);
             clearTimeout(timeout);
-            if (!e.wasClean && token) {
+            // Only auto-reconnect if it wasn't a clean close and we still have a token
+            if (!e.wasClean && localStorage.getItem('access_token')) {
+                setActionMessage("Connection lost. Reconnecting...");
                 setTimeout(connectWebSocket, 3000);
             }
         };
 
         socket.onerror = (err) => {
+            if (socket !== ws.current) return;
             console.error('Socket error:', err);
             setIsConnected(false);
             setIsConnecting(false);
+            // Don't show the scary error overlay if we're just retrying
             setActionMessage("Connection error. Retrying...");
         };
     }, [roomName, router]);
@@ -138,7 +145,6 @@ export default function ChatRoom() {
 
         const token = localStorage.getItem('access_token');
         if (token) {
-            // Fetch profile
             axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, { headers: { Authorization: `Bearer ${token}` } })
                 .then(res => {
                     setMySenderName(res.data.display_name);
@@ -152,7 +158,6 @@ export default function ChatRoom() {
                     setIsProfileLoading(false);
                 });
 
-            // Fetch history
             axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/chat/${roomName}/history/`, {
                 headers: { Authorization: `Bearer ${token}` }
             })
@@ -162,15 +167,21 @@ export default function ChatRoom() {
     }, [roomName]);
 
     useEffect(() => {
-        connectWebSocket();
+        // Wait for profile to load before connecting to ensure sender name is correct
+        if (!isProfileLoading) {
+            connectWebSocket();
+        }
 
         return () => {
             if (ws.current) {
-                ws.current.onclose = null;
-                ws.current.close();
+                const socket = ws.current;
+                ws.current = null; // Mark as no longer current
+                socket.onclose = null;
+                socket.onerror = null;
+                socket.close();
             }
         };
-    }, [connectWebSocket]);
+    }, [connectWebSocket, isProfileLoading]);
 
     const sendMessage = (e: React.FormEvent) => {
         e.preventDefault();
