@@ -57,10 +57,21 @@ export default function ListingCard({ listing, isOwner = false, showButton = tru
     
     // Handle Absolute vs Relative URL for images
     const placeholderImg = isJob ? '/placeholder-job-v2.png' : '/placeholder-room-v2.png';
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
-    const imgSrc = listing.cover_image 
-        ? (listing.cover_image.startsWith('http') ? listing.cover_image : `${baseUrl}${listing.cover_image}`)
-        : placeholderImg;
+    const getFullUrl = (url: string) => {
+        if (!url) return '';
+        if (url.startsWith('http')) {
+            // Force https if the API URL is https to prevent mixed content & 301 redirects
+            if (process.env.NEXT_PUBLIC_API_URL?.startsWith('https://') && url.startsWith('http://')) {
+                return url.replace('http://', 'https://');
+            }
+            return url;
+        }
+        const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+        const cleanBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+        const cleanPath = url.startsWith('/') ? url : `/${url}`;
+        return `${cleanBase}${cleanPath}`;
+    };
+    const imgSrc = listing.cover_image ? getFullUrl(listing.cover_image) : placeholderImg;
 
     return (
         <Link href={detailLink} className="bg-white shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col h-full border border-gray-100 cursor-pointer overflow-hidden group">

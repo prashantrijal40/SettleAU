@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { PlusCircle } from 'lucide-react';
+import Script from 'next/script';
 import "./globals.css";
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -38,6 +39,14 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <Script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9923647366770519"
+          crossOrigin="anonymous"
+          strategy="afterInteractive"
+        />
+      </head>
       <body className="min-h-full flex flex-col bg-gray-50">
         <Navbar />
         <div className="flex-1">

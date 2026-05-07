@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, Suspense } from 'react';
 import axios from 'axios';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ListingCard from '../../components/ListingCard';
-import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Loader2, Briefcase, Home } from 'lucide-react';
 import Link from 'next/link';
 
 function ProfileDashboardContent() {
@@ -16,6 +16,7 @@ function ProfileDashboardContent() {
     const [savedListings, setSavedListings] = useState<any[]>([]);
     const [chats, setChats] = useState<any[]>([]);
     const [activeTab, setActiveTab] = useState<'listings' | 'applications' | 'room-applications' | 'saved' | 'messages' | 'settings'>(initialTab);
+    const [listingFilter, setListingFilter] = useState<'all' | 'job' | 'room'>('all');
     const [loading, setLoading] = useState(true);
     const [profile, setProfile] = useState<any>({});
     const [formData, setFormData] = useState({
@@ -33,6 +34,8 @@ function ProfileDashboardContent() {
     const [statusMessage, setStatusMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
     const router = useRouter();
     const settingsRef = useRef<HTMLDivElement>(null);
+
+    const filteredListings = listings.filter(item => listingFilter === 'all' || item.type === listingFilter);
 
     useEffect(() => {
         const tab = searchParams.get('tab');
@@ -138,6 +141,35 @@ function ProfileDashboardContent() {
         }
     };
 
+    const handleDelete = (id: string, type: string, e: any) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (confirm("Are you sure you want to delete this listing?")) {
+            const token = localStorage.getItem('access_token');
+            const endpoint = type === 'job' ? 'jobs' : 'rooms';
+            axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${id}/`, {
+                headers: { Authorization: `Bearer ${token}` }
+            }).then(() => {
+                setListings(listings.filter(l => l.id !== id));
+            });
+        }
+    };
+
+    const handleToggleStatus = (id: string, type: string, isActive: boolean) => {
+        const newStatus = !isActive;
+        const action = newStatus ? "Re-open" : "Close";
+        if (confirm(`${action} this listing?`)) {
+            const token = localStorage.getItem('access_token');
+            const endpoint = type === 'job' ? 'jobs' : 'rooms';
+            axios.patch(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${id}/`, 
+                { is_active: newStatus },
+                { headers: { Authorization: `Bearer ${token}` } }
+            ).then(() => {
+                setListings(listings.map(l => l.id === id ? { ...l, is_active: newStatus } : l));
+            });
+        }
+    };
+
     const formatDate = (dateString: string) => {
         if (!dateString) return 'N/A';
         const date = new Date(dateString);
@@ -176,7 +208,7 @@ function ProfileDashboardContent() {
                     </Link>
                 </div>
 
-                {/* Responsive Tabs */}
+                {/* Tabs */}
                 <div className="flex border-b border-gray-200 mb-6 md:mb-8 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
                     <button 
                         onClick={() => setActiveTab('listings')}
@@ -216,7 +248,10 @@ function ProfileDashboardContent() {
                     </button>
                 </div>
                 
-                {activeTab === 'settings' ? (
+                {/* Content Sections - Using isolated blocks to prevent leakage */}
+                
+                {/* Settings Tab */}
+                {activeTab === 'settings' && (
                     <div ref={settingsRef} className="bg-white rounded-2xl md:rounded-3xl border border-gray-100 p-6 md:p-10 shadow-sm scroll-mt-24">
                         <div className="mb-8 md:mb-10">
                             <h2 className="text-xl md:text-2xl font-black text-gray-900">Profile Settings</h2>
@@ -231,7 +266,6 @@ function ProfileDashboardContent() {
                         </div>
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10 mb-10">
-                            {/* Basic Info */}
                             <div className="space-y-6">
                                 <h3 className="text-[10px] md:text-xs font-black text-gray-400 uppercase tracking-widest">Basic Information</h3>
                                 <div className="grid grid-cols-2 gap-4">
@@ -258,7 +292,6 @@ function ProfileDashboardContent() {
                                 </div>
                             </div>
 
-                            {/* Contact Info & Privacy */}
                             <div className="space-y-6">
                                 <h3 className="text-[10px] md:text-xs font-black text-gray-400 uppercase tracking-widest">Contact & Privacy</h3>
                                 <div>
@@ -305,7 +338,10 @@ function ProfileDashboardContent() {
                             </button>
                         </div>
                     </div>
-                ) : activeTab === 'messages' ? (
+                )}
+
+                {/* Messages Tab */}
+                {activeTab === 'messages' && (
                     chats.length === 0 ? (
                         <div className="bg-white rounded-3xl border border-gray-100 p-12 text-center shadow-sm">
                             <MessageCircle className="w-16 h-16 text-indigo-200 mx-auto mb-4" />
@@ -337,7 +373,10 @@ function ProfileDashboardContent() {
                             ))}
                         </div>
                     )
-                ) : activeTab === 'applications' ? (
+                )}
+
+                {/* Job Applications Tab */}
+                {activeTab === 'applications' && (
                     applications.length === 0 ? (
                         <div className="bg-white rounded-2xl md:rounded-3xl border border-gray-100 p-8 md:p-12 text-center shadow-sm">
                             <div className="w-12 h-12 md:w-16 md:h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -369,7 +408,10 @@ function ProfileDashboardContent() {
                             ))}
                         </div>
                     )
-                ) : activeTab === 'room-applications' ? (
+                )}
+
+                {/* Room Applications Tab */}
+                {activeTab === 'room-applications' && (
                     roomApplications.length === 0 ? (
                         <div className="bg-white rounded-2xl md:rounded-3xl border border-gray-100 p-8 md:p-12 text-center shadow-sm">
                             <div className="w-12 h-12 md:w-16 md:h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -401,7 +443,10 @@ function ProfileDashboardContent() {
                             ))}
                         </div>
                     )
-                ) : activeTab === 'saved' ? (
+                )}
+
+                {/* Saved Tab */}
+                {activeTab === 'saved' && (
                     savedListings.length === 0 ? (
                         <div className="bg-white rounded-2xl md:rounded-3xl border border-gray-100 p-8 md:p-12 text-center shadow-sm">
                             <div className="w-12 h-12 md:w-16 md:h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -417,96 +462,86 @@ function ProfileDashboardContent() {
                             ))}
                         </div>
                     )
-                ) : (
-                    listings.length === 0 ? (
-                        <div className="bg-white rounded-2xl md:rounded-3xl border border-gray-100 p-8 md:p-12 text-center shadow-sm">
-                            <div className="w-12 h-12 md:w-16 md:h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <PlusCircle className="w-6 h-6 md:w-8 md:h-8 text-gray-300" />
-                            </div>
-                            <h3 className="text-lg md:text-xl font-black text-gray-900 mb-2">You have no active listings</h3>
-                            <p className="text-sm md:text-base text-gray-500 font-medium max-w-sm mx-auto">Create a listing to reach thousands of people in Australia.</p>
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-                            {listings.map(listing => (
-                                <div key={listing.id} className="relative group rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl overflow-hidden flex flex-col transition-all duration-300 md:hover:-translate-y-1">
-                                    {/* Delete button - top LEFT */}
-                                    <button 
-                                        onClick={(e) => {
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                            if (confirm("Are you sure you want to delete this listing?")) {
-                                                const token = localStorage.getItem('access_token');
-                                                const endpoint = listing.type === 'job' ? 'jobs' : 'rooms';
-                                                axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${listing.id}/`, {
-                                                    headers: { Authorization: `Bearer ${token}` }
-                                                }).then(() => {
-                                                    setListings(listings.filter(l => l.id !== listing.id));
-                                                });
-                                            }
-                                        }}
-                                        className="absolute top-4 left-4 z-20 bg-white/90 backdrop-blur-md p-2 rounded-full text-rose-400 shadow-md opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:bg-rose-500 hover:text-white transition-all"
-                                        title="Delete Listing"
-                                    >
-                                        <Trash2 className="w-4 h-4" />
-                                    </button>
+                )}
 
-                                    {/* Card content */}
-                                    <ListingCard listing={listing} showButton={false} showSaveButton={false} />
-                                    
-                                    {/* Management bar */}
-                                    <div className="flex flex-col border-t border-gray-100">
-                                        <button 
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                const path = listing.type === 'job' 
-                                                    ? `/listing/job/${listing.id}/applications`
-                                                    : `/listing/room/${listing.id}/applications`;
-                                                router.push(path);
-                                            }}
-                                            className="w-full py-3 text-center text-xs md:text-sm font-black text-white bg-indigo-600 hover:bg-indigo-700 transition-all border-b border-indigo-700/20"
-                                        >
-                                            👥 View Applications
-                                        </button>
-                                        <div className="grid grid-cols-2">
-                                            <button 
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    e.stopPropagation();
-                                                    router.push(`/post?edit=${listing.id}&type=${listing.type}`);
-                                                }}
-                                                className="py-3 text-center text-xs md:text-sm font-bold text-gray-600 bg-gray-50 hover:bg-gray-100 transition-all border-r border-gray-100"
-                                            >
-                                                ✏️ Edit
-                                            </button>
-                                            <button 
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    e.stopPropagation();
-                                                    const newStatus = !listing.is_active;
-                                                    const action = newStatus ? "Re-open" : "Close";
-                                                    if (confirm(`${action} this listing?`)) {
-                                                        const token = localStorage.getItem('access_token');
-                                                        const endpoint = listing.type === 'job' ? 'jobs' : 'rooms';
-                                                        axios.patch(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${listing.id}/`, 
-                                                            { is_active: newStatus },
-                                                            { headers: { Authorization: `Bearer ${token}` } }
-                                                        ).then(() => {
-                                                            setListings(listings.map(l => l.id === listing.id ? { ...l, is_active: newStatus } : l));
-                                                        });
-                                                    }
-                                                }}
-                                                className={`py-3 text-center text-xs md:text-sm font-bold bg-gray-50 transition-all ${listing.is_active ? 'text-rose-400 hover:bg-rose-50 hover:text-rose-600' : 'text-emerald-500 hover:bg-emerald-50 hover:text-emerald-700'}`}
-                                            >
-                                                {listing.is_active ? '🔒 Close' : '🔓 Re-open'}
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
+                {/* My Listings Tab */}
+                {activeTab === 'listings' && (
+                    <>
+                        <div className="flex flex-wrap items-center gap-3 mb-8 bg-white p-2 rounded-2xl border border-gray-100 shadow-sm w-fit">
+                            {[
+                                { id: 'all', label: 'All Listings', icon: null, count: listings.length },
+                                { id: 'job', label: 'Jobs', icon: <Briefcase className="w-4 h-4 mr-2" />, count: listings.filter(l => l.type === 'job').length },
+                                { id: 'room', label: 'Rooms', icon: <Home className="w-4 h-4 mr-2" />, count: listings.filter(l => l.type === 'room').length }
+                            ].map(filter => (
+                                <button
+                                    key={filter.id}
+                                    onClick={() => setListingFilter(filter.id as any)}
+                                    className={`flex items-center px-6 py-2.5 rounded-xl text-sm font-black transition-all ${
+                                        listingFilter === filter.id 
+                                            ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-100 scale-105' 
+                                            : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                                    }`}
+                                >
+                                    {filter.icon}
+                                    {filter.label} ({filter.count})
+                                </button>
                             ))}
                         </div>
-                    )
+
+                        {filteredListings.length === 0 ? (
+                            <div className="bg-white rounded-2xl md:rounded-3xl border border-gray-100 p-8 md:p-12 text-center shadow-sm">
+                                <div className="w-12 h-12 md:w-16 md:h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <PlusCircle className="w-6 h-6 md:w-8 md:h-8 text-gray-300" />
+                                </div>
+                                <h3 className="text-lg md:text-xl font-black text-gray-900 mb-2">No {listingFilter === 'all' ? '' : listingFilter + ' '}listings found</h3>
+                                <p className="text-sm md:text-base text-gray-500 font-medium max-w-sm mx-auto">
+                                    {listingFilter === 'all' 
+                                        ? "Create a listing to reach thousands of people in Australia."
+                                        : `You don't have any ${listingFilter} listings yet.`}
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+                                {filteredListings.map(listing => (
+                                    <div key={`${listing.type}-${listing.id}`} className="relative group rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl overflow-hidden flex flex-col transition-all duration-300 md:hover:-translate-y-1">
+                                        <button 
+                                            onClick={(e) => handleDelete(listing.id, listing.type, e)}
+                                            className="absolute top-4 left-4 z-20 p-2.5 bg-white/90 backdrop-blur-md text-rose-500 rounded-full shadow-lg opacity-0 group-hover:opacity-100 hover:bg-rose-500 hover:text-white transition-all duration-300 hover:scale-110"
+                                            title="Delete Listing"
+                                        >
+                                            <Trash2 className="w-5 h-5" />
+                                        </button>
+
+                                        <ListingCard listing={listing} showButton={false} showSaveButton={false} />
+                                        
+                                        {/* Management bar */}
+                                        <div className="flex flex-col border-t border-gray-100">
+                                            <Link 
+                                                href={listing.type === 'job' ? `/listing/job/${listing.slug || listing.id}/applications` : `/listing/room/${listing.slug || listing.id}`}
+                                                className="w-full py-3 text-center text-xs md:text-sm font-black text-white bg-indigo-600 hover:bg-indigo-700 transition-all border-b border-indigo-700/20"
+                                            >
+                                                {listing.type === 'job' ? 'View Applications' : 'View Listing'}
+                                            </Link>
+                                            <div className="grid grid-cols-2">
+                                                <Link 
+                                                    href={`/post?edit=${listing.id}&type=${listing.type}`}
+                                                    className="py-3 text-center text-xs md:text-sm font-bold text-gray-600 bg-white hover:bg-gray-50 transition-all border-r border-gray-100"
+                                                >
+                                                    Edit
+                                                </Link>
+                                                <button 
+                                                    onClick={() => handleToggleStatus(listing.id, listing.type, listing.is_active)}
+                                                    className={`py-3 text-center text-xs md:text-sm font-bold bg-gray-50 transition-all ${listing.is_active ? 'text-rose-400 hover:bg-rose-50 hover:text-rose-600' : 'text-emerald-500 hover:bg-emerald-50 hover:text-emerald-700'}`}
+                                                >
+                                                    {listing.is_active ? '🔒 Close' : '🔓 Re-open'}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
         </div>
