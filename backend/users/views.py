@@ -188,7 +188,8 @@ class ProfileView(APIView):
             'company_name': user.company_name,
             'show_email': user.show_email,
             'show_phone': user.show_phone,
-            'is_contact_email_verified': user.is_contact_email_verified
+            'is_contact_email_verified': user.is_contact_email_verified,
+            'is_staff': user.is_staff
         })
 
     def put(self, request):

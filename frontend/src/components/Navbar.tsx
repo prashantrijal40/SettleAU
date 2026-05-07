@@ -9,11 +9,27 @@ import InstallPWA from './InstallPWA';
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const pathname = usePathname();
 
   // Close the mobile menu automatically when the route changes
   useEffect(() => {
     setIsOpen(false);
+  }, [pathname]);
+
+  // Check if the logged-in user is an admin/staff
+  useEffect(() => {
+    const token = localStorage.getItem('access_token');
+    if (token) {
+      fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+        .then(res => res.json())
+        .then(data => setIsAdmin(!!data.is_staff))
+        .catch(() => setIsAdmin(false));
+    } else {
+      setIsAdmin(false);
+    }
   }, [pathname]);
 
   // Prevent body scroll when menu is open
@@ -47,9 +63,11 @@ export default function Navbar() {
             </a>
             <div className="flex items-center gap-4 border-l border-gray-200 pl-6">
               <InstallPWA />
-              <a href={`${process.env.NEXT_PUBLIC_API_URL}/admin/`} target="_blank" className="text-rose-600 hover:text-rose-800 transition-colors flex items-center bg-rose-50 px-3 py-1.5 rounded-full" rel="noreferrer">
-                 <Shield className="w-4 h-4 mr-1.5" /> Admin
-              </a>
+              {isAdmin && (
+                <a href={`${process.env.NEXT_PUBLIC_API_URL}/admin/`} target="_blank" className="text-rose-600 hover:text-rose-800 transition-colors flex items-center bg-rose-50 px-3 py-1.5 rounded-full" rel="noreferrer">
+                   <Shield className="w-4 h-4 mr-1.5" /> Admin
+                </a>
+              )}
               <Link href="/post" className="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-full transition-all shadow-md shadow-emerald-500/30 font-bold flex items-center hover:-translate-y-0.5">
                 <PlusCircle className="w-4 h-4 mr-1.5" /> Post Ad
               </Link>
@@ -118,15 +136,17 @@ export default function Navbar() {
               >
                  <Download className="w-7 h-7 mb-2" /> Export CSV
               </a>
-              <a 
-                href={`${process.env.NEXT_PUBLIC_API_URL}/admin/`} 
-                target="_blank" 
-                onClick={() => setIsOpen(false)}
-                className="p-5 rounded-3xl bg-rose-50 flex flex-col items-center justify-center text-xs font-bold border border-rose-100 text-rose-600 shadow-sm active:scale-95 transition-transform" 
-                rel="noreferrer"
-              >
-                 <Shield className="w-7 h-7 mb-2" /> Admin
-              </a>
+              {isAdmin && (
+                <a 
+                  href={`${process.env.NEXT_PUBLIC_API_URL}/admin/`} 
+                  target="_blank" 
+                  onClick={() => setIsOpen(false)}
+                  className="p-5 rounded-3xl bg-rose-50 flex flex-col items-center justify-center text-xs font-bold border border-rose-100 text-rose-600 shadow-sm active:scale-95 transition-transform" 
+                  rel="noreferrer"
+                >
+                   <Shield className="w-7 h-7 mb-2" /> Admin
+                </a>
+              )}
             </div>
 
             <div className="flex flex-col space-y-6 pt-6 border-t border-gray-100">
