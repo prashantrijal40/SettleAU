@@ -43,7 +43,6 @@ class JobSerializer(serializers.ModelSerializer):
     owner_details = PublicUserSerializer(source='owner', read_only=True)
     gallery = serializers.SerializerMethodField()
     is_saved = serializers.SerializerMethodField()
-    cover_image = serializers.SerializerMethodField()
 
     def get_is_saved(self, obj):
         request = self.context.get('request')
@@ -51,17 +50,6 @@ class JobSerializer(serializers.ModelSerializer):
             ct = ContentType.objects.get_for_model(JobListing)
             return SavedListing.objects.filter(user=request.user, content_type=ct, object_id=obj.id).exists()
         return False
-
-    def get_cover_image(self, obj):
-        if not obj.cover_image:
-            return None
-        request = self.context.get('request')
-        url = obj.cover_image.url
-        # If the URL is already absolute (S3), return it directly
-        if url.startswith('http'):
-            return url
-        # Otherwise build absolute URI for local dev
-        return request.build_absolute_uri(url) if request else url
 
     def get_gallery(self, obj):
         ct = ContentType.objects.get_for_model(JobListing)
@@ -84,7 +72,6 @@ class RoomSerializer(serializers.ModelSerializer):
     owner_details = PublicUserSerializer(source='owner', read_only=True)
     gallery = serializers.SerializerMethodField()
     is_saved = serializers.SerializerMethodField()
-    cover_image = serializers.SerializerMethodField()
 
     def get_is_saved(self, obj):
         request = self.context.get('request')
@@ -92,17 +79,6 @@ class RoomSerializer(serializers.ModelSerializer):
             ct = ContentType.objects.get_for_model(RoomListing)
             return SavedListing.objects.filter(user=request.user, content_type=ct, object_id=obj.id).exists()
         return False
-
-    def get_cover_image(self, obj):
-        if not obj.cover_image:
-            return None
-        request = self.context.get('request')
-        url = obj.cover_image.url
-        # If the URL is already absolute (S3), return it directly
-        if url.startswith('http'):
-            return url
-        # Otherwise build absolute URI for local dev
-        return request.build_absolute_uri(url) if request else url
 
     def get_gallery(self, obj):
         ct = ContentType.objects.get_for_model(RoomListing)

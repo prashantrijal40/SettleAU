@@ -230,9 +230,13 @@ if _use_s3:
     AWS_SECRET_ACCESS_KEY = os.environ.get('AWS_SECRET_ACCESS_KEY')
     AWS_STORAGE_BUCKET_NAME = os.environ.get('AWS_STORAGE_BUCKET_NAME')
     AWS_S3_REGION_NAME = os.environ.get('AWS_S3_REGION_NAME', 'ap-southeast-2')
-    AWS_LOCATION = 'media'
-    AWS_S3_CUSTOM_DOMAIN = f'{AWS_STORAGE_BUCKET_NAME}.s3.{AWS_S3_REGION_NAME}.amazonaws.com'
-    AWS_DEFAULT_ACL = 'public-read'          # Objects are public by default
+    
+    # Use environment variable if set, otherwise default to 'media'
+    AWS_LOCATION = os.environ.get('AWS_LOCATION', 'media')
+    AWS_S3_CUSTOM_DOMAIN = os.environ.get('AWS_S3_CUSTOM_DOMAIN')
+    if not AWS_S3_CUSTOM_DOMAIN:
+        AWS_S3_CUSTOM_DOMAIN = f'{AWS_STORAGE_BUCKET_NAME}.s3.{AWS_S3_REGION_NAME}.amazonaws.com'
+    
     AWS_S3_FILE_OVERWRITE = False             # Never overwrite files with same name
     AWS_QUERYSTRING_AUTH = False              # Generate clean public URLs (no expiry signatures)
     AWS_S3_OBJECT_PARAMETERS = {'CacheControl': 'max-age=86400'}  # Cache for 1 day

@@ -137,7 +137,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 from listings.models import JobListing, RoomListing
                 from users.models import Notification, CustomUser
                 from asgiref.sync import async_to_sync
-                from channels.layer import get_channel_layer
+                from channels.layers import get_channel_layer
                 
                 channel_layer = get_channel_layer()
                 owner = None
