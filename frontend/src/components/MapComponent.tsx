@@ -32,7 +32,7 @@ export default function MapComponent({ locationString }: { locationString: strin
     if (!coords) return <div className="h-64 w-full bg-gray-100 flex items-center justify-center rounded-xl text-gray-500">Loading map...</div>;
 
     return (
-        <div className="h-64 w-full rounded-xl overflow-hidden shadow-inner border border-gray-200">
+        <div className="h-64 w-full rounded-xl overflow-hidden shadow-inner border border-gray-200 relative z-0">
             <MapContainer center={coords} zoom={13} style={{ height: '100%', width: '100%' }}>
                 <TileLayer
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

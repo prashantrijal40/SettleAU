@@ -30,7 +30,7 @@ export default function Navbar() {
 
   return (
     <>
-      <nav className="bg-white/90 backdrop-blur-md shadow-sm border-b border-gray-200 sticky top-0 z-[100] transition-all duration-300 h-16 md:h-20 flex items-center">
+      <nav className="bg-white/90 backdrop-blur-md shadow-sm border-b border-gray-200 sticky top-0 z-[9999] transition-all duration-300 h-16 md:h-20 flex items-center">
         <div className="max-w-6xl mx-auto px-4 w-full flex justify-between items-center">
           <Link href="/" className="flex items-center gap-2.5 text-2xl sm:text-3xl font-black text-indigo-700 tracking-tight z-[110] hover:scale-105 transition-transform duration-300">
             <Image src="/logo.png" alt="SettleAU Logo" width={40} height={40} className="w-8 h-8 md:w-10 md:h-10 object-contain drop-shadow-sm" />
@@ -72,7 +72,7 @@ export default function Navbar() {
       </nav>
 
       {/* Mobile Menu Overlay - Moved outside nav to ensure correct layering */}
-      <div className={`md:hidden fixed inset-0 bg-white z-[1000] transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${isOpen ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`}>
+      <div className={`md:hidden fixed inset-0 bg-white z-[10000] transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${isOpen ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`}>
         <div className="flex flex-col h-full pt-6 overflow-y-auto px-6 pb-10">
           {/* Menu Header with Back Button */}
           <div className="flex items-center justify-between mb-8 pb-4 border-b border-gray-100">
