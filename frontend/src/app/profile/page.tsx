@@ -506,7 +506,7 @@ function ProfileDashboardContent() {
                                     <div key={`${listing.type}-${listing.id}`} className="relative group rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl overflow-hidden flex flex-col transition-all duration-300 md:hover:-translate-y-1">
                                         <button 
                                             onClick={(e) => handleDelete(listing.id, listing.type, e)}
-                                            className="absolute top-4 left-4 z-20 p-2.5 bg-white/90 backdrop-blur-md text-rose-500 rounded-full shadow-lg opacity-0 group-hover:opacity-100 hover:bg-rose-500 hover:text-white transition-all duration-300 hover:scale-110"
+                                            className="absolute top-4 right-4 z-20 p-2.5 bg-white/90 backdrop-blur-md text-rose-500 rounded-full shadow-lg opacity-0 group-hover:opacity-100 hover:bg-rose-500 hover:text-white transition-all duration-300 hover:scale-110"
                                             title="Delete Listing"
                                         >
                                             <Trash2 className="w-5 h-5" />
