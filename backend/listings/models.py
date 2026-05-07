@@ -9,10 +9,10 @@ class BaseListing(models.Model):
     title = models.CharField(max_length=255)
     slug = models.SlugField(max_length=300, unique=True, blank=True, null=True)
     description = models.TextField()
-    location = models.CharField(max_length=255)
+    location = models.CharField(max_length=255, db_index=True)
     cover_image = models.ImageField(upload_to='listing_images/', blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    is_active = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True, db_index=True)
 
     class Meta:
         abstract = True
@@ -35,7 +35,7 @@ class JobListing(BaseListing):
         ('CS', 'Casual'),
     ]
     salary_range = models.CharField(max_length=100)
-    job_type = models.CharField(max_length=2, choices=EMPLOYMENT_TYPES, default='FT')
+    job_type = models.CharField(max_length=2, choices=EMPLOYMENT_TYPES, default='FT', db_index=True)
     requirements = models.TextField()
 
 class RoomListing(BaseListing):
@@ -45,7 +45,7 @@ class RoomListing(BaseListing):
         ('PR', 'Private Room'),
     ]
     price_per_week = models.DecimalField(max_digits=8, decimal_places=2)
-    room_type = models.CharField(max_length=2, choices=ROOM_TYPES, default='PR')
+    room_type = models.CharField(max_length=2, choices=ROOM_TYPES, default='PR', db_index=True)
     amenities = models.TextField(help_text="Comma separated amenities like WiFi, Parking")
 
 from django.contrib.contenttypes.fields import GenericForeignKey

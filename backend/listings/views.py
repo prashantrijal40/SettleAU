@@ -5,11 +5,12 @@ from rest_framework.decorators import action
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from itertools import chain
-from django.db.models import Value, CharField
+from django.db import models
+from django.db.models import Value, CharField, Prefetch, Q
 from django.contrib.contenttypes.models import ContentType
 from .models import JobListing, RoomListing, ListingImage, JobApplication, RoomApplication, SavedListing
 from .serializers import JobSerializer, RoomSerializer, JobApplicationSerializer, RoomApplicationSerializer, SavedListingSerializer
-from users.models import SeekerProfile, Notification, CustomUser
+from users.models import SeekerProfile, Notification, CustomUser, RoomMessage
 
 def notify_users_in_location(listing, type_str):
     if listing.location:
@@ -39,10 +40,26 @@ class UnifiedListingView(APIView):
         if price_max:
             rooms = rooms.filter(price_per_week__lte=price_max)
             
-        job_data = JobSerializer(jobs, many=True, context={'request': request}).data
+        # Prefetch images
+        image_prefetch = Prefetch(
+            'images', 
+            queryset=ListingImage.objects.all(), 
+            to_attr='prefetched_images'
+        )
+        jobs = jobs.select_related('owner').prefetch_related(image_prefetch)
+        rooms = rooms.select_related('owner').prefetch_related(image_prefetch)
+
+        # Get saved listing IDs
+        saved_ids = set()
+        if request.user.is_authenticated:
+            saved_ids = set(SavedListing.objects.filter(user=request.user).values_list('object_id', flat=True))
+
+        serializer_context = {'request': request, 'saved_ids': saved_ids}
+        
+        job_data = JobSerializer(jobs, many=True, context=serializer_context).data
         for j in job_data: j['type'] = 'job'
             
-        room_data = RoomSerializer(rooms, many=True, context={'request': request}).data
+        room_data = RoomSerializer(rooms, many=True, context=serializer_context).data
         for r in room_data: r['type'] = 'room'
             
         all_listings = list(chain(job_data, room_data))
@@ -57,10 +74,23 @@ class MyListingsView(APIView):
         jobs = JobListing.objects.filter(owner=user).annotate(type=Value('job', output_field=CharField()))
         rooms = RoomListing.objects.filter(owner=user).annotate(type=Value('room', output_field=CharField()))
         
-        job_data = JobSerializer(jobs, many=True, context={'request': request}).data
+        # Prefetch images and owner
+        image_prefetch = Prefetch(
+            'images', 
+            queryset=ListingImage.objects.all(), 
+            to_attr='prefetched_images'
+        )
+        jobs = jobs.select_related('owner').prefetch_related(image_prefetch)
+        rooms = rooms.select_related('owner').prefetch_related(image_prefetch)
+
+        # Get saved listing IDs
+        saved_ids = set(SavedListing.objects.filter(user=user).values_list('object_id', flat=True))
+        serializer_context = {'request': request, 'saved_ids': saved_ids}
+        
+        job_data = JobSerializer(jobs, many=True, context=serializer_context).data
         for j in job_data: j['type'] = 'job'
             
-        room_data = RoomSerializer(rooms, many=True, context={'request': request}).data
+        room_data = RoomSerializer(rooms, many=True, context=serializer_context).data
         for r in room_data: r['type'] = 'room'
             
         all_listings = list(chain(job_data, room_data))
@@ -127,14 +157,157 @@ class JobViewSet(viewsets.ModelViewSet):
 class MyApplicationsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     def get(self, request):
-        apps = JobApplication.objects.filter(applicant=request.user).order_by('-applied_at')
+        apps = JobApplication.objects.filter(applicant=request.user).select_related('job').order_by('-applied_at')
         return Response(JobApplicationSerializer(apps, many=True).data)
 
 class MyRoomApplicationsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     def get(self, request):
-        apps = RoomApplication.objects.filter(applicant=request.user).order_by('-applied_at')
+        apps = RoomApplication.objects.filter(applicant=request.user).select_related('room').order_by('-applied_at')
         return Response(RoomApplicationSerializer(apps, many=True).data)
+
+class DashboardView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def get(self, request):
+        # This is a 'Super-Endpoint' to load everything in one network request
+        user = request.user
+        
+        # 1. Profile
+        profile_data = {
+            'id': user.id,
+            'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'display_name': user.display_name,
+            'location': user.location,
+            'phone_number': user.phone_number,
+            'contact_email': user.contact_email,
+            'company_name': user.company_name,
+            'show_email': user.show_email,
+            'show_phone': user.show_phone,
+            'is_contact_email_verified': user.is_contact_email_verified,
+            'is_staff': user.is_staff
+        }
+        
+        # 2. My Listings (Optimized with prefetching)
+        image_prefetch = Prefetch('images', queryset=ListingImage.objects.all(), to_attr='prefetched_images')
+        jobs = JobListing.objects.filter(owner=user).prefetch_related(image_prefetch, 'owner').annotate(type=Value('job', output_field=CharField()))
+        rooms = RoomListing.objects.filter(owner=user).prefetch_related(image_prefetch, 'owner').annotate(type=Value('room', output_field=CharField()))
+        
+        saved_ids = set(SavedListing.objects.filter(user=user).values_list('object_id', flat=True))
+        context = {'request': request, 'saved_ids': saved_ids}
+        
+        listings = JobSerializer(jobs, many=True, context=context).data
+        for j in listings: j['type'] = 'job'
+        room_data = RoomSerializer(rooms, many=True, context=context).data
+        for r in room_data: r['type'] = 'room'
+        listings.extend(room_data)
+        listings.sort(key=lambda x: x['created_at'], reverse=True)
+        
+        # 3. Applications
+        job_apps = JobApplication.objects.filter(applicant=user).select_related('job').order_by('-applied_at')
+        room_apps = RoomApplication.objects.filter(applicant=user).select_related('room').order_by('-applied_at')
+        
+        # 4. Saved Listings
+        saved_qs = SavedListing.objects.filter(user=user).order_by('-created_at')
+        job_ct = ContentType.objects.get_for_model(JobListing)
+        room_ct = ContentType.objects.get_for_model(RoomListing)
+        job_ids = [s.object_id for s in saved_qs if s.content_type == job_ct]
+        room_ids = [s.object_id for s in saved_qs if s.content_type == room_ct]
+        
+        saved_jobs = JobListing.objects.filter(id__in=job_ids).select_related('owner').prefetch_related(image_prefetch).annotate(type=Value('job', output_field=CharField()))
+        saved_rooms = RoomListing.objects.filter(id__in=room_ids).select_related('owner').prefetch_related(image_prefetch).annotate(type=Value('room', output_field=CharField()))
+        
+        saved_listings = JobSerializer(saved_jobs, many=True, context=context).data
+        for j in saved_listings: j['type'] = 'job'
+        saved_room_data = RoomSerializer(saved_rooms, many=True, context=context).data
+        for r in saved_room_data: r['type'] = 'room'
+        saved_listings.extend(saved_room_data)
+
+        # 5. Chats (Calling our optimized helper logic)
+        seeker_suffix = f"_user_{user.id}"
+        all_rooms = RoomMessage.objects.filter(
+            Q(room_name__contains=seeker_suffix) | 
+            Q(room_name__contains=f"_user_")
+        ).values_list('room_name', flat=True).distinct()
+        
+        my_job_ids = list(JobListing.objects.filter(owner=user).values_list('id', flat=True))
+        my_job_slugs = list(JobListing.objects.filter(owner=user).values_list('slug', flat=True))
+        my_room_ids = list(RoomListing.objects.filter(owner=user).values_list('id', flat=True))
+        my_room_slugs = list(RoomListing.objects.filter(owner=user).values_list('slug', flat=True))
+        
+        final_room_names = []
+        listing_info = []
+        for room_name in all_rooms:
+            try:
+                first_under = room_name.find('_')
+                last_user_under = room_name.rfind('_user_')
+                if first_under == -1 or last_user_under == -1: continue
+                l_type = room_name[:first_under]
+                l_id = room_name[first_under+1:last_user_under]
+                s_id = room_name[last_user_under+6:]
+                is_seeker = str(user.id) == str(s_id)
+                is_owner = False
+                if l_type == 'job':
+                    is_owner = (l_id.isdigit() and int(l_id) in my_job_ids) or (l_id in my_job_slugs)
+                elif l_type == 'room':
+                    is_owner = (l_id.isdigit() and int(l_id) in my_room_ids) or (l_id in my_room_slugs)
+                if is_seeker or is_owner:
+                    final_room_names.append(room_name)
+                    listing_info.append((l_type, l_id))
+            except: continue
+
+        titles_map = {}
+        if listing_info:
+            j_ids = [info[1] for info in listing_info if info[0] == 'job' and info[1].isdigit()]
+            j_slugs = [info[1] for info in listing_info if info[0] == 'job' and not info[1].isdigit()]
+            r_ids = [info[1] for info in listing_info if info[0] == 'room' and info[1].isdigit()]
+            r_slugs = [info[1] for info in listing_info if info[0] == 'room' and not info[1].isdigit()]
+            for j in JobListing.objects.filter(Q(id__in=j_ids) | Q(slug__in=j_slugs)):
+                titles_map[f"job_{j.id}"] = j.title
+                if j.slug: titles_map[f"job_{j.slug}"] = j.title
+            for r in RoomListing.objects.filter(Q(id__in=r_ids) | Q(slug__in=r_slugs)):
+                titles_map[f"room_{r.id}"] = r.title
+                if r.slug: titles_map[f"room_{r.slug}"] = r.title
+
+        chats_data = []
+        for room_name in final_room_names:
+            try:
+                last_msg = RoomMessage.objects.filter(room_name=room_name).order_by('-timestamp').only('message', 'timestamp', 'sender_name').first()
+                if not last_msg: continue
+                
+                first_under = room_name.find('_')
+                last_user_under = room_name.rfind('_user_')
+                l_type = room_name[:first_under]
+                l_id = room_name[first_under+1:last_user_under]
+                title = titles_map.get(f"{l_type}_{l_id}", room_name)
+                
+                # Safety check for timestamp
+                msg_time = last_msg.timestamp.isoformat() if last_msg.timestamp else ""
+                
+                chats_data.append({
+                    'room_name': room_name,
+                    'title': title,
+                    'last_message': last_msg.message,
+                    'last_message_time': msg_time,
+                    'sender': last_msg.sender_name
+                })
+            except Exception as e:
+                print(f"Error processing chat room {room_name}: {e}")
+                continue
+                
+        if chats_data:
+            chats_data.sort(key=lambda x: x.get('last_message_time', ""), reverse=True)
+        
+        return Response({
+            'profile': profile_data,
+            'listings': listings,
+            'applications': JobApplicationSerializer(job_apps, many=True).data,
+            'room_applications': RoomApplicationSerializer(room_apps, many=True).data,
+            'saved_listings': saved_listings,
+            'chats': chats_data
+        })
 
 class ToggleSavedListingView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -181,10 +354,22 @@ class MySavedListingsView(APIView):
         jobs = JobListing.objects.filter(id__in=job_ids).annotate(type=Value('job', output_field=CharField()))
         rooms = RoomListing.objects.filter(id__in=room_ids).annotate(type=Value('room', output_field=CharField()))
         
-        job_data = JobSerializer(jobs, many=True, context={'request': request}).data
+        # Prefetch images and owner
+        image_prefetch = Prefetch(
+            'images', 
+            queryset=ListingImage.objects.all(), 
+            to_attr='prefetched_images'
+        )
+        jobs = jobs.prefetch_related(image_prefetch, 'owner')
+        rooms = rooms.prefetch_related(image_prefetch, 'owner')
+
+        # Since these are already "saved" listings, we know is_saved=True for all
+        serializer_context = {'request': request, 'saved_ids': set(job_ids + room_ids)}
+        
+        job_data = JobSerializer(jobs, many=True, context=serializer_context).data
         for j in job_data: j['type'] = 'job'
             
-        room_data = RoomSerializer(rooms, many=True, context={'request': request}).data
+        room_data = RoomSerializer(rooms, many=True, context=serializer_context).data
         for r in room_data: r['type'] = 'room'
             
         all_listings = list(chain(job_data, room_data))

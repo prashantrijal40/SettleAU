@@ -164,6 +164,9 @@ function PostAdContent() {
         
         if (coverFile) {
             formData.append('cover_image', coverFile);
+        } else if (isEdit && !coverPreview) {
+            // Explicitly signal to clear the image
+            formData.append('cover_image', '');
         }
         
         galleryFiles.forEach(file => {

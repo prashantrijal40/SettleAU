@@ -91,69 +91,81 @@ class MyChatsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        # 1. Rooms where I am the seeker (ends with _user_MYID)
-        seeker_suffix = f"_user_{request.user.id}"
-        seeker_rooms = RoomMessage.objects.filter(room_name__contains=seeker_suffix).values_list('room_name', flat=True).distinct()
+        user = request.user
+        seeker_suffix = f"_user_{user.id}"
         
-        # 2. Rooms where I am the owner
-        # We find rooms starting with job_X or room_X where I am the owner
-        my_jobs = JobListing.objects.filter(owner=request.user)
-        my_rooms = RoomListing.objects.filter(owner=request.user)
+        # 1. Efficiently find all room names involving the user
+        all_rooms = RoomMessage.objects.filter(
+            models.Q(room_name__contains=seeker_suffix) | 
+            models.Q(room_name__contains=f"_user_") # Catch rooms user owns (filter later)
+        ).values_list('room_name', flat=True).distinct()
         
-        owner_listing_prefixes = []
-        for j in my_jobs:
-            owner_listing_prefixes.append(f"job_{j.id}_")
-            if j.slug:
-                owner_listing_prefixes.append(f"job_{j.slug}_")
-        for r in my_rooms:
-            owner_listing_prefixes.append(f"room_{r.id}_")
-            if r.slug:
-                owner_listing_prefixes.append(f"room_{r.slug}_")
-            
-        # This is a bit heavy but efficient enough for now
-        # Better: find all unique room names and filter them in Python or use __startswith in a Q object
-        from django.db.models import Q
-        query = Q()
-        for p in owner_listing_prefixes:
-            query |= Q(room_name__startswith=p)
-            
-        owner_rooms = []
-        if owner_listing_prefixes:
-            owner_rooms = RoomMessage.objects.filter(query).values_list('room_name', flat=True).distinct()
-            
-        all_room_names = set(list(seeker_rooms) + list(owner_rooms))
-            
-        chats_data = []
-        for room_name in all_room_names:
-            last_msg = RoomMessage.objects.filter(room_name=room_name).order_by('-timestamp').first()
-            if not last_msg:
-                continue
-                
-            title = room_name
+        # 2. Filter rooms to only those the user owns or is seeker in
+        my_job_ids = list(JobListing.objects.filter(owner=user).values_list('id', flat=True))
+        my_job_slugs = list(JobListing.objects.filter(owner=user).values_list('slug', flat=True))
+        my_room_ids = list(RoomListing.objects.filter(owner=user).values_list('id', flat=True))
+        my_room_slugs = list(RoomListing.objects.filter(owner=user).values_list('slug', flat=True))
+        
+        final_room_names = []
+        listing_info = [] # List of (type, id_or_slug)
+        
+        for room_name in all_rooms:
+            # Format: type_id_user_seekerid
             try:
-                # expected: type_id_user_seekerid
                 first_under = room_name.find('_')
                 last_user_under = room_name.rfind('_user_')
+                if first_under == -1 or last_user_under == -1: continue
                 
-                listing_type = room_name[:first_under]
-                listing_id = room_name[first_under+1:last_user_under]
+                l_type = room_name[:first_under]
+                l_id = room_name[first_under+1:last_user_under]
+                s_id = room_name[last_user_under+6:]
                 
-                if listing_type == 'job':
-                    if listing_id.isdigit():
-                        title = JobListing.objects.get(id=int(listing_id)).title
-                    else:
-                        title = JobListing.objects.get(slug=listing_id).title
-                elif listing_type == 'room':
-                    if listing_id.isdigit():
-                        title = RoomListing.objects.get(id=int(listing_id)).title
-                    else:
-                        title = RoomListing.objects.get(slug=listing_id).title
-            except:
-                pass
-            
-            # If I am owner, show seeker's name in title? 
-            # Or just keep listing title.
+                is_seeker = str(user.id) == str(s_id)
+                is_owner = False
+                
+                if l_type == 'job':
+                    is_owner = (l_id.isdigit() and int(l_id) in my_job_ids) or (l_id in my_job_slugs)
+                elif l_type == 'room':
+                    is_owner = (l_id.isdigit() and int(l_id) in my_room_ids) or (l_id in my_room_slugs)
                     
+                if is_seeker or is_owner:
+                    final_room_names.append(room_name)
+                    listing_info.append((l_type, l_id))
+            except:
+                continue
+
+        if not final_room_names:
+            return Response([])
+
+        # 3. Bulk fetch listing titles
+        job_ids = [info[1] for info in listing_info if info[0] == 'job' and info[1].isdigit()]
+        job_slugs = [info[1] for info in listing_info if info[0] == 'job' and not info[1].isdigit()]
+        room_ids = [info[1] for info in listing_info if info[0] == 'room' and info[1].isdigit()]
+        room_slugs = [info[1] for info in listing_info if info[0] == 'room' and not info[1].isdigit()]
+        
+        titles_map = {}
+        for j in JobListing.objects.filter(models.Q(id__in=job_ids) | models.Q(slug__in=job_slugs)):
+            titles_map[f"job_{j.id}"] = j.title
+            if j.slug: titles_map[f"job_{j.slug}"] = j.title
+        for r in RoomListing.objects.filter(models.Q(id__in=room_ids) | models.Q(slug__in=room_slugs)):
+            titles_map[f"room_{r.id}"] = r.title
+            if r.slug: titles_map[f"room_{r.slug}"] = r.title
+
+        # 4. Fetch last messages in bulk (approximate but faster)
+        # Note: In a large system, we would store last_message_id on a ChatRoom model
+        chats_data = []
+        for room_name in final_room_names:
+            last_msg = RoomMessage.objects.filter(room_name=room_name).order_by('-timestamp').only('message', 'timestamp', 'sender_name').first()
+            if not last_msg: continue
+            
+            # Identify the listing key for title lookup
+            first_under = room_name.find('_')
+            last_user_under = room_name.rfind('_user_')
+            l_type = room_name[:first_under]
+            l_id = room_name[first_under+1:last_user_under]
+            
+            title = titles_map.get(f"{l_type}_{l_id}", room_name)
+            
             chats_data.append({
                 'room_name': room_name,
                 'title': title,

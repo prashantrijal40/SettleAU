@@ -18,7 +18,9 @@ function ProfileDashboardContent() {
     const [activeTab, setActiveTab] = useState<'listings' | 'applications' | 'room-applications' | 'saved' | 'messages' | 'settings'>(initialTab);
     const [listingFilter, setListingFilter] = useState<'all' | 'job' | 'room'>('all');
     const [loading, setLoading] = useState(true);
+    const [dataLoading, setDataLoading] = useState(true);
     const [profile, setProfile] = useState<any>({});
+    
     const [formData, setFormData] = useState({
         first_name: '',
         last_name: '',
@@ -64,33 +66,12 @@ function ProfileDashboardContent() {
             return;
         }
 
-        Promise.all([
-            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/my/`, {
-                headers: { Authorization: `Bearer ${token}` }
-            }),
-            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/my-applications/`, {
-                headers: { Authorization: `Bearer ${token}` }
-            }),
-            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/chat/my-chats/`, {
-                headers: { Authorization: `Bearer ${token}` }
-            }),
-            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, {
-                headers: { Authorization: `Bearer ${token}` }
-            }),
-            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/saved/`, {
-                headers: { Authorization: `Bearer ${token}` }
-            }),
-            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/my-room-applications/`, {
-                headers: { Authorization: `Bearer ${token}` }
-            })
-        ])
-        .then(([listingsRes, appsRes, chatsRes, profRes, savedRes, roomAppsRes]) => {
-            setListings(listingsRes.data);
-            setApplications(appsRes.data);
-            setChats(chatsRes.data);
+        // 1. Fetch lightweight profile first for instant rendering
+        axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, {
+            headers: { Authorization: `Bearer ${token}` }
+        })
+        .then(profRes => {
             setProfile(profRes.data);
-            setSavedListings(savedRes.data);
-            setRoomApplications(roomAppsRes.data);
             setFormData({
                 first_name: profRes.data.first_name || '',
                 last_name: profRes.data.last_name || '',
@@ -102,7 +83,28 @@ function ProfileDashboardContent() {
                 show_email: profRes.data.show_email || false,
                 show_phone: profRes.data.show_phone || false
             });
-            setLoading(false);
+            setLoading(false); // Unblock the UI immediately
+
+            // 2. Fetch heavier data in the background
+            Promise.all([
+                axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/my/`, { headers: { Authorization: `Bearer ${token}` } }),
+                axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/my-applications/`, { headers: { Authorization: `Bearer ${token}` } }),
+                axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/chat/my-chats/`, { headers: { Authorization: `Bearer ${token}` } }),
+                axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/saved/`, { headers: { Authorization: `Bearer ${token}` } }),
+                axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/listings/my-room-applications/`, { headers: { Authorization: `Bearer ${token}` } })
+            ])
+            .then(([listingsRes, appsRes, chatsRes, savedRes, roomAppsRes]) => {
+                setListings(listingsRes.data);
+                setApplications(appsRes.data);
+                setChats(chatsRes.data);
+                setSavedListings(savedRes.data);
+                setRoomApplications(roomAppsRes.data);
+                setDataLoading(false); // Unblock tab content
+            })
+            .catch(err => {
+                console.error("Error fetching background dashboard data:", err);
+                setDataLoading(false);
+            });
         })
         .catch(err => {
             console.error(err);
@@ -111,6 +113,7 @@ function ProfileDashboardContent() {
                 router.push('/login');
             }
             setLoading(false);
+            setDataLoading(false);
         });
     }, [router]);
 
