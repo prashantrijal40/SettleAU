@@ -29,22 +29,32 @@ export default function ListingMap({ listings }: { listings: any[] }) {
             for (const listing of listings) {
                 if (listing.location) {
                     try {
-                        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(listing.location)}&limit=1`, {
-                            headers: {
-                                'Accept': 'application/json',
-                                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+                        const searchQuery = listing.location.toLowerCase().includes('australia')
+                            ? listing.location
+                            : `${listing.location}, Australia`;
+
+                        const res = await fetch(
+                            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=1&countrycodes=au&email=info@settleau.com`,
+                            { headers: { 'Accept': 'application/json' } }
+                        );
+                        
+                        if (!res.ok) {
+                            console.warn(`Geocoding fetch failed with status: ${res.status}`);
+                        } else {
+                            const data = await res.json();
+                            if (data && data.length > 0) {
+                                newMarkers.push({
+                                    ...listing,
+                                    lat: parseFloat(data[0].lat),
+                                    lon: parseFloat(data[0].lon)
+                                });
                             }
-                        });
-                        const data = await res.json();
-                        if (data && data.length > 0) {
-                            newMarkers.push({
-                                ...listing,
-                                lat: parseFloat(data[0].lat),
-                                lon: parseFloat(data[0].lon)
-                            });
                         }
+                        
+                        // Nominatim usage policy: maximum 1 request per second
+                        await new Promise(resolve => setTimeout(resolve, 1000));
                     } catch (e) {
-                        console.error("Geocoding failed", e);
+                        console.warn("Geocoding failed (caught):", e);
                     }
                 }
             }

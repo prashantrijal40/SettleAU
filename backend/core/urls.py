@@ -64,7 +64,8 @@ urlpatterns = [
     path('api/contact/', ContactView.as_view(), name='contact'),
 ]
 
-# Serve media files in both development and production
-urlpatterns += [
-    re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
-]
+# Serve media files locally only in development (S3 handles this in production)
+if hasattr(settings, 'MEDIA_ROOT'):
+    urlpatterns += [
+        re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+    ]
