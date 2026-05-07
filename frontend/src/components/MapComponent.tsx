@@ -26,33 +26,34 @@ export default function MapComponent({ locationString }: { locationString: strin
             setError(false);
             
             try {
-                // Nominatim requires a User-Agent and Referer to prevent blocking
+                // Nominatim is sensitive to headers. Using a standard browser-like User-Agent helps.
                 const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s timeout
+                const timeoutId = setTimeout(() => controller.abort(), 10000); // Increased to 10s
 
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(locationString)}`, {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(locationString)}&limit=1`, {
                     headers: {
-                        'User-Agent': 'SettleAU-Marketplace/1.0',
-                        'Referer': window.location.origin
+                        'Accept': 'application/json',
+                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
                     },
                     signal: controller.signal
                 });
                 
                 clearTimeout(timeoutId);
 
-                if (!res.ok) throw new Error("Network response was not ok");
+                if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
                 const data = await res.json();
                 
                 if (data && data.length > 0) {
                     setCoords([parseFloat(data[0].lat), parseFloat(data[0].lon)]);
                 } else {
+                    console.warn(`No results found for: ${locationString}`);
                     setError(true);
                 }
             } catch (err: any) {
                 if (err.name === 'AbortError') {
-                    console.warn("Geocoding timed out");
+                    console.error("Geocoding timed out after 10s");
                 } else {
-                    console.error("Geocoding failed:", err);
+                    console.error("Geocoding fetch error:", err);
                 }
                 setError(true);
             } finally {
