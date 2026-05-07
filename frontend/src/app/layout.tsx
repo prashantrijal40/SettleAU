@@ -27,6 +27,9 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
     title: "SettleAU",
   },
+  other: {
+    "google-adsense-account": "ca-pub-9923647366770519",
+  },
 };
 
 export default function RootLayout({
