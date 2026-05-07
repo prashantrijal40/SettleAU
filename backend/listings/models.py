@@ -1,5 +1,7 @@
 from django.db import models
 from django.conf import settings
+from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
+from django.contrib.contenttypes.models import ContentType
 
 from django.utils.text import slugify
 import uuid
@@ -49,9 +51,6 @@ class RoomListing(BaseListing):
     room_type = models.CharField(max_length=2, choices=ROOM_TYPES, default='PR', db_index=True)
     amenities = models.TextField(help_text="Comma separated amenities like WiFi, Parking")
     images = GenericRelation(ListingImage, object_id_field='object_id', content_type_field='content_type')
-
-from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
-from django.contrib.contenttypes.models import ContentType
 
 class ListingImage(models.Model):
     image = models.ImageField(upload_to='listing_gallery/')
