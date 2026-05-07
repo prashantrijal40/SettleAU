@@ -37,6 +37,7 @@ class JobListing(BaseListing):
     salary_range = models.CharField(max_length=100)
     job_type = models.CharField(max_length=2, choices=EMPLOYMENT_TYPES, default='FT', db_index=True)
     requirements = models.TextField()
+    images = GenericRelation(ListingImage, object_id_field='object_id', content_type_field='content_type')
 
 class RoomListing(BaseListing):
     ROOM_TYPES = [
@@ -47,8 +48,9 @@ class RoomListing(BaseListing):
     price_per_week = models.DecimalField(max_digits=8, decimal_places=2)
     room_type = models.CharField(max_length=2, choices=ROOM_TYPES, default='PR', db_index=True)
     amenities = models.TextField(help_text="Comma separated amenities like WiFi, Parking")
+    images = GenericRelation(ListingImage, object_id_field='object_id', content_type_field='content_type')
 
-from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
 
 class ListingImage(models.Model):
