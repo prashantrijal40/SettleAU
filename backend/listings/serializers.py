@@ -14,9 +14,11 @@ class JobApplicationSerializer(serializers.ModelSerializer):
     job_salary = serializers.ReadOnlyField(source='job.salary_range')
     job_type = serializers.ReadOnlyField(source='job.job_type')
     
+    job_slug = serializers.ReadOnlyField(source='job.slug')
+    
     class Meta:
         model = JobApplication
-        fields = ['id', 'job', 'job_title', 'job_location', 'job_salary', 'job_type', 'applied_at', 'status']
+        fields = ['id', 'job', 'job_slug', 'job_title', 'job_location', 'job_salary', 'job_type', 'applied_at', 'status']
 
 class RoomApplicationSerializer(serializers.ModelSerializer):
     room_title = serializers.ReadOnlyField(source='room.title')
@@ -24,9 +26,11 @@ class RoomApplicationSerializer(serializers.ModelSerializer):
     room_price = serializers.ReadOnlyField(source='room.price_per_week')
     room_type = serializers.ReadOnlyField(source='room.room_type')
     
+    room_slug = serializers.ReadOnlyField(source='room.slug')
+    
     class Meta:
         model = RoomApplication
-        fields = ['id', 'room', 'room_title', 'room_location', 'room_price', 'room_type', 'applied_at', 'status']
+        fields = ['id', 'room', 'room_slug', 'room_title', 'room_location', 'room_price', 'room_type', 'applied_at', 'status']
 
 class SavedListingSerializer(serializers.ModelSerializer):
     class Meta:

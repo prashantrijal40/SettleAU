@@ -47,10 +47,10 @@ urlpatterns = [
     path('api/listings/my-applications/', MyApplicationsView.as_view(), name='listings-my-applications'),
     path('api/listings/my-room-applications/', MyRoomApplicationsView.as_view(), name='listings-my-room-applications'),
     path('api/listings/saved/', MySavedListingsView.as_view(), name='listings-saved'),
-    path('api/listings/<str:type_str>/<int:pk>/save/', ToggleSavedListingView.as_view(), name='listings-save-toggle'),
+    path('api/listings/<str:type_str>/<str:pk>/save/', ToggleSavedListingView.as_view(), name='listings-save-toggle'),
     path('api/listings/export/', ExportListingsView.as_view(), name='listings-export'),
-    path('api/jobs/<int:pk>/applications/', ListingApplicationsView.as_view(), name='job-applications'),
-    path('api/rooms/<int:pk>/applications/', RoomApplicationsView.as_view(), name='room-applications'),
+    path('api/jobs/<str:pk>/applications/', ListingApplicationsView.as_view(), name='job-applications'),
+    path('api/rooms/<str:pk>/applications/', RoomApplicationsView.as_view(), name='room-applications'),
     path('api/applications/<int:pk>/status/', UpdateApplicationStatusView.as_view(), name='application-status-update'),
     path('api/room-applications/<int:pk>/status/', UpdateRoomApplicationStatusView.as_view(), name='room-application-status-update'),
     
