@@ -98,7 +98,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                 <div className="relative">
                     <button 
                         onClick={() => setShowNotifications(!showNotifications)}
-                        className="relative text-gray-500 hover:text-indigo-600 transition p-2 bg-gray-50 rounded-xl border border-gray-100 shadow-sm"
+                        className={`relative transition p-2 rounded-xl border shadow-sm ${showNotifications ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-500 hover:text-indigo-600 bg-gray-50 border-gray-100'}`}
                     >
                         <Bell className={`w-6 h-6 ${notifications.length > 0 ? 'animate-bounce text-indigo-600' : ''}`} />
                         {notifications.length > 0 && (
@@ -148,7 +148,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                     <div className="relative">
                         <button 
                             onClick={() => setShowNotifications(!showNotifications)}
-                            className="relative text-gray-500 hover:text-indigo-600 transition p-2 md:p-1 bg-white md:bg-transparent rounded-lg md:rounded-none border border-gray-100 md:border-0 shadow-sm md:shadow-none"
+                            className={`relative transition p-2 md:p-1 rounded-lg md:rounded-none border shadow-sm md:shadow-none ${showNotifications ? 'bg-indigo-600 md:bg-indigo-100 text-white md:text-indigo-600 border-indigo-600 md:border-0' : 'text-gray-500 hover:text-indigo-600 bg-white md:bg-transparent border-gray-100 md:border-0'}`}
                         >
                             <Bell className={`w-5 h-5 md:w-6 md:h-6 ${notifications.length > 0 ? 'animate-bounce' : ''}`} />
                             {notifications.length > 0 && (

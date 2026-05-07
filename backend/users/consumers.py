@@ -40,21 +40,26 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
         self.scope['user'] = user
 
-        # Parse room name (e.g., job_3_user_123)
-        parts = self.room_name.split('_')
-        if len(parts) >= 4:
-            listing_type = parts[0]
-            listing_id = parts[1]
-            seeker_id = parts[3]
+        # Parse room name (e.g., job_slug_with_underscores_user_123)
+        try:
+            first_under = self.room_name.find('_')
+            last_user_under = self.room_name.rfind('_user_')
+            
+            if first_under != -1 and last_user_under != -1:
+                listing_type = self.room_name[:first_under]
+                listing_id = self.room_name[first_under+1:last_user_under]
+                seeker_id = self.room_name[last_user_under+6:]
 
-            is_seeker = str(user.id) == str(seeker_id)
-            is_owner = await self.is_listing_owner(listing_type, listing_id, user)
+                is_seeker = str(user.id) == str(seeker_id)
+                is_owner = await self.is_listing_owner(listing_type, listing_id, user)
 
-            if not (is_seeker or is_owner or user.is_staff):
-                print(f"WebSocket rejected: User {user.id} not authorized for room {self.room_name}")
-                await self.send(text_data=json.dumps({'error': 'Unauthorized'}))
-                await self.close()
-                return
+                if not (is_seeker or is_owner or user.is_staff):
+                    print(f"WebSocket rejected: User {user.id} not authorized for room {self.room_name}")
+                    await self.send(text_data=json.dumps({'error': 'Unauthorized'}))
+                    await self.close()
+                    return
+        except Exception as e:
+            print(f"Error parsing room name in WebSocket: {e}")
         
         # Join room group
         await self.channel_layer.group_add(
@@ -79,13 +84,18 @@ class ChatConsumer(AsyncWebsocketConsumer):
     def is_listing_owner(self, l_type, l_id, user):
         try:
             from listings.models import JobListing, RoomListing
-            if l_type == 'job':
-                return JobListing.objects.get(id=int(l_id)).owner == user
-            elif l_type == 'room':
-                return RoomListing.objects.get(id=int(l_id)).owner == user
-        except:
-            pass
-        return False
+            model = JobListing if l_type == 'job' else RoomListing
+            
+            if l_id.isdigit():
+                try:
+                    return model.objects.get(id=int(l_id)).owner == user
+                except model.DoesNotExist:
+                    pass
+            
+            return model.objects.get(slug=l_id).owner == user
+        except Exception as e:
+            print(f"Error in is_listing_owner: {e}")
+            return False
 
     async def disconnect(self, close_code):
         # Leave room group
@@ -133,14 +143,34 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 owner = None
                 title = room_name
                 
-                if room_name.startswith('job_'):
-                    job = JobListing.objects.get(id=int(room_name.split('_')[1]))
-                    owner = job.owner
-                    title = job.title
-                elif room_name.startswith('room_'):
-                    room = RoomListing.objects.get(id=int(room_name.split('_')[1]))
-                    owner = room.owner
-                    title = room.title
+                if room_name.startswith('job_') or room_name.startswith('room_'):
+                    first_under = room_name.find('_')
+                    last_user_under = room_name.rfind('_user_')
+                    
+                    if first_under != -1 and last_user_under != -1:
+                        l_type = room_name[:first_under]
+                        listing_id = room_name[first_under+1:last_user_under]
+                        
+                        if l_type == 'job':
+                            if listing_id.isdigit():
+                                try:
+                                    job = JobListing.objects.get(id=int(listing_id))
+                                except JobListing.DoesNotExist:
+                                    job = JobListing.objects.get(slug=listing_id)
+                            else:
+                                job = JobListing.objects.get(slug=listing_id)
+                            owner = job.owner
+                            title = job.title
+                        elif l_type == 'room':
+                            if listing_id.isdigit():
+                                try:
+                                    room = RoomListing.objects.get(id=int(listing_id))
+                                except RoomListing.DoesNotExist:
+                                    room = RoomListing.objects.get(slug=listing_id)
+                            else:
+                                room = RoomListing.objects.get(slug=listing_id)
+                            owner = room.owner
+                            title = room.title
 
                 def send_notif_event(user, msg, target_url):
                     try:
