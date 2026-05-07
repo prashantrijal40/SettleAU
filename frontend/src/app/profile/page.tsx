@@ -517,10 +517,10 @@ function ProfileDashboardContent() {
                                         {/* Management bar */}
                                         <div className="flex flex-col border-t border-gray-100">
                                             <Link 
-                                                href={listing.type === 'job' ? `/listing/job/${listing.slug || listing.id}/applications` : `/listing/room/${listing.slug || listing.id}`}
+                                                href={`/listing/${listing.type}/${listing.slug || listing.id}/applications`}
                                                 className="w-full py-3 text-center text-xs md:text-sm font-black text-white bg-indigo-600 hover:bg-indigo-700 transition-all border-b border-indigo-700/20"
                                             >
-                                                {listing.type === 'job' ? 'View Applications' : 'View Listing'}
+                                                View Applications
                                             </Link>
                                             <div className="grid grid-cols-2">
                                                 <Link 
