@@ -7,7 +7,7 @@ import Image from 'next/image';
 export default function ListingCard({ listing, isOwner = false, showButton = true, showSaveButton = true }: { listing: any, isOwner?: boolean, showButton?: boolean, showSaveButton?: boolean }) {
     const isJob = listing.type === 'job';
     const slugOrId = listing.slug || listing.id;
-    const detailLink = isOwner && isJob ? `/listing/job/${slugOrId}/applications` : `/listing/${isJob ? 'job' : 'room'}/${slugOrId}`;
+    const detailLink = isOwner ? `/listing/${isJob ? 'job' : 'room'}/${slugOrId}/applications` : `/listing/${isJob ? 'job' : 'room'}/${slugOrId}`;
     const [isSaved, setIsSaved] = useState(listing.is_saved || false);
 
     const handleSave = async (e: React.MouseEvent) => {
@@ -126,7 +126,7 @@ export default function ListingCard({ listing, isOwner = false, showButton = tru
             {showButton && (
                 <div className="p-4 bg-gray-50 border-t border-gray-100 mt-auto relative overflow-hidden">
                     <div className={`w-full py-2.5 rounded-xl font-bold transition-all duration-300 text-center text-sm shadow-sm group-hover:shadow-lg relative z-10 ${isOwner ? 'bg-indigo-600 text-white group-hover:bg-indigo-700' : (isJob ? 'bg-blue-600 text-white group-hover:bg-blue-700' : 'bg-emerald-600 text-white group-hover:bg-emerald-700')}`}>
-                        {isOwner ? (isJob ? 'View Applications' : 'View Listing') : (isJob ? 'View & Apply' : 'View & Message')}
+                        {isOwner ? 'View Applications' : (isJob ? 'View & Apply' : 'View & Message')}
                     </div>
                 </div>
             )}
