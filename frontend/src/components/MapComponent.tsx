@@ -26,7 +26,20 @@ export default function MapComponent({ locationString }: { locationString: strin
             setError(false);
             
             try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(locationString)}`);
+                // Nominatim requires a User-Agent and Referer to prevent blocking
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s timeout
+
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(locationString)}`, {
+                    headers: {
+                        'User-Agent': 'SettleAU-Marketplace/1.0',
+                        'Referer': window.location.origin
+                    },
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+
                 if (!res.ok) throw new Error("Network response was not ok");
                 const data = await res.json();
                 
@@ -35,8 +48,12 @@ export default function MapComponent({ locationString }: { locationString: strin
                 } else {
                     setError(true);
                 }
-            } catch (err) {
-                console.error("Geocoding failed:", err);
+            } catch (err: any) {
+                if (err.name === 'AbortError') {
+                    console.warn("Geocoding timed out");
+                } else {
+                    console.error("Geocoding failed:", err);
+                }
                 setError(true);
             } finally {
                 setLoading(false);
