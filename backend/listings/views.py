@@ -15,7 +15,7 @@ def notify_users_in_location(listing, type_str):
     if listing.location:
         users = CustomUser.objects.filter(location__icontains=listing.location).exclude(id=listing.owner.id)
         notifications = [
-            Notification(user=u, message=f"New {type_str} posted near you: {listing.title}", target_url=f"/listing/{type_str.lower()}/{listing.id}")
+            Notification(user=u, message=f"New {type_str} posted near you: {listing.title}", target_url=f"/listing/{type_str.lower()}/{listing.slug or listing.id}")
             for u in users
         ]
         Notification.objects.bulk_create(notifications)
@@ -119,7 +119,7 @@ class JobViewSet(viewsets.ModelViewSet):
         Notification.objects.create(
             user=job.owner,
             message=f"New application received for {job.title}!",
-            target_url=f"/listing/job/{job.id}/applications"
+            target_url=f"/listing/job/{job.slug or job.id}/applications"
         )
         
         return Response({'detail': 'Successfully applied!'}, status=201)
@@ -142,10 +142,16 @@ class ToggleSavedListingView(APIView):
     def post(self, request, type_str, pk):
         try:
             if type_str == 'job':
-                listing = JobListing.objects.get(pk=pk)
+                if pk.isdigit():
+                    listing = JobListing.objects.get(pk=pk)
+                else:
+                    listing = JobListing.objects.get(slug=pk)
                 ct = ContentType.objects.get_for_model(JobListing)
             else:
-                listing = RoomListing.objects.get(pk=pk)
+                if pk.isdigit():
+                    listing = RoomListing.objects.get(pk=pk)
+                else:
+                    listing = RoomListing.objects.get(slug=pk)
                 ct = ContentType.objects.get_for_model(RoomListing)
                 
             saved, created = SavedListing.objects.get_or_create(
@@ -313,7 +319,7 @@ class RoomViewSet(viewsets.ModelViewSet):
         Notification.objects.create(
             user=room.owner,
             message=f"New application received for your room: {room.title}!",
-            target_url=f"/listing/room/{room.id}/applications"
+            target_url=f"/listing/room/{room.slug or room.id}/applications"
         )
         
         return Response({'detail': 'Successfully applied!'}, status=201)

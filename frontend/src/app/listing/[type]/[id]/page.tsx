@@ -99,7 +99,7 @@ function ListingDetailContent() {
         }
 
         const titleSlug = slugify(listing.title);
-        const technicalRoomName = `${type}_${listing.id}_user_${currentUser.id}`;
+        const technicalRoomName = `${type}_${listing.slug || listing.id}_user_${currentUser.id}`;
         const prettyRoomName = `${titleSlug}--${technicalRoomName}`;
         
         router.push(`/chat/${prettyRoomName}`);

@@ -37,25 +37,37 @@ class RoomHistoryView(APIView):
                 } for msg in messages
             ])
 
-        # 2. Parse room name (e.g., job_3_user_123 or title--job_3_user_3)
+        # 2. Parse room name (e.g., job_kitchen-58f16075_user_5 or title--job_kitchen-58f16075_user_5)
         technical_name = room_name.split('--')[-1]
-        parts = technical_name.split('_')
         
-        if len(parts) < 4:
-            return Response({'error': 'Invalid room format'}, status=400)
+        try:
+            # Expected format: <type>_<id_or_slug>_user_<seeker_id>
+            first_under = technical_name.find('_')
+            last_user_under = technical_name.rfind('_user_')
             
-        listing_type = parts[0]
-        listing_id = parts[1]
-        seeker_id = parts[3]
+            if first_under == -1 or last_user_under == -1:
+                return Response({'error': 'Invalid room format'}, status=400)
+                
+            listing_type = technical_name[:first_under]
+            listing_id = technical_name[first_under+1:last_user_under]
+            seeker_id = technical_name[last_user_under+6:]
+        except:
+            return Response({'error': 'Invalid room format'}, status=400)
 
         # 3. Check permissions
         is_seeker = str(request.user.id) == str(seeker_id)
         is_owner = False
         try:
             if listing_type == 'job':
-                is_owner = JobListing.objects.get(id=int(listing_id)).owner == request.user
+                if listing_id.isdigit():
+                    is_owner = JobListing.objects.get(id=int(listing_id)).owner == request.user
+                else:
+                    is_owner = JobListing.objects.get(slug=listing_id).owner == request.user
             elif listing_type == 'room':
-                is_owner = RoomListing.objects.get(id=int(listing_id)).owner == request.user
+                if listing_id.isdigit():
+                    is_owner = RoomListing.objects.get(id=int(listing_id)).owner == request.user
+                else:
+                    is_owner = RoomListing.objects.get(slug=listing_id).owner == request.user
         except:
             pass
 
@@ -91,8 +103,12 @@ class MyChatsView(APIView):
         owner_listing_prefixes = []
         for j in my_jobs:
             owner_listing_prefixes.append(f"job_{j.id}_")
+            if j.slug:
+                owner_listing_prefixes.append(f"job_{j.slug}_")
         for r in my_rooms:
             owner_listing_prefixes.append(f"room_{r.id}_")
+            if r.slug:
+                owner_listing_prefixes.append(f"room_{r.slug}_")
             
         # This is a bit heavy but efficient enough for now
         # Better: find all unique room names and filter them in Python or use __startswith in a Q object
@@ -114,15 +130,24 @@ class MyChatsView(APIView):
                 continue
                 
             title = room_name
-            parts = room_name.split('_')
-            listing_type = parts[0]
-            listing_id = parts[1]
-            
             try:
+                # expected: type_id_user_seekerid
+                first_under = room_name.find('_')
+                last_user_under = room_name.rfind('_user_')
+                
+                listing_type = room_name[:first_under]
+                listing_id = room_name[first_under+1:last_user_under]
+                
                 if listing_type == 'job':
-                    title = JobListing.objects.get(id=int(listing_id)).title
+                    if listing_id.isdigit():
+                        title = JobListing.objects.get(id=int(listing_id)).title
+                    else:
+                        title = JobListing.objects.get(slug=listing_id).title
                 elif listing_type == 'room':
-                    title = RoomListing.objects.get(id=int(listing_id)).title
+                    if listing_id.isdigit():
+                        title = RoomListing.objects.get(id=int(listing_id)).title
+                    else:
+                        title = RoomListing.objects.get(slug=listing_id).title
             except:
                 pass
             
