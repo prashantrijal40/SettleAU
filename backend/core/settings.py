@@ -240,7 +240,14 @@ if _use_s3:
     AWS_S3_FILE_OVERWRITE = False             # Never overwrite files with same name
     AWS_QUERYSTRING_AUTH = False              # Generate clean public URLs (no expiry signatures)
     AWS_S3_OBJECT_PARAMETERS = {'CacheControl': 'max-age=86400'}  # Cache for 1 day
-    DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+        },
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }
     MEDIA_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/{AWS_LOCATION}/'
 else:
     # Local storage for development
