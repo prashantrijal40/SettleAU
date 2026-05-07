@@ -29,7 +29,12 @@ export default function ListingMap({ listings }: { listings: any[] }) {
             for (const listing of listings) {
                 if (listing.location) {
                     try {
-                        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(listing.location)}&limit=1`);
+                        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(listing.location)}&limit=1`, {
+                            headers: {
+                                'User-Agent': 'SettleAU-Marketplace/1.0',
+                                'Referer': window.location.origin
+                            }
+                        });
                         const data = await res.json();
                         if (data && data.length > 0) {
                             newMarkers.push({
