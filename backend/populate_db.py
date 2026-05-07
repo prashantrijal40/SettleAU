@@ -28,45 +28,45 @@ def populate():
         owner=user1,
         title="Senior Frontend Developer",
         description="We are looking for an experienced React developer to lead our frontend team. Must have Next.js experience and a keen eye for design.",
-        location="New York",
+        location="Sydney, NSW",
         salary_range="$120k - $150k",
-        employment_type="FT",
+        job_type="FT",
         requirements="5+ years React, Next.js, TailwindCSS"
     )
     JobListing.objects.create(
         owner=user1,
         title="UI/UX Designer",
         description="Join our creative team to design beautiful user interfaces. You will work closely with developers to implement responsive and modern web apps.",
-        location="London",
+        location="Melbourne, VIC",
         salary_range="£60k - £80k",
-        employment_type="FT",
+        job_type="FT",
         requirements="Figma, Adobe Creative Suite, Portfolio required"
     )
     JobListing.objects.create(
         owner=user1,
         title="Python Backend Engineer",
         description="Looking for a contractor to help scale our Django REST API to handle thousands of requests per second.",
-        location="Remote",
+        location="Brisbane, QLD",
         salary_range="$80/hr",
-        employment_type="CT",
+        job_type="CT",
         requirements="Django, DRF, PostgreSQL, Redis"
     )
 
     print("Creating rooms...")
     RoomListing.objects.create(
         owner=user2,
-        title="Modern Studio in Manhattan",
-        description="Beautiful, naturally lit studio apartment in the heart of New York. Close to all transit, restaurants, and parks.",
-        location="New York",
+        title="Modern Studio in CBD",
+        description="Beautiful, naturally lit studio apartment in the heart of the city. Close to all transit, restaurants, and parks.",
+        location="Perth, WA",
         price_per_week=450.00,
         room_type="ST",
         amenities="WiFi, AC, Gym in building, Doorman"
     )
     RoomListing.objects.create(
         owner=user2,
-        title="Cozy Shared Room in Shoreditch",
+        title="Cozy Shared Room in Surry Hills",
         description="Sharing a spacious flat with two other young professionals. Vibrant neighborhood with lots of cafes and nightlife.",
-        location="London",
+        location="Sydney, NSW",
         price_per_week=200.00,
         room_type="SH",
         amenities="WiFi, In-unit Washer/Dryer, Balcony"
@@ -75,7 +75,7 @@ def populate():
         owner=user2,
         title="Private Room with En-Suite",
         description="Quiet private room available in a large countryside home. Perfect for remote workers looking for peace and quiet.",
-        location="Remote",
+        location="Adelaide, SA",
         price_per_week=150.00,
         room_type="PR",
         amenities="Fast WiFi, Free Parking, Large Garden"

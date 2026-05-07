@@ -23,10 +23,15 @@ export default function ListingMap({ listings }: { listings: any[] }) {
     const [markers, setMarkers] = useState<any[]>([]);
 
     useEffect(() => {
-        // We need to geocode the locations to display them on the map
+        let active = true;
+
         const fetchCoordinates = async () => {
-            const newMarkers = [];
+            // Clear existing markers if listings change
+            setMarkers([]);
+            
             for (const listing of listings) {
+                if (!active) break;
+
                 if (listing.location) {
                     try {
                         const searchQuery = listing.location.toLowerCase().includes('australia')
@@ -38,35 +43,58 @@ export default function ListingMap({ listings }: { listings: any[] }) {
                             { headers: { 'Accept': 'application/json' } }
                         );
                         
-                        if (!res.ok) {
-                            console.warn(`Geocoding fetch failed with status: ${res.status}`);
-                        } else {
+                        if (res.ok) {
                             const data = await res.json();
                             if (data && data.length > 0) {
-                                newMarkers.push({
+                                const newMarker = {
                                     ...listing,
                                     lat: parseFloat(data[0].lat),
                                     lon: parseFloat(data[0].lon)
-                                });
+                                };
+                                // Update markers incrementally for better UX
+                                if (active) {
+                                    setMarkers(prev => {
+                                        // prevent duplicates based on ID
+                                        if (prev.some(m => m.id === newMarker.id)) return prev;
+                                        return [...prev, newMarker];
+                                    });
+                                }
                             }
                         }
                         
                         // Nominatim usage policy: maximum 1 request per second
-                        await new Promise(resolve => setTimeout(resolve, 1000));
+                        if (active) {
+                            await new Promise(resolve => setTimeout(resolve, 1000));
+                        }
                     } catch (e) {
-                        console.warn("Geocoding failed (caught):", e);
+                        console.warn("Geocoding failed for listing:", listing.id, e);
                     }
                 }
             }
-            setMarkers(newMarkers);
         };
         fetchCoordinates();
+
+        return () => {
+            active = false;
+        };
     }, [listings]);
 
     if (markers.length === 0) {
-        // Default center (Darwin, Australia) if no listings
-        const defaultLat = -12.4634;
-        const defaultLon = 130.8456;
+        // Try to get detected location from localStorage for a better default center
+        let defaultLat = -12.4634; // Darwin
+        let defaultLon = 130.8456;
+        
+        if (typeof window !== 'undefined') {
+            const savedLoc = localStorage.getItem('user_geolocation');
+            if (savedLoc && savedLoc.includes(',')) {
+                // If it's lat,lon format (as saved in some cases in LocationBanner)
+                const parts = savedLoc.split(',');
+                if (parts.length === 2 && !isNaN(parseFloat(parts[0])) && !isNaN(parseFloat(parts[1]))) {
+                    defaultLat = parseFloat(parts[0]);
+                    defaultLon = parseFloat(parts[1]);
+                }
+            }
+        }
         
         return (
             <div className="h-[600px] w-full rounded-2xl overflow-hidden shadow-lg border border-gray-200 relative z-0">
