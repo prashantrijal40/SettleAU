@@ -123,10 +123,20 @@ function ListingDetailContent() {
                 <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
                 {(() => {
                     const placeholderImg = isJob ? '/placeholder-job-v2.png' : '/placeholder-room-v2.png';
-                    const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
-                    const coverSrc = listing.cover_image
-                        ? (listing.cover_image.startsWith('http') ? listing.cover_image : `${baseUrl}${listing.cover_image}`)
-                        : placeholderImg;
+                    const getFullUrl = (url: string) => {
+                        if (!url) return '';
+                        if (url.startsWith('http')) {
+                            if (process.env.NEXT_PUBLIC_API_URL?.startsWith('https://') && url.startsWith('http://')) {
+                                return url.replace('http://', 'https://');
+                            }
+                            return url;
+                        }
+                        const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+                        const cleanBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+                        const cleanPath = url.startsWith('/') ? url : `/${url}`;
+                        return `${cleanBase}${cleanPath}`;
+                    };
+                    const coverSrc = listing.cover_image ? getFullUrl(listing.cover_image) : placeholderImg;
                     return (
                         <div className="w-full h-80 md:h-96 relative bg-gray-200">
                             <Image src={coverSrc} alt={listing.title} fill className="object-cover" priority />
@@ -194,9 +204,21 @@ function ListingDetailContent() {
                                 <ImageIcon className="w-5 h-5 mr-2 text-indigo-500" /> Gallery
                             </h3>
                             <div className="flex gap-4 overflow-x-auto pb-4 pt-2 no-scrollbar">
-                                {listing.gallery.map((img: string, idx: number) => {
-                                    const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
-                                    const fullImgUrl = img.startsWith('http') ? img : `${baseUrl}${img}`;
+                                 {listing.gallery.map((img: string, idx: number) => {
+                                    const getFullUrl = (url: string) => {
+                                        if (!url) return '';
+                                        if (url.startsWith('http')) {
+                                            if (process.env.NEXT_PUBLIC_API_URL?.startsWith('https://') && url.startsWith('http://')) {
+                                                return url.replace('http://', 'https://');
+                                            }
+                                            return url;
+                                        }
+                                        const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+                                        const cleanBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+                                        const cleanPath = url.startsWith('/') ? url : `/${url}`;
+                                        return `${cleanBase}${cleanPath}`;
+                                    };
+                                    const fullImgUrl = getFullUrl(img);
                                     return (
                                         <div key={idx} className="h-40 md:h-48 w-64 md:w-72 relative shrink-0 hover:scale-[1.02] transition-transform duration-300">
                                             <Image src={fullImgUrl} fill className="rounded-2xl shadow-md border border-gray-100 object-cover" alt="Gallery" />

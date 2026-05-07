@@ -66,10 +66,18 @@ function PostAdContent() {
                     }
 
                     if (data.cover_image) {
-                        setCoverPreview(data.cover_image.startsWith('http') ? data.cover_image : `${process.env.NEXT_PUBLIC_API_URL}${data.cover_image}`);
+                        let coverUrl = data.cover_image.startsWith('http') ? data.cover_image : `${process.env.NEXT_PUBLIC_API_URL}${data.cover_image}`;
+                        if (process.env.NEXT_PUBLIC_API_URL?.startsWith('https://') && coverUrl.startsWith('http://')) {
+                            coverUrl = coverUrl.replace('http://', 'https://');
+                        }
+                        setCoverPreview(coverUrl);
                     }
                     if (data.gallery) {
-                        setGalleryPreviews(data.gallery);
+                        let galleryUrls = data.gallery;
+                        if (process.env.NEXT_PUBLIC_API_URL?.startsWith('https://')) {
+                            galleryUrls = galleryUrls.map((url: string) => url.startsWith('http://') ? url.replace('http://', 'https://') : url);
+                        }
+                        setGalleryPreviews(galleryUrls);
                     }
                     setLoading(false);
                 })
