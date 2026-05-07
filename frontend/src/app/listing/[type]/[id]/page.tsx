@@ -186,8 +186,8 @@ function ListingDetailContent() {
                         <div className="flex-1 min-w-0">
                             <h3 className="text-xl font-black text-gray-900 mb-3 border-b border-gray-100 pb-2 uppercase tracking-widest text-[10px] md:text-xs">Description</h3>
                             <div 
-                                dangerouslySetInnerHTML={{ __html: listing.description }} 
-                                className="prose max-w-none text-gray-700 leading-relaxed text-sm md:text-lg break-words whitespace-pre-wrap overflow-hidden" 
+                                dangerouslySetInnerHTML={{ __html: listing.description?.replace(/\u00A0/g, ' ').replace(/&nbsp;/g, ' ') }} 
+                                className="prose max-w-none text-gray-700 leading-relaxed text-sm md:text-lg break-words overflow-hidden" 
                             />
                         </div>
                         <div className="w-full lg:w-80 shrink-0">
@@ -232,7 +232,9 @@ function ListingDetailContent() {
                     {isJob && listing.requirements && (
                         <div className="mb-10">
                             <h3 className="text-lg md:text-xl font-bold text-gray-900 mb-3">Requirements</h3>
-                            <p className="text-sm md:text-base text-gray-700 whitespace-pre-wrap bg-gray-50 p-4 rounded-xl border border-gray-100 leading-relaxed">{listing.requirements}</p>
+                            <p className="text-sm md:text-base text-gray-700 whitespace-pre-wrap bg-gray-50 p-4 rounded-xl border border-gray-100 leading-relaxed">
+                                {listing.requirements?.replace(/\u00A0/g, ' ')}
+                            </p>
                         </div>
                     )}
 

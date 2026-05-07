@@ -32,26 +32,28 @@ export default function ListingCard({ listing, isOwner = false, showButton = tru
 
     const stripHtml = (html: string): string => {
         if (!html) return "";
+        let text = "";
         if (typeof document !== 'undefined') {
             const tmp = document.createElement('div');
             tmp.innerHTML = html;
-            return tmp.textContent || tmp.innerText || '';
+            text = tmp.textContent || tmp.innerText || '';
+        } else {
+            // Fallback for SSR
+            text = html
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/&amp;/g, '&')
+                .replace(/&nbsp;/g, ' ')
+                .replace(/&lt;/g, '<')
+                .replace(/&gt;/g, '>')
+                .replace(/&quot;/g, '"')
+                .replace(/&#39;/g, "'")
+                .replace(/&rsquo;/g, "'")
+                .replace(/&lsquo;/g, "'")
+                .replace(/&ldquo;/g, '"')
+                .replace(/&rdquo;/g, '"');
         }
-        // Fallback for SSR
-        return html
-            .replace(/<[^>]+>/g, ' ')
-            .replace(/&amp;/g, '&')
-            .replace(/&nbsp;/g, ' ')
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>')
-            .replace(/&quot;/g, '"')
-            .replace(/&#39;/g, "'")
-            .replace(/&rsquo;/g, "'")
-            .replace(/&lsquo;/g, "'")
-            .replace(/&ldquo;/g, '"')
-            .replace(/&rdquo;/g, '"')
-            .replace(/\s+/g, ' ')
-            .trim();
+        // Normalize ALL whitespace (newlines, tabs, and non-breaking spaces \u00A0) to a single space
+        return text.replace(/[\s\u00A0]+/g, ' ').trim();
     };
     const plainDesc = listing.description ? stripHtml(listing.description) : "";
     
@@ -106,7 +108,7 @@ export default function ListingCard({ listing, isOwner = false, showButton = tru
                     <span className="truncate">{listing.location}</span>
                 </div>
                 
-                <p className="text-gray-600 mb-6 line-clamp-2 text-sm leading-relaxed">{plainDesc}</p>
+                <p className="text-gray-600 mb-6 line-clamp-2 text-sm leading-relaxed break-words whitespace-normal overflow-hidden">{plainDesc}</p>
                 
                 <div className="flex flex-wrap gap-2 text-xs font-bold mt-auto">
                     {isJob ? (
