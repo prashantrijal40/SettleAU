@@ -31,8 +31,8 @@ export default function ListingMap({ listings }: { listings: any[] }) {
                     try {
                         const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(listing.location)}&limit=1`, {
                             headers: {
-                                'User-Agent': 'SettleAU-Marketplace/1.0',
-                                'Referer': window.location.origin
+                                'Accept': 'application/json',
+                                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
                             }
                         });
                         const data = await res.json();
