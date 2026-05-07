@@ -21,39 +21,47 @@ export default function MapComponent({ locationString }: { locationString: strin
 
     useEffect(() => {
         const geocode = async () => {
-            if (!locationString) return;
+            if (!locationString) {
+                setLoading(false);
+                setError(true);
+                return;
+            }
             setLoading(true);
             setError(false);
             
             try {
-                // Nominatim is sensitive to headers. Using a standard browser-like User-Agent helps.
                 const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 10000); // Increased to 10s
+                const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(locationString)}&limit=1`, {
-                    headers: {
-                        'Accept': 'application/json',
-                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-                    },
-                    signal: controller.signal
-                });
-                
+                // Append 'Australia' for better accuracy with short/ambiguous location names like 'darwin'
+                const searchQuery = locationString.toLowerCase().includes('australia')
+                    ? locationString
+                    : `${locationString}, Australia`;
+
+                const res = await fetch(
+                    `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=1&countrycodes=au&email=info@settleau.com`,
+                    {
+                        headers: { 'Accept': 'application/json' },
+                        signal: controller.signal
+                    }
+                );
+
                 clearTimeout(timeoutId);
 
                 if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
                 const data = await res.json();
-                
+
                 if (data && data.length > 0) {
                     setCoords([parseFloat(data[0].lat), parseFloat(data[0].lon)]);
                 } else {
-                    console.warn(`No results found for: ${locationString}`);
+                    console.warn(`No geocoding results for: ${searchQuery}`);
                     setError(true);
                 }
             } catch (err: any) {
                 if (err.name === 'AbortError') {
-                    console.error("Geocoding timed out after 10s");
+                    console.warn("Geocoding timed out after 10s");
                 } else {
-                    console.error("Geocoding fetch error:", err);
+                    console.warn("Geocoding fetch error (caught):", err);
                 }
                 setError(true);
             } finally {
