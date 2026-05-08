@@ -4,11 +4,36 @@ import { useState } from 'react';
 import axios from 'axios';
 import Image from 'next/image';
 
-export default function ListingCard({ listing, isOwner = false, showButton = true, showSaveButton = true }: { listing: any, isOwner?: boolean, showButton?: boolean, showSaveButton?: boolean }) {
+export default function ListingCard({ 
+    listing, 
+    isOwner = false, 
+    showButton = true, 
+    showSaveButton = true,
+    from
+}: { 
+    listing: any, 
+    isOwner?: boolean, 
+    showButton?: boolean, 
+    showSaveButton?: boolean,
+    from?: string
+}) {
     const isJob = listing.type === 'job';
     const slugOrId = listing.slug || listing.id;
-    const detailLink = isOwner ? `/listing/${isJob ? 'job' : 'room'}/${slugOrId}/applications` : `/listing/${isJob ? 'job' : 'room'}/${slugOrId}`;
+    
+    // Build detail link with 'from' parameter if provided
+    let detailLink = isOwner ? `/listing/${isJob ? 'job' : 'room'}/${slugOrId}/applications` : `/listing/${isJob ? 'job' : 'room'}/${slugOrId}`;
+    if (from) {
+        detailLink += `?from=${from}`;
+    }
+
     const [isSaved, setIsSaved] = useState(listing.is_saved || false);
+
+    const handleLinkClick = () => {
+        // Save scroll position for homepage restoration
+        if (typeof window !== 'undefined' && window.location.pathname === '/') {
+            sessionStorage.setItem('home_scroll_pos', window.scrollY.toString());
+        }
+    };
 
     const handleSave = async (e: React.MouseEvent) => {
         e.preventDefault(); 
@@ -76,7 +101,7 @@ export default function ListingCard({ listing, isOwner = false, showButton = tru
     const imgSrc = listing.cover_image ? getFullUrl(listing.cover_image) : placeholderImg;
 
     return (
-        <Link href={detailLink} className="bg-white shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col h-full border border-gray-100 cursor-pointer overflow-hidden group">
+        <Link href={detailLink} onClick={handleLinkClick} className="bg-white shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col h-full border border-gray-100 cursor-pointer overflow-hidden group">
             <div className="h-52 w-full bg-gray-100 relative overflow-hidden">
                 <Image src={imgSrc} alt={listing.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-700" priority={false} />
                 {!listing.is_active && (

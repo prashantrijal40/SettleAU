@@ -461,7 +461,7 @@ function ProfileDashboardContent() {
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
                             {savedListings.map(item => (
-                                <ListingCard key={item.id} listing={item} />
+                                <ListingCard key={item.id} listing={item} from="saved" />
                             ))}
                         </div>
                     )
@@ -515,7 +515,7 @@ function ProfileDashboardContent() {
                                             <Trash2 className="w-5 h-5" />
                                         </button>
 
-                                        <ListingCard listing={listing} showButton={false} showSaveButton={false} />
+                                        <ListingCard listing={listing} showButton={false} showSaveButton={false} from="listings" />
                                         
                                         {/* Management bar */}
                                         <div className="flex flex-col border-t border-gray-100">
