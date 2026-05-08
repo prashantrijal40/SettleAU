@@ -4,7 +4,7 @@ import { MapPin, Mail, Phone, ExternalLink } from 'lucide-react';
 
 export default function Footer() {
     return (
-        <footer className="bg-gray-900 text-gray-300 mt-auto">
+        <footer className="bg-gray-900 dark:bg-slate-950 text-gray-300 mt-auto">
             {/* Main Footer */}
             <div className="max-w-6xl mx-auto px-6 py-16">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">

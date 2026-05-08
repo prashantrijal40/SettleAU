@@ -1,8 +1,15 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
+}
+
+.dark {
+  --background: #0a0a0a;
+  --foreground: #ededed;
 }
 
 @theme inline {
@@ -10,13 +17,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 html, body {
@@ -37,5 +37,113 @@ body {
 
 .leaflet-container {
   max-width: 100%;
+}
+
+/* ---------- Dark-mode overrides for third-party libraries ---------- */
+
+/* Leaflet popups & controls */
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip {
+  background: #1e293b; /* slate-800 */
+  color: #e2e8f0;      /* slate-200 */
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.5);
+}
+.dark .leaflet-popup-content {
+  color: #e2e8f0;
+}
+.dark .leaflet-popup-content a {
+  color: #a5b4fc; /* indigo-300 */
+}
+.dark .leaflet-popup-close-button {
+  color: #94a3b8 !important; /* slate-400 */
+}
+.dark .leaflet-popup-close-button:hover {
+  color: #e2e8f0 !important;
+}
+.dark .leaflet-control-attribution {
+  background: rgba(15, 23, 42, 0.85) !important; /* slate-900/85 */
+  color: #94a3b8 !important;
+}
+.dark .leaflet-control-attribution a {
+  color: #a5b4fc !important;
+}
+.dark .leaflet-bar a,
+.dark .leaflet-bar a:hover {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-bottom-color: #334155; /* slate-700 */
+}
+.dark .leaflet-bar a:hover {
+  background: #334155;
+}
+/* Tone the OSM tiles slightly so they don't blow out against dark UI */
+.dark .leaflet-tile-pane {
+  filter: brightness(0.8) contrast(1.05);
+}
+
+/* Quill (react-quill-new "snow" theme) */
+.dark .ql-toolbar.ql-snow {
+  background: #0f172a; /* slate-900 */
+  border-color: #334155; /* slate-700 */
+}
+.dark .ql-container.ql-snow {
+  background: #0f172a;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+.dark .ql-editor {
+  color: #e2e8f0;
+}
+.dark .ql-editor.ql-blank::before {
+  color: #64748b; /* slate-500 */
+}
+.dark .ql-toolbar.ql-snow .ql-stroke {
+  stroke: #cbd5e1; /* slate-300 */
+}
+.dark .ql-toolbar.ql-snow .ql-fill {
+  fill: #cbd5e1;
+}
+.dark .ql-toolbar.ql-snow .ql-picker {
+  color: #cbd5e1;
+}
+.dark .ql-toolbar.ql-snow button:hover .ql-stroke,
+.dark .ql-toolbar.ql-snow button.ql-active .ql-stroke,
+.dark .ql-toolbar.ql-snow .ql-picker-label:hover .ql-stroke,
+.dark .ql-toolbar.ql-snow .ql-picker-label.ql-active .ql-stroke,
+.dark .ql-toolbar.ql-snow .ql-picker-item:hover .ql-stroke,
+.dark .ql-toolbar.ql-snow .ql-picker-item.ql-selected .ql-stroke {
+  stroke: #a5b4fc; /* indigo-300 */
+}
+.dark .ql-toolbar.ql-snow button:hover .ql-fill,
+.dark .ql-toolbar.ql-snow button.ql-active .ql-fill,
+.dark .ql-toolbar.ql-snow .ql-picker-label:hover .ql-fill,
+.dark .ql-toolbar.ql-snow .ql-picker-label.ql-active .ql-fill,
+.dark .ql-toolbar.ql-snow .ql-picker-item:hover .ql-fill,
+.dark .ql-toolbar.ql-snow .ql-picker-item.ql-selected .ql-fill {
+  fill: #a5b4fc;
+}
+.dark .ql-toolbar.ql-snow button:hover,
+.dark .ql-toolbar.ql-snow button.ql-active,
+.dark .ql-toolbar.ql-snow .ql-picker-label:hover,
+.dark .ql-toolbar.ql-snow .ql-picker-label.ql-active,
+.dark .ql-toolbar.ql-snow .ql-picker-item:hover,
+.dark .ql-toolbar.ql-snow .ql-picker-item.ql-selected {
+  color: #a5b4fc;
+}
+.dark .ql-snow .ql-picker-options {
+  background: #0f172a;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+.dark .ql-snow .ql-tooltip {
+  background: #0f172a;
+  border-color: #334155;
+  color: #e2e8f0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.dark .ql-snow .ql-tooltip input[type=text] {
+  background: #1e293b;
+  border-color: #475569; /* slate-600 */
+  color: #e2e8f0;
 }
 

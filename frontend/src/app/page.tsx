@@ -105,50 +105,52 @@ export default function Home() {
     setCurrentLocation(locationName);
   };
 
+  const filterBtn = (active: boolean) =>
+    `px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-bold whitespace-nowrap transition-all duration-300 ${
+      active
+        ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-md scale-105'
+        : 'text-gray-500 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-200 hover:bg-gray-200/50 dark:hover:bg-slate-700/50'
+    }`;
+
   return (
     <>
       <LocationBanner onLocationDetected={handleLocationDetected} />
-      <main className="min-h-screen bg-gray-50 text-gray-900 font-sans pb-20">
+      <main className="min-h-screen bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-slate-100 font-sans pb-20">
         <div className="max-w-6xl mx-auto px-4 py-6 md:py-8">
           <Hero onSearch={handleSearch} initialLocation={currentLocation} />
-          
+
           <div className="flex flex-col lg:flex-row justify-between items-center lg:items-center mb-8 md:mb-10 gap-6 text-center lg:text-left">
-              <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight w-full lg:w-auto">
+              <h2 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-slate-100 tracking-tight w-full lg:w-auto">
                   {currentType === 'job' ? 'Latest Jobs' : 'Available Rooms'}
                   {currentLocation && (
-                    <span className="text-base md:text-lg font-semibold text-indigo-500 ml-2 md:ml-3">
+                    <span className="text-base md:text-lg font-semibold text-indigo-500 dark:text-indigo-300 ml-2 md:ml-3">
                       near {currentLocation.split(',')[0]}
                     </span>
                   )}
               </h2>
-              
+
               <div className="flex flex-col sm:flex-row items-center sm:items-center gap-4 w-full lg:w-auto justify-center lg:justify-end">
                   {/* View Toggles */}
-                  <div className="flex bg-gray-100 p-1 rounded-full shadow-inner border border-gray-200/50">
-                      <button onClick={() => setViewMode('grid')} className={`px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-bold transition-all duration-300 ${viewMode === 'grid' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800'}`}>Grid</button>
-                      <button onClick={() => setViewMode('map')} className={`px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-bold transition-all duration-300 ${viewMode === 'map' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800'}`}>Map</button>
+                  <div className="flex bg-gray-100 dark:bg-slate-800 p-1 rounded-full shadow-inner border border-gray-200/50 dark:border-slate-700/50">
+                      <button onClick={() => setViewMode('grid')} className={filterBtn(viewMode === 'grid')}>Grid</button>
+                      <button onClick={() => setViewMode('map')} className={filterBtn(viewMode === 'map')}>Map</button>
                   </div>
 
-                  <div className="flex bg-gray-100/80 p-1.5 rounded-2xl md:rounded-full overflow-x-auto no-scrollbar shadow-inner border border-gray-200/50 w-full lg:w-auto justify-center">
+                  <div className="flex bg-gray-100/80 dark:bg-slate-800/80 p-1.5 rounded-2xl md:rounded-full overflow-x-auto no-scrollbar shadow-inner border border-gray-200/50 dark:border-slate-700/50 w-full lg:w-auto justify-center">
                       <div className="flex gap-1 justify-center">
-                        <button 
-                            onClick={() => setActiveFilter('ALL')}
-                            className={`px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'ALL' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}
-                        >
-                            All
-                        </button>
+                        <button onClick={() => setActiveFilter('ALL')} className={filterBtn(activeFilter === 'ALL')}>All</button>
                         {currentType === 'job' ? (
                             <>
-                                <button onClick={() => setActiveFilter('FT')} className={`px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'FT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Full-time</button>
-                                <button onClick={() => setActiveFilter('PT')} className={`px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'PT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Part-time</button>
-                                <button onClick={() => setActiveFilter('CT')} className={`px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'CT' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Contract</button>
-                                <button onClick={() => setActiveFilter('CS')} className={`px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'CS' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Casual</button>
+                                <button onClick={() => setActiveFilter('FT')} className={filterBtn(activeFilter === 'FT')}>Full-time</button>
+                                <button onClick={() => setActiveFilter('PT')} className={filterBtn(activeFilter === 'PT')}>Part-time</button>
+                                <button onClick={() => setActiveFilter('CT')} className={filterBtn(activeFilter === 'CT')}>Contract</button>
+                                <button onClick={() => setActiveFilter('CS')} className={filterBtn(activeFilter === 'CS')}>Casual</button>
                             </>
                         ) : (
                             <>
-                                <button onClick={() => setActiveFilter('ST')} className={`px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'ST' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Studio</button>
-                                <button onClick={() => setActiveFilter('PR')} className={`px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'PR' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Private Room</button>
-                                <button onClick={() => setActiveFilter('SH')} className={`px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeFilter === 'SH' ? 'bg-white text-indigo-700 shadow-md scale-105' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'}`}>Shared</button>
+                                <button onClick={() => setActiveFilter('ST')} className={filterBtn(activeFilter === 'ST')}>Studio</button>
+                                <button onClick={() => setActiveFilter('PR')} className={filterBtn(activeFilter === 'PR')}>Private Room</button>
+                                <button onClick={() => setActiveFilter('SH')} className={filterBtn(activeFilter === 'SH')}>Shared</button>
                             </>
                         )}
                       </div>
@@ -157,7 +159,7 @@ export default function Home() {
           </div>
 
           {loading ? (
-            <div className="text-center py-20 text-gray-500 font-medium">Loading listings...</div>
+            <div className="text-center py-20 text-gray-500 dark:text-slate-400 font-medium">Loading listings...</div>
           ) : (
             viewMode === 'map' ? (
                 <ListingMap listings={filteredListings} />
@@ -168,10 +170,10 @@ export default function Home() {
                     <ListingCard key={`${listing.type}-${listing.id}`} listing={listing} />
                   ))
                 ) : (
-                  <div className="col-span-full flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100 shadow-sm">
+                  <div className="col-span-full flex flex-col items-center justify-center py-20 bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm">
                     <span className="text-4xl mb-4">🔍</span>
-                    <h3 className="text-lg md:text-xl font-bold text-gray-900 mb-2">No listings found</h3>
-                    <p className="text-sm text-gray-500">Try adjusting your search filters or location.</p>
+                    <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-slate-100 mb-2">No listings found</h3>
+                    <p className="text-sm text-gray-500 dark:text-slate-400">Try adjusting your search filters or location.</p>
                   </div>
                 )}
               </div>

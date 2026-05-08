@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
     return (
-        <main className="min-h-screen bg-gray-50">
+        <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
             {/* Hero */}
             <section className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-purple-600 to-indigo-700 text-white py-16 md:py-24 px-6">
                 <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_30%_50%,white_1px,transparent_1px)] bg-[length:24px_24px]" />
@@ -29,14 +29,14 @@ export default function AboutPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 md:gap-16 items-center">
                     <div>
                         <p className="text-indigo-600 font-bold text-xs md:text-sm uppercase tracking-widest mb-3">Our Mission</p>
-                        <h2 className="text-3xl md:text-4xl font-black text-gray-900 mb-6 tracking-tight">Making Settlement Simple</h2>
-                        <p className="text-gray-600 text-base md:text-lg leading-relaxed mb-6">
+                        <h2 className="text-3xl md:text-4xl font-black text-gray-900 dark:text-slate-100 mb-6 tracking-tight">Making Settlement Simple</h2>
+                        <p className="text-gray-600 dark:text-slate-300 text-base md:text-lg leading-relaxed mb-6">
                             SettleAU™ was born from a simple observation: finding a job and a place to live 
                             in Australia shouldn&apos;t be this hard. Whether you&apos;re a student arriving for the first 
                             time, a skilled migrant starting fresh, or a local looking for new opportunities — 
                             our platform brings everything together in one place.
                         </p>
-                        <p className="text-gray-600 text-base md:text-lg leading-relaxed">
+                        <p className="text-gray-600 dark:text-slate-300 text-base md:text-lg leading-relaxed">
                             We combine modern technology with a human touch, offering verified listings, 
                             real-time chat, and a community built on trust and transparency.
                         </p>
@@ -48,12 +48,12 @@ export default function AboutPage() {
                             { icon: Globe, label: 'Location Discovery', desc: 'Find opportunities near you instantly' },
                             { icon: Zap, label: 'Instant Connect', desc: 'Real-time chat with listing owners' },
                         ].map((item, i) => (
-                            <div key={i} className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300">
+                            <div key={i} className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all duration-300">
                                 <div className="w-10 h-10 md:w-12 md:h-12 bg-indigo-50 rounded-xl flex items-center justify-center mb-4">
                                     <item.icon className="w-5 h-5 md:w-6 md:h-6 text-indigo-600" />
                                 </div>
-                                <h3 className="font-bold text-gray-900 mb-1 text-sm md:text-base">{item.label}</h3>
-                                <p className="text-gray-500 text-xs md:text-sm">{item.desc}</p>
+                                <h3 className="font-bold text-gray-900 dark:text-slate-100 mb-1 text-sm md:text-base">{item.label}</h3>
+                                <p className="text-gray-500 dark:text-slate-400 text-xs md:text-sm">{item.desc}</p>
                             </div>
                         ))}
                     </div>
@@ -61,11 +61,11 @@ export default function AboutPage() {
             </section>
 
             {/* Values */}
-            <section className="bg-white py-12 md:py-20 border-t border-gray-100">
+            <section className="bg-white dark:bg-slate-900 py-12 md:py-20 border-t border-gray-100 dark:border-slate-800">
                 <div className="max-w-6xl mx-auto px-6">
                     <div className="text-center mb-10 md:mb-14">
                         <p className="text-emerald-600 font-bold text-xs md:text-sm uppercase tracking-widest mb-3">Our Values</p>
-                        <h2 className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight">What We Stand For</h2>
+                        <h2 className="text-3xl md:text-4xl font-black text-gray-900 dark:text-slate-100 tracking-tight">What We Stand For</h2>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
                         {[
@@ -73,12 +73,12 @@ export default function AboutPage() {
                             { icon: Shield, color: 'indigo', title: 'Trust & Safety', desc: 'Verified profiles, secure messaging, and transparent listings ensure a safe marketplace experience.' },
                             { icon: Users, color: 'emerald', title: 'Inclusivity', desc: 'We welcome everyone — students, migrants, families, and professionals — to find their place in Australia.' },
                         ].map((val, i) => (
-                            <div key={i} className="text-center p-6 md:p-8 rounded-2xl border border-gray-100 hover:border-indigo-100 hover:shadow-xl transition-all duration-300">
+                            <div key={i} className="text-center p-6 md:p-8 rounded-2xl border border-gray-100 dark:border-slate-800 hover:border-indigo-100 hover:shadow-xl transition-all duration-300">
                                 <div className={`w-14 h-14 md:w-16 md:h-16 mx-auto mb-6 rounded-2xl flex items-center justify-center bg-${val.color}-50`}>
                                     <val.icon className={`w-7 h-7 md:w-8 md:h-8 text-${val.color}-500`} />
                                 </div>
-                                <h3 className="text-lg md:text-xl font-bold text-gray-900 mb-3">{val.title}</h3>
-                                <p className="text-sm md:text-base text-gray-500 leading-relaxed">{val.desc}</p>
+                                <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-slate-100 mb-3">{val.title}</h3>
+                                <p className="text-sm md:text-base text-gray-500 dark:text-slate-400 leading-relaxed">{val.desc}</p>
                             </div>
                         ))}
                     </div>

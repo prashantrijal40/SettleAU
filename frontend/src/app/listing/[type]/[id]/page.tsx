@@ -115,13 +115,13 @@ function ListingDetailContent() {
         router.push(`/chat/${prettyRoomName}`);
     };
 
-    if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">Loading...</div>;
-    if (!listing) return <div className="min-h-screen flex items-center justify-center text-gray-500">Listing not found</div>;
+    if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500 dark:text-slate-400">Loading...</div>;
+    if (!listing) return <div className="min-h-screen flex items-center justify-center text-gray-500 dark:text-slate-400">Listing not found</div>;
 
     const isJob = type === 'job';
 
     return (
-        <div className="min-h-screen bg-gray-50 py-6 md:py-12 px-4">
+        <div className="min-h-screen bg-gray-50 dark:bg-slate-950 py-6 md:py-12 px-4">
             <div className="max-w-4xl mx-auto">
                 <button 
                     onClick={handleBack}
@@ -130,7 +130,7 @@ function ListingDetailContent() {
                     <ArrowLeft className="w-5 h-5 mr-2 group-hover:-translate-x-1 transition-transform" />
                     {backText}
                 </button>
-                <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl overflow-hidden">
                 {(() => {
                     const placeholderImg = isJob ? '/placeholder-job-v2.png' : '/placeholder-room-v2.png';
                     const getFullUrl = (url: string) => {
@@ -148,7 +148,7 @@ function ListingDetailContent() {
                     };
                     const coverSrc = listing.cover_image ? getFullUrl(listing.cover_image) : placeholderImg;
                     return (
-                        <div className="w-full h-80 md:h-96 relative bg-gray-200">
+                        <div className="w-full h-80 md:h-96 relative bg-gray-200 dark:bg-slate-700">
                             <Image src={coverSrc} alt={listing.title} fill className="object-cover" priority />
                         </div>
                     );
@@ -157,8 +157,8 @@ function ListingDetailContent() {
                 <div className="p-6 md:p-10">
                     <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-6">
                         <div className="flex-1">
-                            <h1 className="text-2xl md:text-4xl font-black text-gray-900 mb-2 leading-tight">{listing.title}</h1>
-                            <div className="flex items-center text-gray-500 text-sm md:text-lg">
+                            <h1 className="text-2xl md:text-4xl font-black text-gray-900 dark:text-slate-100 mb-2 leading-tight">{listing.title}</h1>
+                            <div className="flex items-center text-gray-500 dark:text-slate-400 text-sm md:text-lg">
                                 <MapPin className="w-4 h-4 md:w-5 md:h-5 mr-1" />
                                 <span>{listing.location}</span>
                             </div>
@@ -175,7 +175,7 @@ function ListingDetailContent() {
                                     <Briefcase className="w-4 h-4 md:w-5 md:h-5 mr-2" />
                                     <span className="font-semibold">{listing.salary_range}</span>
                                 </div>
-                                <div className="bg-gray-100 text-gray-700 px-4 py-2.5 md:py-3 rounded-xl font-semibold shadow-sm text-sm md:text-base">
+                                <div className="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 px-4 py-2.5 md:py-3 rounded-xl font-semibold shadow-sm text-sm md:text-base">
                                     {listing.job_type === 'FT' ? 'Full-time' : listing.job_type === 'PT' ? 'Part-time' : 'Contract'}
                                 </div>
                             </>
@@ -185,7 +185,7 @@ function ListingDetailContent() {
                                     <Home className="w-4 h-4 md:w-5 md:h-5 mr-2" />
                                     <span className="font-semibold">${listing.price_per_week} / wk</span>
                                 </div>
-                                <div className="bg-gray-100 text-gray-700 px-4 py-2.5 md:py-3 rounded-xl font-semibold shadow-sm text-sm md:text-base">
+                                <div className="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 px-4 py-2.5 md:py-3 rounded-xl font-semibold shadow-sm text-sm md:text-base">
                                     {listing.room_type === 'ST' ? 'Studio' : listing.room_type === 'PR' ? 'Private' : 'Shared'}
                                 </div>
                             </>
@@ -194,15 +194,15 @@ function ListingDetailContent() {
 
                     <div className="flex flex-col lg:flex-row gap-10 mb-10">
                         <div className="flex-1 min-w-0">
-                            <h3 className="text-xl font-black text-gray-900 mb-3 border-b border-gray-100 pb-2 uppercase tracking-widest text-[10px] md:text-xs">Description</h3>
+                            <h3 className="text-xl font-black text-gray-900 dark:text-slate-100 mb-3 border-b border-gray-100 dark:border-slate-800 pb-2 uppercase tracking-widest text-[10px] md:text-xs">Description</h3>
                             <div 
                                 dangerouslySetInnerHTML={{ __html: listing.description?.replace(/\u00A0/g, ' ').replace(/&nbsp;/g, ' ') }} 
-                                className="prose max-w-none text-gray-700 leading-relaxed text-sm md:text-lg break-words overflow-hidden" 
+                                className="prose max-w-none text-gray-700 dark:text-slate-300 leading-relaxed text-sm md:text-lg break-words overflow-hidden" 
                             />
                         </div>
                         <div className="w-full lg:w-80 shrink-0">
-                            <h3 className="text-xl font-black text-gray-900 mb-3 border-b border-gray-100 pb-2 uppercase tracking-widest text-[10px] md:text-xs">Location</h3>
-                            <div className="rounded-2xl overflow-hidden shadow-lg border border-gray-100 h-64">
+                            <h3 className="text-xl font-black text-gray-900 dark:text-slate-100 mb-3 border-b border-gray-100 dark:border-slate-800 pb-2 uppercase tracking-widest text-[10px] md:text-xs">Location</h3>
+                            <div className="rounded-2xl overflow-hidden shadow-lg border border-gray-100 dark:border-slate-800 h-64">
                                 <MapComponent locationString={listing.location} />
                             </div>
                         </div>
@@ -210,7 +210,7 @@ function ListingDetailContent() {
 
                     {listing.gallery && listing.gallery.length > 0 && (
                         <div className="mb-10">
-                            <h3 className="text-xl font-bold text-gray-900 mb-3 flex items-center border-b pb-2">
+                            <h3 className="text-xl font-bold text-gray-900 dark:text-slate-100 mb-3 flex items-center border-b pb-2">
                                 <ImageIcon className="w-5 h-5 mr-2 text-indigo-500" /> Gallery
                             </h3>
                             <div className="flex gap-4 overflow-x-auto pb-4 pt-2 no-scrollbar">
@@ -231,7 +231,7 @@ function ListingDetailContent() {
                                     const fullImgUrl = getFullUrl(img);
                                     return (
                                         <div key={idx} className="h-40 md:h-48 w-64 md:w-72 relative shrink-0 hover:scale-[1.02] transition-transform duration-300">
-                                            <Image src={fullImgUrl} fill className="rounded-2xl shadow-md border border-gray-100 object-cover" alt="Gallery" />
+                                            <Image src={fullImgUrl} fill className="rounded-2xl shadow-md border border-gray-100 dark:border-slate-800 object-cover" alt="Gallery" />
                                         </div>
                                     );
                                 })}
@@ -241,8 +241,8 @@ function ListingDetailContent() {
 
                     {isJob && listing.requirements && (
                         <div className="mb-10">
-                            <h3 className="text-lg md:text-xl font-bold text-gray-900 mb-3">Requirements</h3>
-                            <p className="text-sm md:text-base text-gray-700 whitespace-pre-wrap bg-gray-50 p-4 rounded-xl border border-gray-100 leading-relaxed">
+                            <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-slate-100 mb-3">Requirements</h3>
+                            <p className="text-sm md:text-base text-gray-700 dark:text-slate-300 whitespace-pre-wrap bg-gray-50 dark:bg-slate-950 p-4 rounded-xl border border-gray-100 dark:border-slate-800 leading-relaxed">
                                 {listing.requirements?.replace(/\u00A0/g, ' ')}
                             </p>
                         </div>
@@ -250,7 +250,7 @@ function ListingDetailContent() {
 
                     {!isJob && listing.amenities && (
                         <div className="mb-10">
-                            <h3 className="text-lg md:text-xl font-bold text-gray-900 mb-3">Amenities</h3>
+                            <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-slate-100 mb-3">Amenities</h3>
                             <div className="flex flex-wrap gap-2">
                                 {listing.amenities.split(',').map((amenity: string, i: number) => (
                                     <span key={i} className="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full text-xs md:text-sm font-medium">
@@ -262,53 +262,53 @@ function ListingDetailContent() {
                     )}
 
                     {/* Contact Information Section */}
-                    <div className="mb-10 bg-gray-50/50 rounded-3xl p-6 md:p-8 border border-gray-100">
-                        <h3 className="text-lg md:text-xl font-black text-gray-900 mb-6 flex items-center">
+                    <div className="mb-10 bg-gray-50/50 dark:bg-slate-950/50 rounded-3xl p-6 md:p-8 border border-gray-100 dark:border-slate-800">
+                        <h3 className="text-lg md:text-xl font-black text-gray-900 dark:text-slate-100 mb-6 flex items-center">
                             <UserCircle className="w-6 h-6 mr-2 text-indigo-600" /> 
                             Contact Info
                         </h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             <div className="space-y-4">
                                 <div>
-                                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Posted By</p>
-                                    <p className="text-base md:text-lg font-bold text-gray-900 flex items-center">
+                                    <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-1">Posted By</p>
+                                    <p className="text-base md:text-lg font-bold text-gray-900 dark:text-slate-100 flex items-center">
                                         {listing.owner_details?.company_name || `${listing.owner_details?.first_name} ${listing.owner_details?.last_name}` || listing.owner_details?.display_name || 'Anonymous User'}
                                         {listing.owner_details?.is_verified && <CheckCircle2 className="w-4 h-4 ml-2 text-indigo-500" />}
                                     </p>
                                 </div>
                                 {listing.owner_details?.company_name && (
                                     <div>
-                                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Company</p>
-                                        <p className="text-base md:text-lg font-bold text-gray-900">{listing.owner_details.company_name}</p>
+                                        <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-1">Company</p>
+                                        <p className="text-base md:text-lg font-bold text-gray-900 dark:text-slate-100">{listing.owner_details.company_name}</p>
                                     </div>
                                 )}
                             </div>
                             <div className="space-y-4">
                                 <div>
-                                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Email</p>
+                                    <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-1">Email</p>
                                     {listing.owner_details?.contact_email ? (
                                         <a href={`mailto:${listing.owner_details.contact_email}`} className="text-base md:text-lg font-bold text-indigo-600 hover:underline break-all">
                                             {listing.owner_details.contact_email}
                                         </a>
                                     ) : (
-                                        <p className="text-gray-500 italic text-sm">Not shared</p>
+                                        <p className="text-gray-500 dark:text-slate-400 italic text-sm">Not shared</p>
                                     )}
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Phone</p>
+                                    <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-1">Phone</p>
                                     {listing.owner_details?.phone_number ? (
                                         <a href={`tel:${listing.owner_details.phone_number}`} className="text-base md:text-lg font-bold text-indigo-600 hover:underline">
                                             {listing.owner_details.phone_number}
                                         </a>
                                     ) : (
-                                        <p className="text-gray-500 italic text-sm">Not shared</p>
+                                        <p className="text-gray-500 dark:text-slate-400 italic text-sm">Not shared</p>
                                     )}
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div className="border-t border-gray-100 pt-8 flex flex-col md:flex-row items-stretch md:items-center justify-center gap-4">
+                    <div className="border-t border-gray-100 dark:border-slate-800 pt-8 flex flex-col md:flex-row items-stretch md:items-center justify-center gap-4">
                         <button
                             onClick={handleAction}
                             className={`w-full md:w-auto px-10 py-4 rounded-xl font-bold text-base md:text-lg text-white shadow-lg transition transform active:scale-95 ${isJob ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/30' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'
@@ -348,7 +348,7 @@ function ListingDetailContent() {
 
 export default function ListingDetail() {
     return (
-        <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-gray-500 font-bold">Loading listing details...</div>}>
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-gray-500 dark:text-slate-400 font-bold">Loading listing details...</div>}>
             <ListingDetailContent />
         </Suspense>
     );

@@ -23,7 +23,7 @@ export default function ContactPage() {
     };
 
     return (
-        <main className="min-h-screen bg-gray-50">
+        <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
             {/* Hero */}
             <section className="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-600 text-white py-16 md:py-24 px-6">
                 <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_70%_50%,white_1px,transparent_1px)] bg-[length:24px_24px]" />
@@ -42,44 +42,44 @@ export default function ContactPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-10 md:gap-12">
                     {/* Contact Info Cards */}
                     <div className="lg:col-span-2 space-y-4 md:space-y-6">
-                        <div className="bg-white p-6 md:p-8 rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300">
+                        <div className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all duration-300">
                             <div className="w-10 h-10 md:w-12 md:h-12 bg-indigo-50 rounded-xl flex items-center justify-center mb-4 md:mb-5">
                                 <Mail className="w-5 h-5 md:w-6 md:h-6 text-indigo-600" />
                             </div>
-                            <h3 className="font-bold text-gray-900 text-base md:text-lg mb-2">Email Us</h3>
-                            <p className="text-gray-500 text-xs md:text-sm mb-3">We&apos;ll respond within 24 hours</p>
+                            <h3 className="font-bold text-gray-900 dark:text-slate-100 text-base md:text-lg mb-2">Email Us</h3>
+                            <p className="text-gray-500 dark:text-slate-400 text-xs md:text-sm mb-3">We&apos;ll respond within 24 hours</p>
                             <a href="mailto:hello@settleau.com" className="text-indigo-600 font-semibold text-sm md:text-base hover:text-indigo-800 transition-colors">hello@settleau.com</a>
                         </div>
 
-                        <div className="bg-white p-6 md:p-8 rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300">
+                        <div className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all duration-300">
                             <div className="w-10 h-10 md:w-12 md:h-12 bg-emerald-50 rounded-xl flex items-center justify-center mb-4 md:mb-5">
                                 <Phone className="w-5 h-5 md:w-6 md:h-6 text-emerald-600" />
                             </div>
-                            <h3 className="font-bold text-gray-900 text-base md:text-lg mb-2">Call Us</h3>
-                            <p className="text-gray-500 text-xs md:text-sm mb-3">Mon-Fri 9am to 5pm ACST</p>
+                            <h3 className="font-bold text-gray-900 dark:text-slate-100 text-base md:text-lg mb-2">Call Us</h3>
+                            <p className="text-gray-500 dark:text-slate-400 text-xs md:text-sm mb-3">Mon-Fri 9am to 5pm ACST</p>
                             <a href="tel:+61403242203" className="text-emerald-600 font-semibold text-sm md:text-base hover:text-emerald-800 transition-colors">+61 403 242 203</a>
                         </div>
 
-                        <div className="bg-white p-6 md:p-8 rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300">
+                        <div className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all duration-300">
                             <div className="w-10 h-10 md:w-12 md:h-12 bg-purple-50 rounded-xl flex items-center justify-center mb-4 md:mb-5">
                                 <MapPin className="w-5 h-5 md:w-6 md:h-6 text-purple-600" />
                             </div>
-                            <h3 className="font-bold text-gray-900 text-base md:text-lg mb-2">Visit Us</h3>
-                            <p className="text-gray-500 text-xs md:text-sm mb-1">Darwin, Northern Territory</p>
-                            <p className="text-gray-500 text-xs md:text-sm">Australia 0800</p>
+                            <h3 className="font-bold text-gray-900 dark:text-slate-100 text-base md:text-lg mb-2">Visit Us</h3>
+                            <p className="text-gray-500 dark:text-slate-400 text-xs md:text-sm mb-1">Darwin, Northern Territory</p>
+                            <p className="text-gray-500 dark:text-slate-400 text-xs md:text-sm">Australia 0800</p>
                         </div>
                     </div>
 
                     {/* Contact Form */}
                     <div className="lg:col-span-3">
-                        <div className="bg-white p-6 md:p-10 rounded-2xl border border-gray-100 shadow-sm">
+                        <div className="bg-white dark:bg-slate-900 p-6 md:p-10 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm">
                             <div className="flex items-center gap-3 mb-8">
                                 <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center">
                                     <MessageSquare className="w-5 h-5 text-indigo-600" />
                                 </div>
                                 <div>
-                                    <h2 className="text-xl md:text-2xl font-black text-gray-900">Send a Message</h2>
-                                    <p className="text-gray-500 text-xs md:text-sm">Fill out the form and we&apos;ll get back to you</p>
+                                    <h2 className="text-xl md:text-2xl font-black text-gray-900 dark:text-slate-100">Send a Message</h2>
+                                    <p className="text-gray-500 dark:text-slate-400 text-xs md:text-sm">Fill out the form and we&apos;ll get back to you</p>
                                 </div>
                             </div>
 
@@ -93,48 +93,48 @@ export default function ContactPage() {
                             <form onSubmit={handleSubmit} className="space-y-4 md:space-y-5">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-5">
                                     <div>
-                                        <label className="block text-xs md:text-sm font-bold text-gray-700 mb-2">Your Name</label>
+                                        <label className="block text-xs md:text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Your Name</label>
                                         <input
                                             type="text"
                                             required
                                             value={formData.name}
                                             onChange={e => setFormData({ ...formData, name: e.target.value })}
                                             placeholder="John Doe"
-                                            className="w-full p-3.5 md:p-4 border border-gray-200 bg-gray-50/50 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm md:text-base text-gray-900 font-medium placeholder-gray-400 transition-all"
+                                            className="w-full p-3.5 md:p-4 border border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-950/50 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm md:text-base text-gray-900 dark:text-slate-100 font-medium placeholder-gray-400 dark:placeholder-slate-500 transition-all"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-xs md:text-sm font-bold text-gray-700 mb-2">Email Address</label>
+                                        <label className="block text-xs md:text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Email Address</label>
                                         <input
                                             type="email"
                                             required
                                             value={formData.email}
                                             onChange={e => setFormData({ ...formData, email: e.target.value })}
                                             placeholder="john@example.com"
-                                            className="w-full p-3.5 md:p-4 border border-gray-200 bg-gray-50/50 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm md:text-base text-gray-900 font-medium placeholder-gray-400 transition-all"
+                                            className="w-full p-3.5 md:p-4 border border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-950/50 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm md:text-base text-gray-900 dark:text-slate-100 font-medium placeholder-gray-400 dark:placeholder-slate-500 transition-all"
                                         />
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="block text-xs md:text-sm font-bold text-gray-700 mb-2">Subject</label>
+                                    <label className="block text-xs md:text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Subject</label>
                                     <input
                                         type="text"
                                         required
                                         value={formData.subject}
                                         onChange={e => setFormData({ ...formData, subject: e.target.value })}
                                         placeholder="How can we help?"
-                                        className="w-full p-3.5 md:p-4 border border-gray-200 bg-gray-50/50 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm md:text-base text-gray-900 font-medium placeholder-gray-400 transition-all"
+                                        className="w-full p-3.5 md:p-4 border border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-950/50 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm md:text-base text-gray-900 dark:text-slate-100 font-medium placeholder-gray-400 dark:placeholder-slate-500 transition-all"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs md:text-sm font-bold text-gray-700 mb-2">Message</label>
+                                    <label className="block text-xs md:text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Message</label>
                                     <textarea
                                         required
                                         rows={5}
                                         value={formData.message}
                                         onChange={e => setFormData({ ...formData, message: e.target.value })}
                                         placeholder="Tell us more about your inquiry..."
-                                        className="w-full p-3.5 md:p-4 border border-gray-200 bg-gray-50/50 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm md:text-base text-gray-900 font-medium placeholder-gray-400 transition-all resize-none"
+                                        className="w-full p-3.5 md:p-4 border border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-950/50 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm md:text-base text-gray-900 dark:text-slate-100 font-medium placeholder-gray-400 dark:placeholder-slate-500 transition-all resize-none"
                                     />
                                 </div>
                                 <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 px-6 rounded-xl transition-all shadow-lg hover:shadow-xl active:scale-[0.98] flex items-center justify-center group text-sm md:text-base">

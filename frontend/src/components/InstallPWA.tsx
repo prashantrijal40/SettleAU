@@ -57,7 +57,7 @@ export default function InstallPWA() {
       </button>
       <button 
         onClick={() => setIsInstallable(false)}
-        className="ml-2 p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-all md:hidden"
+        className="ml-2 p-2 text-gray-400 dark:text-slate-500 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-all md:hidden"
       >
         <X className="w-4 h-4" />
       </button>
