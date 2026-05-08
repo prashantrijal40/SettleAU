@@ -54,39 +54,39 @@ function ResetPasswordForm() {
     }
 
     return (
-        <div className="max-w-md w-full bg-white/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40">
+        <div className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40">
             <div className="text-center mb-8">
-                <h1 className="text-3xl font-black text-indigo-900 mb-2">Set New Password</h1>
-                <p className="text-gray-500 font-medium">Please enter your new password below.</p>
+                <h1 className="text-3xl font-black text-indigo-900 dark:text-indigo-300 mb-2">Set New Password</h1>
+                <p className="text-gray-500 dark:text-slate-400 font-medium">Please enter your new password below.</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-2">New Password</label>
+                    <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">New Password</label>
                     <div className="relative">
-                        <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
                         <input 
                             type="password" 
                             value={password} 
                             onChange={e => setPassword(e.target.value)} 
                             required 
                             placeholder="••••••••"
-                            className="w-full p-4 pl-12 border border-gray-200 bg-white rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 transition-all font-medium" 
+                            className="w-full p-4 pl-12 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 dark:text-slate-100 transition-all font-medium" 
                         />
                     </div>
                 </div>
 
                 <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-2">Confirm New Password</label>
+                    <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Confirm New Password</label>
                     <div className="relative">
-                        <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
                         <input 
                             type="password" 
                             value={confirmPassword} 
                             onChange={e => setConfirmPassword(e.target.value)} 
                             required 
                             placeholder="••••••••"
-                            className="w-full p-4 pl-12 border border-gray-200 bg-white rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 transition-all font-medium" 
+                            className="w-full p-4 pl-12 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 dark:text-slate-100 transition-all font-medium" 
                         />
                     </div>
                 </div>
@@ -113,7 +113,7 @@ function ResetPasswordForm() {
 
 export default function ResetPassword() {
     return (
-        <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center p-4">
+        <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex items-center justify-center p-4">
             <Suspense fallback={<div className="text-indigo-600 font-bold">Loading...</div>}>
                 <ResetPasswordForm />
             </Suspense>

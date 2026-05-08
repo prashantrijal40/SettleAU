@@ -27,25 +27,25 @@ export default function ForgotPassword() {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center p-4">
-            <div className="max-w-md w-full bg-white/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40">
+        <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex items-center justify-center p-4">
+            <div className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40">
                 <div className="text-center mb-8">
-                    <h1 className="text-3xl font-black text-indigo-900 mb-2">Reset Password</h1>
-                    <p className="text-gray-500 font-medium">Enter your email and we'll send you a link to reset your password.</p>
+                    <h1 className="text-3xl font-black text-indigo-900 dark:text-indigo-300 mb-2">Reset Password</h1>
+                    <p className="text-gray-500 dark:text-slate-400 font-medium">Enter your email and we'll send you a link to reset your password.</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
-                        <label className="block text-sm font-bold text-gray-700 mb-2">Email Address</label>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Email Address</label>
                         <div className="relative">
-                            <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                            <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
                             <input 
                                 type="email" 
                                 value={email} 
                                 onChange={e => setEmail(e.target.value)} 
                                 required 
                                 placeholder="you@example.com"
-                                className="w-full p-4 pl-12 border border-gray-200 bg-white rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 transition-all font-medium" 
+                                className="w-full p-4 pl-12 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 dark:text-slate-100 transition-all font-medium" 
                             />
                         </div>
                     </div>
@@ -67,7 +67,7 @@ export default function ForgotPassword() {
                     )}
                 </form>
 
-                <p className="mt-8 text-center text-gray-500 font-medium text-sm">
+                <p className="mt-8 text-center text-gray-500 dark:text-slate-400 font-medium text-sm">
                     Remember your password? <Link href="/login" className="text-indigo-600 hover:text-indigo-800 font-bold ml-1 transition-colors">Sign in</Link>
                 </p>
             </div>

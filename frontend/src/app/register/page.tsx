@@ -77,15 +77,15 @@ export default function Register() {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-bl from-emerald-50 via-white to-teal-50 flex items-center justify-center p-4 overflow-hidden relative">
+        <div className="min-h-screen bg-gradient-to-bl from-emerald-50 via-white to-teal-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex items-center justify-center p-4 overflow-hidden relative">
             <div className="absolute top-0 right-20 w-80 h-80 bg-emerald-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
             <div className="absolute top-20 left-10 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '2s' }}></div>
             <div className="absolute -bottom-10 left-1/2 w-80 h-80 bg-cyan-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '4s' }}></div>
 
-            <div className="max-w-md w-full bg-white/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40 relative z-10">
+            <div className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40 relative z-10">
                 <div className="text-center mb-8">
                     <h1 className="text-4xl font-black text-emerald-900 mb-2">Create Account</h1>
-                    <p className="text-gray-500 font-medium">Join SettleAU and start exploring</p>
+                    <p className="text-gray-500 dark:text-slate-400 font-medium">Join SettleAU and start exploring</p>
                 </div>
 
                 {/* Social Sign Up Buttons */}
@@ -93,7 +93,7 @@ export default function Register() {
                     <button
                         onClick={handleGoogleLogin}
                         disabled={socialLoading === 'google'}
-                        className="w-full flex items-center justify-center gap-3 bg-white border-2 border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-gray-700 font-bold py-3.5 px-4 rounded-xl transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 disabled:opacity-60"
+                        className="w-full flex items-center justify-center gap-3 bg-white dark:bg-slate-900 border-2 border-gray-200 dark:border-slate-700 hover:border-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300 font-bold py-3.5 px-4 rounded-xl transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 disabled:opacity-60"
                     >
                         <GoogleIcon />
                         {socialLoading === 'google' ? 'Connecting...' : 'Sign up with Google'}
@@ -112,39 +112,39 @@ export default function Register() {
                 {/* Divider */}
                 <div className="relative my-6">
                     <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-gray-200"></div>
+                        <div className="w-full border-t border-gray-200 dark:border-slate-700"></div>
                     </div>
                     <div className="relative flex justify-center text-sm">
-                        <span className="px-4 bg-white/80 text-gray-400 font-semibold">or register with email</span>
+                        <span className="px-4 bg-white/80 dark:bg-slate-900/80 text-gray-400 dark:text-slate-500 font-semibold">or register with email</span>
                     </div>
                 </div>
                 
                 <form onSubmit={handleRegister} className="space-y-5">
                     <div>
-                        <label className="block text-sm font-bold text-gray-700 mb-2">Email Address</label>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Email Address</label>
                         <div className="relative">
-                            <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                            <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
                             <input 
                                 type="email" 
                                 value={email} 
                                 onChange={e => setEmail(e.target.value)} 
                                 required 
                                 placeholder="you@example.com"
-                                className="w-full p-4 pl-12 border border-gray-200 bg-white rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-gray-900 transition-all font-medium placeholder-gray-400" 
+                                className="w-full p-4 pl-12 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-gray-900 dark:text-slate-100 transition-all font-medium placeholder-gray-400 dark:placeholder-slate-500" 
                             />
                         </div>
                     </div>
                     <div>
-                        <label className="block text-sm font-bold text-gray-700 mb-2">Password</label>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Password</label>
                         <div className="relative">
-                            <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                            <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
                             <input 
                                 type="password" 
                                 value={password} 
                                 onChange={e => setPassword(e.target.value)} 
                                 required 
                                 placeholder="••••••••"
-                                className="w-full p-4 pl-12 border border-gray-200 bg-white rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-gray-900 transition-all font-medium placeholder-gray-400" 
+                                className="w-full p-4 pl-12 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-gray-900 dark:text-slate-100 transition-all font-medium placeholder-gray-400 dark:placeholder-slate-500" 
                             />
                         </div>
                     </div>
@@ -162,7 +162,7 @@ export default function Register() {
                     )}
                 </form>
                 
-                <p className="mt-8 text-center text-gray-500 font-medium text-sm">
+                <p className="mt-8 text-center text-gray-500 dark:text-slate-400 font-medium text-sm">
                     Already have an account? <Link href="/login" className="text-emerald-600 hover:text-emerald-800 font-bold ml-1 transition-colors">Log in</Link>
                 </p>
             </div>

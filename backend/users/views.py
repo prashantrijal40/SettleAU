@@ -25,36 +25,18 @@ class MessageCreateView(generics.CreateAPIView):
 class RoomHistoryView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    def get(self, request, room_name):
-        # 1. Staff bypass
-        if request.user.is_staff:
-            messages = RoomMessage.objects.filter(room_name__contains=room_name).order_by('timestamp')
-            return Response([
-                {
-                    'sender': msg.sender_name,
-                    'message': msg.message,
-                    'timestamp': msg.timestamp.isoformat()
-                } for msg in messages
-            ])
-
-        # 2. Parse room name (e.g., job_kitchen-58f16075_user_5 or title--job_kitchen-58f16075_user_5)
+    def _resolve_room(self, request, room_name):
+        """Returns (technical_name, error_response). error_response is None on success."""
         technical_name = room_name.split('--')[-1]
-        
-        try:
-            # Expected format: <type>_<id_or_slug>_user_<seeker_id>
-            first_under = technical_name.find('_')
-            last_user_under = technical_name.rfind('_user_')
-            
-            if first_under == -1 or last_user_under == -1:
-                return Response({'error': 'Invalid room format'}, status=400)
-                
-            listing_type = technical_name[:first_under]
-            listing_id = technical_name[first_under+1:last_user_under]
-            seeker_id = technical_name[last_user_under+6:]
-        except:
-            return Response({'error': 'Invalid room format'}, status=400)
+        first_under = technical_name.find('_')
+        last_user_under = technical_name.rfind('_user_')
+        if first_under == -1 or last_user_under == -1:
+            return None, Response({'error': 'Invalid room format'}, status=400)
 
-        # 3. Check permissions
+        listing_type = technical_name[:first_under]
+        listing_id = technical_name[first_under+1:last_user_under]
+        seeker_id = technical_name[last_user_under+6:]
+
         is_seeker = str(request.user.id) == str(seeker_id)
         is_owner = False
         try:
@@ -68,17 +50,33 @@ class RoomHistoryView(APIView):
                     is_owner = RoomListing.objects.get(id=int(listing_id)).owner == request.user
                 else:
                     is_owner = RoomListing.objects.get(slug=listing_id).owner == request.user
-        except:
+        except Exception:
             pass
 
         if not (is_seeker or is_owner):
-            return Response({'error': 'You do not have permission to view this chat'}, status=403)
+            return None, Response({'error': 'You do not have permission to view this chat'}, status=403)
+        return technical_name, None
 
-        # 4. Fetch messages (flexible match to catch both pretty and technical names)
+    def get(self, request, room_name):
+        # 1. Staff bypass
+        if request.user.is_staff:
+            messages = RoomMessage.objects.filter(room_name__contains=room_name).order_by('timestamp')
+            return Response([
+                {
+                    'sender': msg.sender_name,
+                    'message': msg.message,
+                    'timestamp': msg.timestamp.isoformat()
+                } for msg in messages
+            ])
+
+        technical_name, err = self._resolve_room(request, room_name)
+        if err is not None:
+            return err
+
         messages = RoomMessage.objects.filter(
             models.Q(room_name=room_name) | models.Q(room_name=technical_name)
         ).order_by('timestamp')
-        
+
         return Response([
             {
                 'sender': msg.sender_name,
@@ -86,6 +84,19 @@ class RoomHistoryView(APIView):
                 'timestamp': msg.timestamp.isoformat()
             } for msg in messages
         ])
+
+    def delete(self, request, room_name):
+        if request.user.is_staff:
+            technical_name = room_name.split('--')[-1]
+        else:
+            technical_name, err = self._resolve_room(request, room_name)
+            if err is not None:
+                return err
+
+        deleted, _ = RoomMessage.objects.filter(
+            models.Q(room_name=room_name) | models.Q(room_name=technical_name)
+        ).delete()
+        return Response({'deleted': deleted}, status=200)
 
 class MyChatsView(APIView):
     permission_classes = [permissions.IsAuthenticated]

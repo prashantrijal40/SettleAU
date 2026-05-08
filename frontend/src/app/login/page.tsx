@@ -80,16 +80,16 @@ function LoginForm() {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center p-4 overflow-hidden relative">
+        <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex items-center justify-center p-4 overflow-hidden relative">
             {/* Animated background orbs */}
             <div className="absolute top-10 left-10 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
             <div className="absolute top-10 right-10 w-72 h-72 bg-indigo-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '2s' }}></div>
             <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '4s' }}></div>
 
-            <div className="max-w-md w-full bg-white/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40 relative z-10">
+            <div className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40 relative z-10">
                 <div className="text-center mb-8">
-                    <h1 className="text-4xl font-black text-indigo-900 mb-2">Welcome Back</h1>
-                    <p className="text-gray-500 font-medium">Sign in to continue to SettleAU</p>
+                    <h1 className="text-4xl font-black text-indigo-900 dark:text-indigo-300 mb-2">Welcome Back</h1>
+                    <p className="text-gray-500 dark:text-slate-400 font-medium">Sign in to continue to SettleAU</p>
                 </div>
 
                 {/* Social Login Buttons */}
@@ -97,7 +97,7 @@ function LoginForm() {
                     <button
                         onClick={handleGoogleLogin}
                         disabled={socialLoading === 'google'}
-                        className="w-full flex items-center justify-center gap-3 bg-white border-2 border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-gray-700 font-bold py-3.5 px-4 rounded-xl transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed"
+                        className="w-full flex items-center justify-center gap-3 bg-white dark:bg-slate-900 border-2 border-gray-200 dark:border-slate-700 hover:border-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300 font-bold py-3.5 px-4 rounded-xl transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                         <GoogleIcon />
                         {socialLoading === 'google' ? 'Connecting...' : 'Continue with Google'}
@@ -116,42 +116,42 @@ function LoginForm() {
                 {/* Divider */}
                 <div className="relative my-6">
                     <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-gray-200"></div>
+                        <div className="w-full border-t border-gray-200 dark:border-slate-700"></div>
                     </div>
                     <div className="relative flex justify-center text-sm">
-                        <span className="px-4 bg-white/80 text-gray-400 font-semibold">or sign in with email</span>
+                        <span className="px-4 bg-white/80 dark:bg-slate-900/80 text-gray-400 dark:text-slate-500 font-semibold">or sign in with email</span>
                     </div>
                 </div>
                 
                 <form onSubmit={handleLogin} className="space-y-5">
                     <div>
-                        <label className="block text-sm font-bold text-gray-700 mb-2">Email Address</label>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Email Address</label>
                         <div className="relative">
-                            <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                            <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
                             <input 
                                 type="email" 
                                 value={email} 
                                 onChange={e => setEmail(e.target.value)} 
                                 required 
                                 placeholder="you@example.com"
-                                className="w-full p-4 pl-12 border border-gray-200 bg-white rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 transition-all font-medium placeholder-gray-400" 
+                                className="w-full p-4 pl-12 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 dark:text-slate-100 transition-all font-medium placeholder-gray-400 dark:placeholder-slate-500" 
                             />
                         </div>
                     </div>
                     <div>
                         <div className="flex justify-between items-center mb-2">
-                            <label className="block text-sm font-bold text-gray-700">Password</label>
+                            <label className="block text-sm font-bold text-gray-700 dark:text-slate-300">Password</label>
                             <Link href="/forgot-password" title="Reset your password" className="text-sm font-semibold text-indigo-600 hover:text-indigo-500 transition-colors">Forgot password?</Link>
                         </div>
                         <div className="relative">
-                            <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                            <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
                             <input 
                                 type="password" 
                                 value={password} 
                                 onChange={e => setPassword(e.target.value)} 
                                 required 
                                 placeholder="••••••••"
-                                className="w-full p-4 pl-12 border border-gray-200 bg-white rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 transition-all font-medium placeholder-gray-400" 
+                                className="w-full p-4 pl-12 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 dark:text-slate-100 transition-all font-medium placeholder-gray-400 dark:placeholder-slate-500" 
                             />
                         </div>
                     </div>
@@ -169,7 +169,7 @@ function LoginForm() {
                     )}
                 </form>
 
-                <p className="mt-8 text-center text-gray-500 font-medium text-sm">
+                <p className="mt-8 text-center text-gray-500 dark:text-slate-400 font-medium text-sm">
                     Don't have an account? <Link href="/register" className="text-indigo-600 hover:text-indigo-800 font-bold ml-1 transition-colors">Sign up</Link>
                 </p>
             </div>
@@ -179,7 +179,7 @@ function LoginForm() {
 
 export default function Login() {
     return (
-        <Suspense fallback={<div className="min-h-screen bg-gray-50 flex items-center justify-center p-4 text-indigo-600 font-bold">Loading...</div>}>
+        <Suspense fallback={<div className="min-h-screen bg-gray-50 dark:bg-slate-950 flex items-center justify-center p-4 text-indigo-600 font-bold">Loading...</div>}>
             <LoginForm />
         </Suspense>
     );

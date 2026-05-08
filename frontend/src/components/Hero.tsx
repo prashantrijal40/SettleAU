@@ -81,60 +81,60 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
 
             <div className="flex flex-col sm:flex-row gap-3 w-full max-w-4xl bg-white/20 backdrop-blur-xl p-3 rounded-2xl shadow-xl border border-white/40 relative z-20 transition-all">
                 <div className="flex-1 relative">
-                    <input 
-                        type="text" 
-                        placeholder="Search titles, skills..." 
-                        className="w-full px-4 md:px-5 py-3 md:py-4 text-gray-900 placeholder-gray-500 bg-white/90 focus:bg-white focus:outline-none rounded-xl font-medium shadow-sm transition-colors text-sm md:text-base"
+                    <input
+                        type="text"
+                        placeholder="Search titles, skills..."
+                        className="w-full px-4 md:px-5 py-3 md:py-4 text-gray-900 dark:text-slate-100 placeholder-gray-500 dark:placeholder-slate-400 bg-white/90 dark:bg-slate-900/90 focus:bg-white dark:focus:bg-slate-900 focus:outline-none rounded-xl font-medium shadow-sm transition-colors text-sm md:text-base"
                         value={query}
                         onChange={e => setQuery(e.target.value)}
                     />
                 </div>
-                
+
                 <div className="relative flex-1 sm:flex-none sm:w-[420px]">
-                    <input 
+                    <input
                         type="text"
                         placeholder="Location (e.g. Darwin)..."
-                        className="w-full px-4 md:px-5 py-3 md:py-4 text-gray-900 placeholder-gray-500 bg-white/95 focus:bg-white focus:outline-none rounded-xl font-medium shadow-sm transition-colors text-sm md:text-base"
+                        className="w-full px-4 md:px-5 py-3 md:py-4 text-gray-900 dark:text-slate-100 placeholder-gray-500 dark:placeholder-slate-400 bg-white/95 dark:bg-slate-900/95 focus:bg-white dark:focus:bg-slate-900 focus:outline-none rounded-xl font-medium shadow-sm transition-colors text-sm md:text-base"
                         value={location}
                         onChange={handleLocationChange}
                         onBlur={() => setTimeout(() => setShowSuggestions(false), 250)}
                         onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
                     />
-                    
+
                     {/* Professional Suggestions Dropdown */}
                     {showSuggestions && (
-                        <div className="absolute top-full left-0 right-0 lg:-left-10 lg:-right-10 bg-white shadow-2xl rounded-2xl mt-3 overflow-hidden z-[100] border border-gray-100 animate-in fade-in slide-in-from-top-2 duration-200">
+                        <div className="absolute top-full left-0 right-0 lg:-left-10 lg:-right-10 bg-white dark:bg-slate-900 shadow-2xl rounded-2xl mt-3 overflow-hidden z-[100] border border-gray-100 dark:border-slate-800 animate-in fade-in slide-in-from-top-2 duration-200">
                             {/* Header */}
-                            <div className="px-5 py-3 bg-gray-50/50 border-b border-gray-100">
-                                <span className="text-[10px] md:text-xs font-bold text-gray-500 uppercase tracking-wider">Suggested locations</span>
+                            <div className="px-5 py-3 bg-gray-50/50 dark:bg-slate-800/60 border-b border-gray-100 dark:border-slate-800">
+                                <span className="text-[10px] md:text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Suggested locations</span>
                             </div>
 
-                            <div className="max-h-64 md:max-h-80 overflow-y-auto divide-y divide-gray-50">
+                            <div className="max-h-64 md:max-h-80 overflow-y-auto divide-y divide-gray-50 dark:divide-slate-800">
                                 {suggestions.length > 0 ? (
                                     suggestions.map((s, idx) => (
-                                        <div 
-                                            key={idx} 
-                                            className="px-5 py-3 md:py-4 hover:bg-gray-50 text-gray-800 cursor-pointer transition-all duration-200 flex items-center gap-3 md:gap-4 group"
+                                        <div
+                                            key={idx}
+                                            className="px-5 py-3 md:py-4 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-800 dark:text-slate-200 cursor-pointer transition-all duration-200 flex items-center gap-3 md:gap-4 group"
                                             onMouseDown={(e) => {
                                                 e.preventDefault();
                                                 selectSuggestion(s.display_name);
                                             }}
                                         >
-                                            <div className="bg-gray-100 p-2 md:p-2.5 rounded-xl text-gray-500 group-hover:bg-white group-hover:shadow-sm transition-all shrink-0">
+                                            <div className="bg-gray-100 dark:bg-slate-800 p-2 md:p-2.5 rounded-xl text-gray-500 dark:text-slate-400 group-hover:bg-white dark:group-hover:bg-slate-700 group-hover:shadow-sm transition-all shrink-0">
                                                 <MapPin className="w-4 h-4 md:w-5 md:h-5" />
                                             </div>
                                             <div className="flex-1 overflow-hidden">
-                                                <p className="text-xs md:text-sm font-semibold text-gray-900 truncate">
+                                                <p className="text-xs md:text-sm font-semibold text-gray-900 dark:text-slate-100 truncate">
                                                     {s.display_name.split(',')[0]}
                                                 </p>
-                                                <p className="text-[10px] md:text-xs text-gray-500 truncate mt-0.5">
+                                                <p className="text-[10px] md:text-xs text-gray-500 dark:text-slate-400 truncate mt-0.5">
                                                     {s.display_name.split(',').slice(1).join(',').trim()}
                                                 </p>
                                             </div>
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="px-5 py-6 text-center text-gray-400 italic text-xs">
+                                    <div className="px-5 py-6 text-center text-gray-400 dark:text-slate-500 italic text-xs">
                                         Type more to find locations...
                                     </div>
                                 )}
@@ -142,11 +142,11 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
 
                             {/* Footer */}
                             {location && (
-                                <div className="px-5 py-3 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
-                                    <span className="text-xs text-gray-600 truncate mr-2">
-                                        Search: <strong className="text-gray-900">{location}</strong>
+                                <div className="px-5 py-3 bg-gray-50 dark:bg-slate-800/60 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between">
+                                    <span className="text-xs text-gray-600 dark:text-slate-300 truncate mr-2">
+                                        Search: <strong className="text-gray-900 dark:text-slate-100">{location}</strong>
                                     </span>
-                                    <div className="text-[10px] md:text-xs text-indigo-600 font-bold hover:underline cursor-pointer shrink-0" onClick={() => handleSearch()}>
+                                    <div className="text-[10px] md:text-xs text-indigo-600 dark:text-indigo-300 font-bold hover:underline cursor-pointer shrink-0" onClick={() => handleSearch()}>
                                         Go &rarr;
                                     </div>
                                 </div>
@@ -155,9 +155,9 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
                     )}
                 </div>
 
-                <button 
+                <button
                     onClick={handleSearch}
-                    className="w-full sm:w-auto bg-gray-900 hover:bg-black text-white px-8 md:px-10 py-3 md:py-4 rounded-xl font-bold transition-all shadow-md hover:shadow-xl active:scale-95"
+                    className="w-full sm:w-auto bg-gray-900 hover:bg-black dark:bg-slate-800 dark:hover:bg-slate-700 text-white px-8 md:px-10 py-3 md:py-4 rounded-xl font-bold transition-all shadow-md hover:shadow-xl active:scale-95"
                 >
                     Search
                 </button>

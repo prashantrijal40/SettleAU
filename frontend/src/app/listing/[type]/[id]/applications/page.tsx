@@ -65,46 +65,46 @@ export default function ListingApplications() {
     };
 
     if (loading) {
-        return <div className="min-h-screen flex items-center justify-center bg-gray-50 text-gray-500">Loading applications...</div>;
+        return <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-slate-950 text-gray-500 dark:text-slate-400">Loading applications...</div>;
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 py-6 md:py-12 px-4 font-sans">
+        <div className="min-h-screen bg-gray-50 dark:bg-slate-950 py-6 md:py-12 px-4 font-sans">
             <div className="max-w-6xl mx-auto">
                 <Link href="/profile" className="inline-flex items-center text-indigo-600 hover:text-indigo-800 mb-6 font-bold transition">
                     <ArrowLeft className="w-4 h-4 mr-2" /> Back to Dashboard
                 </Link>
                 
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 md:p-8 mb-8">
-                    <h1 className="text-2xl md:text-3xl font-black text-gray-900">{type === 'job' ? 'Job' : 'Room'} Applications</h1>
-                    <p className="text-gray-500 mt-2">Manage the candidates who applied to this listing.</p>
+                <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-200 dark:border-slate-700 p-6 md:p-8 mb-8">
+                    <h1 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-slate-100">{type === 'job' ? 'Job' : 'Room'} Applications</h1>
+                    <p className="text-gray-500 dark:text-slate-400 mt-2">Manage the candidates who applied to this listing.</p>
                 </div>
 
                 {applications.length === 0 ? (
-                    <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center shadow-sm">
-                        <p className="text-gray-500 text-lg">No one has applied to this {type} yet.</p>
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-700 p-12 text-center shadow-sm">
+                        <p className="text-gray-500 dark:text-slate-400 text-lg">No one has applied to this {type} yet.</p>
                     </div>
                 ) : (
                     <>
                         {/* Desktop Table View */}
-                        <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <div className="hidden md:block bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 overflow-hidden">
                             <table className="min-w-full divide-y divide-gray-200">
-                                <thead className="bg-gray-50">
+                                <thead className="bg-gray-50 dark:bg-slate-950">
                                     <tr>
-                                        <th className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Candidate Name</th>
-                                        <th className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Applied On</th>
-                                        <th className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th>
-                                        <th className="px-6 py-4 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Actions</th>
+                                        <th className="px-6 py-4 text-left text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Candidate Name</th>
+                                        <th className="px-6 py-4 text-left text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Applied On</th>
+                                        <th className="px-6 py-4 text-left text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Status</th>
+                                        <th className="px-6 py-4 text-right text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody className="bg-white divide-y divide-gray-200">
+                                <tbody className="bg-white dark:bg-slate-900 divide-y divide-gray-200">
                                     {applications.map(app => (
-                                        <tr key={app.id} className="hover:bg-gray-50 transition">
+                                        <tr key={app.id} className="hover:bg-gray-50 dark:hover:bg-slate-800 transition">
                                             <td className="px-6 py-5 whitespace-nowrap">
-                                                <div className="font-bold text-gray-900 text-lg">{app.applicant_name}</div>
-                                                <div className="text-sm text-gray-500">{app.applicant_email}</div>
+                                                <div className="font-bold text-gray-900 dark:text-slate-100 text-lg">{app.applicant_name}</div>
+                                                <div className="text-sm text-gray-500 dark:text-slate-400">{app.applicant_email}</div>
                                             </td>
-                                            <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-500 font-medium">
+                                            <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-500 dark:text-slate-400 font-medium">
                                                 {new Date(app.applied_at).toLocaleDateString()}
                                             </td>
                                             <td className="px-6 py-5 whitespace-nowrap">
@@ -140,11 +140,11 @@ export default function ListingApplications() {
                         {/* Mobile Card View */}
                         <div className="md:hidden space-y-4">
                             {applications.map(app => (
-                                <div key={app.id} className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+                                <div key={app.id} className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-200 dark:border-slate-700 p-5">
                                     <div className="flex justify-between items-start mb-4">
                                         <div>
-                                            <div className="font-bold text-gray-900 text-lg">{app.applicant_name}</div>
-                                            <div className="text-xs text-gray-500">{app.applicant_email}</div>
+                                            <div className="font-bold text-gray-900 dark:text-slate-100 text-lg">{app.applicant_name}</div>
+                                            <div className="text-xs text-gray-500 dark:text-slate-400">{app.applicant_email}</div>
                                         </div>
                                         <span className={`px-2 py-1 text-[10px] font-bold rounded-full uppercase tracking-wider ${
                                             app.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' :
@@ -155,7 +155,7 @@ export default function ListingApplications() {
                                         </span>
                                     </div>
                                     
-                                    <div className="flex items-center text-xs text-gray-400 mb-4">
+                                    <div className="flex items-center text-xs text-gray-400 dark:text-slate-500 mb-4">
                                         Applied on {new Date(app.applied_at).toLocaleDateString()}
                                     </div>
 

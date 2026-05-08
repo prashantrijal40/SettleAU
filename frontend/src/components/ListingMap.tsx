@@ -97,14 +97,14 @@ export default function ListingMap({ listings }: { listings: any[] }) {
         }
         
         return (
-            <div className="h-[600px] w-full rounded-2xl overflow-hidden shadow-lg border border-gray-200 relative z-0">
+            <div className="h-[600px] w-full rounded-2xl overflow-hidden shadow-lg border border-gray-200 dark:border-slate-700 relative z-0">
                 <MapContainer center={[defaultLat, defaultLon]} zoom={12} style={{ height: '100%', width: '100%' }}>
                     <TileLayer
                         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                     />
                     <div className="absolute inset-0 z-[10] flex items-center justify-center pointer-events-none">
-                        <div className="bg-white/90 backdrop-blur-sm px-6 py-3 rounded-full shadow-xl border border-gray-100 animate-pulse">
-                            <span className="text-gray-600 font-medium">No listings found in this area</span>
+                        <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm px-6 py-3 rounded-full shadow-xl border border-gray-100 dark:border-slate-800 animate-pulse">
+                            <span className="text-gray-600 dark:text-slate-300 font-medium">No listings found in this area</span>
                         </div>
                     </div>
                 </MapContainer>
@@ -116,7 +116,7 @@ export default function ListingMap({ listings }: { listings: any[] }) {
     const centerLon = markers[0].lon;
 
     return (
-        <div className="h-[600px] w-full rounded-2xl overflow-hidden shadow-lg border border-gray-200 relative z-0">
+        <div className="h-[600px] w-full rounded-2xl overflow-hidden shadow-lg border border-gray-200 dark:border-slate-700 relative z-0">
             <MapContainer center={[centerLat, centerLon]} zoom={12} style={{ height: '100%', width: '100%' }}>
                 <TileLayer
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
