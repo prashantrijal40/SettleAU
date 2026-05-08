@@ -98,7 +98,7 @@ class MyChatsView(APIView):
         all_rooms = RoomMessage.objects.filter(
             models.Q(room_name__contains=seeker_suffix) | 
             models.Q(room_name__contains=f"_user_") # Catch rooms user owns (filter later)
-        ).values_list('room_name', flat=True).distinct()
+        ).order_by().values_list('room_name', flat=True).distinct()
         
         # 2. Filter rooms to only those the user owns or is seeker in
         my_job_ids = list(JobListing.objects.filter(owner=user).values_list('id', flat=True))
@@ -109,7 +109,7 @@ class MyChatsView(APIView):
         final_room_names = []
         listing_info = [] # List of (type, id_or_slug)
         
-        for room_name in all_rooms:
+        for room_name in set(all_rooms):
             # Format: type_id_user_seekerid
             try:
                 first_under = room_name.find('_')
