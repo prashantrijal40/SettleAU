@@ -59,6 +59,21 @@ export default function Home() {
         setLoading(false);
       });
   }, [currentType, currentLocation, activeFilter, currentQuery]);
+  
+  // Restore scroll position after listings are loaded
+  useEffect(() => {
+    if (!loading && filteredListings.length > 0) {
+        const savedScrollPos = sessionStorage.getItem('home_scroll_pos');
+        if (savedScrollPos) {
+            // Use a small timeout to ensure the DOM has rendered the listings
+            const timer = setTimeout(() => {
+                window.scrollTo(0, parseInt(savedScrollPos));
+                sessionStorage.removeItem('home_scroll_pos'); // Clear it after restoring
+            }, 100);
+            return () => clearTimeout(timer);
+        }
+    }
+  }, [loading, filteredListings]);
 
   const handleSearch = (query: string, type: string, location: string) => {
     setCurrentType(type);

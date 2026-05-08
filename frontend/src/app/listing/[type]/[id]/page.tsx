@@ -19,7 +19,17 @@ function ListingDetailContent() {
     let backText = "Back";
     if (from === 'applications') backText = "Back to Job Applied";
     else if (from === 'room-applications') backText = "Back to Room Applied";
+    else if (from === 'saved') backText = "Back to Saved";
+    else if (from === 'listings') backText = "Back to My Listings";
     else if (from === 'dashboard') backText = "Back to Dashboard";
+
+    const handleBack = () => {
+        if (from && ['applications', 'room-applications', 'saved', 'listings'].includes(from)) {
+            router.push(`/profile?tab=${from}`);
+        } else {
+            router.back();
+        }
+    };
 
     const [currentUser, setCurrentUser] = useState<any>(null);
     const [listing, setListing] = useState<any>(null);
@@ -114,7 +124,7 @@ function ListingDetailContent() {
         <div className="min-h-screen bg-gray-50 py-6 md:py-12 px-4">
             <div className="max-w-4xl mx-auto">
                 <button 
-                    onClick={() => router.back()}
+                    onClick={handleBack}
                     className="mb-6 flex items-center text-indigo-600 hover:text-indigo-800 font-bold transition-colors group"
                 >
                     <ArrowLeft className="w-5 h-5 mr-2 group-hover:-translate-x-1 transition-transform" />
