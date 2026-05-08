@@ -1,15 +1,17 @@
 "use client";
 import { useEffect, useState, useRef, useCallback } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { ChevronLeft, Send, MoreVertical, MessageSquare } from 'lucide-react';
 
 export default function ChatRoom() {
     const params = useParams();
     const router = useRouter();
+    const searchParams = useSearchParams();
     const rawRoom = params.room as string;
     // Extract the technical name from the pretty URL (e.g. "title--room_1_user_3" -> "room_1_user_3")
     const roomName = rawRoom.includes('--') ? rawRoom.split('--').pop()! : rawRoom;
+    const fromParam = searchParams.get('from');
     
     const [messages, setMessages] = useState<{sender: string, message: string, timestamp?: string}[]>([]);
     const [input, setInput] = useState('');
@@ -220,7 +222,13 @@ export default function ChatRoom() {
                 <div className="p-4 md:p-6 bg-white border-b border-gray-100 flex items-center justify-between">
                     <div className="flex items-center gap-2 md:gap-4">
                         <button 
-                            onClick={() => router.back()}
+                            onClick={() => {
+                                if (fromParam === 'messages') {
+                                    router.push('/profile?tab=messages');
+                                } else {
+                                    router.back();
+                                }
+                            }}
                             className="p-2 md:p-3 bg-gray-50 hover:bg-gray-100 rounded-xl md:rounded-2xl transition-all active:scale-95"
                         >
                             <ChevronLeft className="w-4 h-4 md:w-5 md:h-5 text-gray-600" />
