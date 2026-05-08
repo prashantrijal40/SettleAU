@@ -16,10 +16,12 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
         // Check if user already dismissed or granted location
         const savedLocation = localStorage.getItem('user_geolocation');
         const bannerDismissed = localStorage.getItem('location_banner_dismissed');
-        
+
         if (savedLocation) {
+            // Page owner reads localStorage directly to seed currentLocation;
+            // here we only mirror it for the chip UI (no parent callback to
+            // avoid a duplicate fetch).
             setDetectedLocation(savedLocation);
-            onLocationDetected(savedLocation);
             return;
         }
 

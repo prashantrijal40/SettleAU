@@ -19,14 +19,26 @@ export default function Home() {
   const [listings, setListings] = useState<any[]>([]);
   const [filteredListings, setFilteredListings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
   const [currentType, setCurrentType] = useState('job');
   const [currentQuery, setCurrentQuery] = useState('');
   const [currentLocation, setCurrentLocation] = useState('');
+  const [locationReady, setLocationReady] = useState(false);
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
 
   useEffect(() => {
+    const savedLocation = typeof window !== 'undefined'
+      ? localStorage.getItem('user_geolocation')
+      : null;
+    if (savedLocation) {
+      setCurrentLocation(savedLocation);
+    }
+    setLocationReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!locationReady) return;
     setLoading(true);
     let url = `${process.env.NEXT_PUBLIC_API_URL}/api/listings/?t=${new Date().getTime()}`;
     
@@ -58,7 +70,7 @@ export default function Home() {
         console.error(err);
         setLoading(false);
       });
-  }, [currentType, currentLocation, activeFilter, currentQuery]);
+  }, [locationReady, currentType, currentLocation, activeFilter, currentQuery]);
   
   // Restore scroll position after listings are loaded
   useEffect(() => {
