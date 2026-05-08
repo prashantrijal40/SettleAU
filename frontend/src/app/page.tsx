@@ -71,7 +71,12 @@ export default function Home() {
                 sessionStorage.removeItem('home_scroll_pos'); // Clear it after restoring
             }, 100);
             return () => clearTimeout(timer);
+        } else {
+            // If there's no saved position, always ensure we start at the top
+            // This prevents the browser from preserving scroll position near the footer on manual reload
+            window.scrollTo(0, 0);
         }
+
     }
   }, [loading, filteredListings]);
 

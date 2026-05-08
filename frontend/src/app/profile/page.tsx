@@ -356,7 +356,7 @@ function ProfileDashboardContent() {
                             {chats.map(chat => (
                                 <Link 
                                     key={chat.room_name} 
-                                    href={`/chat/${slugify(chat.title)}--${chat.room_name}`}
+                                    href={`/chat/${slugify(chat.title)}--${chat.room_name}?from=messages`}
                                     className="bg-white p-4 md:p-6 rounded-2xl md:rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between group"
                                 >
                                 <div className="flex items-center space-x-4 md:space-x-5">
