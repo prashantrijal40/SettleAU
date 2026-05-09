@@ -141,17 +141,33 @@ class JobViewSet(viewsets.ModelViewSet):
         user = request.user
         if JobApplication.objects.filter(job=job, applicant=user).exists():
             return Response({'detail': 'You have already applied for this job.'}, status=400)
-        
-        JobApplication.objects.create(job=job, applicant=user)
+
+        application = JobApplication(
+            job=job,
+            applicant=user,
+            cover_letter=request.data.get('cover_letter', '') or '',
+            phone=request.data.get('phone', '') or '',
+            contact_email=request.data.get('contact_email', '') or '',
+            years_experience=request.data.get('years_experience', '') or '',
+        )
+        # Optional date
+        avail = request.data.get('available_start') or None
+        if avail:
+            application.available_start = avail
+        # Optional resume file
+        resume = request.FILES.get('resume')
+        if resume:
+            application.resume = resume
+        application.save()
         SeekerProfile.objects.get_or_create(user=user)
-        
+
         from users.models import Notification
         Notification.objects.create(
             user=job.owner,
             message=f"New application received for {job.title}!",
             target_url=f"/listing/job/{job.slug or job.id}/applications"
         )
-        
+
         return Response({'detail': 'Successfully applied!'}, status=201)
 
 class MyApplicationsView(APIView):
@@ -375,60 +391,118 @@ class MySavedListingsView(APIView):
         all_listings = list(chain(job_data, room_data))
         return Response(all_listings)
 
+def _resume_url(request, app):
+    if not app.resume:
+        return None
+    try:
+        url = app.resume.url
+    except Exception:
+        return None
+    if request and url and not url.startswith('http'):
+        return request.build_absolute_uri(url)
+    return url
+
+
+def _serialize_job_app(app, request, listing_title=None, listing_slug=None, listing_id=None):
+    return {
+        'id': app.id,
+        'applicant_id': app.applicant.id,
+        'applicant_name': app.applicant.display_name,
+        'applicant_email': app.applicant.email,
+        'applicant_is_verified': getattr(app.applicant, 'is_verified', False),
+        'applied_at': app.applied_at.isoformat(),
+        'status': app.status,
+        'listing_type': 'job',
+        'listing_id': listing_id if listing_id is not None else app.job_id,
+        'listing_slug': listing_slug if listing_slug is not None else app.job.slug,
+        'listing_title': listing_title if listing_title is not None else app.job.title,
+        # Application detail fields
+        'cover_letter': app.cover_letter or '',
+        'resume_url': _resume_url(request, app),
+        'phone': app.phone or '',
+        'contact_email': app.contact_email or '',
+        'years_experience': app.years_experience or '',
+        'available_start': app.available_start.isoformat() if app.available_start else None,
+    }
+
+
+def _serialize_room_app(app, request, listing_title=None, listing_slug=None, listing_id=None):
+    return {
+        'id': app.id,
+        'applicant_id': app.applicant.id,
+        'applicant_name': app.applicant.display_name,
+        'applicant_email': app.applicant.email,
+        'applicant_is_verified': getattr(app.applicant, 'is_verified', False),
+        'applied_at': app.applied_at.isoformat(),
+        'status': app.status,
+        'listing_type': 'room',
+        'listing_id': listing_id if listing_id is not None else app.room_id,
+        'listing_slug': listing_slug if listing_slug is not None else app.room.slug,
+        'listing_title': listing_title if listing_title is not None else app.room.title,
+        # Application detail fields
+        'message': app.message or '',
+        'phone': app.phone or '',
+        'contact_email': app.contact_email or '',
+        'occupation': app.occupation or '',
+        'monthly_income': app.monthly_income or '',
+        'move_in_date': app.move_in_date.isoformat() if app.move_in_date else None,
+    }
+
+
 class ListingApplicationsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-    
+
     def get(self, request, pk):
         try:
-            # pk could be id (int) or slug (str)
             if isinstance(pk, int) or (isinstance(pk, str) and pk.isdigit()):
                 job = JobListing.objects.get(id=pk, owner=request.user)
             else:
                 job = JobListing.objects.get(slug=pk, owner=request.user)
-                
-            apps = JobApplication.objects.filter(job=job).order_by('-applied_at')
-            data = []
-            for app in apps:
-                data.append({
-                    'id': app.id,
-                    'applicant_id': app.applicant.id,
-                    'applicant_name': app.applicant.display_name,
-                    'applicant_email': app.applicant.email,
-                    'applied_at': app.applied_at.isoformat(),
-                    'status': app.status,
-                    'listing_title': job.title
-                })
-            return Response(data)
+
+            apps = JobApplication.objects.filter(job=job).select_related('applicant').order_by('-applied_at')
+            return Response([_serialize_job_app(app, request, listing_title=job.title, listing_slug=job.slug, listing_id=job.id) for app in apps])
         except JobListing.DoesNotExist:
             from django.http import Http404
             raise Http404("Job listing not found or you are not the owner")
 
+
 class RoomApplicationsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-    
+
     def get(self, request, pk):
         try:
             if isinstance(pk, int) or (isinstance(pk, str) and pk.isdigit()):
                 room = RoomListing.objects.get(id=pk, owner=request.user)
             else:
                 room = RoomListing.objects.get(slug=pk, owner=request.user)
-                
-            apps = RoomApplication.objects.filter(room=room).order_by('-applied_at')
-            data = []
-            for app in apps:
-                data.append({
-                    'id': app.id,
-                    'applicant_id': app.applicant.id,
-                    'applicant_name': app.applicant.display_name,
-                    'applicant_email': app.applicant.email,
-                    'applied_at': app.applied_at.isoformat(),
-                    'status': app.status,
-                    'listing_title': room.title
-                })
-            return Response(data)
+
+            apps = RoomApplication.objects.filter(room=room).select_related('applicant').order_by('-applied_at')
+            return Response([_serialize_room_app(app, request, listing_title=room.title, listing_slug=room.slug, listing_id=room.id) for app in apps])
         except RoomListing.DoesNotExist:
             from django.http import Http404
             raise Http404("Room listing not found or you are not the owner")
+
+
+class ReceivedApplicationsView(APIView):
+    """All applications received across every listing the requesting user owns."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        job_apps = (JobApplication.objects
+                    .filter(job__owner=user)
+                    .select_related('applicant', 'job')
+                    .order_by('-applied_at'))
+        room_apps = (RoomApplication.objects
+                     .filter(room__owner=user)
+                     .select_related('applicant', 'room')
+                     .order_by('-applied_at'))
+
+        data = [_serialize_job_app(a, request) for a in job_apps]
+        data.extend(_serialize_room_app(a, request) for a in room_apps)
+        # Sort combined list by applied_at desc
+        data.sort(key=lambda x: x.get('applied_at') or '', reverse=True)
+        return Response(data)
 
 class UpdateApplicationStatusView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -496,17 +570,29 @@ class RoomViewSet(viewsets.ModelViewSet):
         user = request.user
         if RoomApplication.objects.filter(room=room, applicant=user).exists():
             return Response({'detail': 'You have already applied for this room.'}, status=400)
-        
-        RoomApplication.objects.create(room=room, applicant=user)
+
+        application = RoomApplication(
+            room=room,
+            applicant=user,
+            message=request.data.get('message', '') or '',
+            phone=request.data.get('phone', '') or '',
+            contact_email=request.data.get('contact_email', '') or '',
+            occupation=request.data.get('occupation', '') or '',
+            monthly_income=request.data.get('monthly_income', '') or '',
+        )
+        move_in = request.data.get('move_in_date') or None
+        if move_in:
+            application.move_in_date = move_in
+        application.save()
         SeekerProfile.objects.get_or_create(user=user)
-        
+
         from users.models import Notification
         Notification.objects.create(
             user=room.owner,
             message=f"New application received for your room: {room.title}!",
             target_url=f"/listing/room/{room.slug or room.id}/applications"
         )
-        
+
         return Response({'detail': 'Successfully applied!'}, status=201)
 
 class ExportListingsView(APIView):

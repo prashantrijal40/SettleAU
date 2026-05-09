@@ -121,16 +121,16 @@ export default function ListingCard({
                 )}
             </div>
             <div className="p-6 flex-grow flex flex-col bg-white dark:bg-slate-900">
-                <div className="flex justify-between items-start mb-3">
-                    <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100 leading-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors flex items-center gap-2">
-                        {listing.title}
-                        {listing.owner_is_verified && <BadgeCheck className="text-blue-500 dark:text-blue-400 w-5 h-5" />}
+                <div className="flex justify-between items-start mb-3 gap-2 min-w-0">
+                    <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100 leading-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors flex items-start gap-2 min-w-0 flex-1">
+                        <span className="line-clamp-2 break-words min-w-0">{listing.title}</span>
+                        {listing.owner_is_verified && <BadgeCheck className="text-blue-500 dark:text-blue-400 w-5 h-5 shrink-0 mt-0.5" />}
                     </h2>
                 </div>
 
-                <div className="flex items-center text-gray-500 dark:text-slate-400 text-sm mb-4 font-medium">
-                    <MapPin className="w-4 h-4 mr-1 text-indigo-500 dark:text-indigo-400" />
-                    <span className="truncate">{listing.location}</span>
+                <div className="flex items-center text-gray-500 dark:text-slate-400 text-sm mb-4 font-medium min-w-0">
+                    <MapPin className="w-4 h-4 mr-1 text-indigo-500 dark:text-indigo-400 shrink-0" />
+                    <span className="truncate min-w-0">{listing.location}</span>
                 </div>
 
                 <p className="text-gray-600 dark:text-slate-300 mb-6 line-clamp-2 text-sm leading-relaxed break-words whitespace-normal overflow-hidden">{plainDesc}</p>

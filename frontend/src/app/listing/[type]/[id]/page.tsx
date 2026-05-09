@@ -2,7 +2,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import axios from 'axios';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon, UserCircle, ArrowLeft, BadgeCheck } from 'lucide-react';
+import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon, UserCircle, ArrowLeft, BadgeCheck, Mail, Phone } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 
@@ -59,33 +59,13 @@ function ListingDetailContent() {
             });
     }, [type, id]);
 
-    const handleAction = async () => {
+    const goToApply = () => {
         const token = localStorage.getItem('access_token');
         if (!token) {
-            alert('You must be logged in to apply or message!');
-            router.push(`/login?redirect=/listing/${type}/${id}`);
+            router.push(`/login?redirect=/listing/${type}/${id}/apply`);
             return;
         }
-
-        if (type === 'room') {
-            try {
-                await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/rooms/${id}/apply/`, {}, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                setActionMessage('Application submitted successfully!');
-            } catch (err: any) {
-                setActionMessage(err.response?.data?.detail || 'Failed to apply.');
-            }
-        } else {
-            try {
-                await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/jobs/${id}/apply/`, {}, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                setActionMessage('Application submitted successfully!');
-            } catch (err: any) {
-                setActionMessage(err.response?.data?.detail || 'Failed to apply.');
-            }
-        }
+        router.push(`/listing/${type}/${id}/apply`);
     };
 
     const slugify = (text: string) => {
@@ -262,70 +242,103 @@ function ListingDetailContent() {
                     )}
 
                     {/* Contact Information Section */}
-                    <div className="mb-10 bg-gray-50/50 dark:bg-slate-950/50 rounded-3xl p-6 md:p-8 border border-gray-100 dark:border-slate-800">
-                        <h3 className="text-lg md:text-xl font-black text-gray-900 dark:text-slate-100 mb-6 flex items-center">
-                            <UserCircle className="w-6 h-6 mr-2 text-indigo-600" /> 
-                            Contact Info
-                        </h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                            <div className="space-y-4">
-                                <div>
-                                    <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-1">Posted By</p>
-                                    <p className="text-base md:text-lg font-bold text-gray-900 dark:text-slate-100 flex items-center">
-                                        {listing.owner_details?.company_name || `${listing.owner_details?.first_name} ${listing.owner_details?.last_name}` || listing.owner_details?.display_name || 'Anonymous User'}
-                                        {listing.owner_details?.is_verified && (
-                                            <span title="Verified user" className="ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300">
-                                                <BadgeCheck className="w-3.5 h-3.5" />
-                                            </span>
-                                        )}
-                                    </p>
-                                </div>
-                                {listing.owner_details?.company_name && (
-                                    <div>
-                                        <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-1">Company</p>
-                                        <p className="text-base md:text-lg font-bold text-gray-900 dark:text-slate-100">{listing.owner_details.company_name}</p>
+                    {(() => {
+                        const od = listing.owner_details || {};
+                        const fullName = od.company_name || [od.first_name, od.last_name].filter(Boolean).join(' ') || od.display_name || 'Anonymous User';
+                        const initials = (fullName.match(/\b\w/g) || []).slice(0, 2).join('').toUpperCase();
+                        return (
+                            <div className="mb-10 bg-gradient-to-br from-indigo-50/40 to-white dark:from-indigo-500/5 dark:to-slate-950/50 rounded-2xl md:rounded-3xl p-5 md:p-6 border border-gray-100 dark:border-slate-800">
+                                <div className="flex items-start gap-4 mb-5">
+                                    <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center font-black text-lg md:text-xl shadow-lg shadow-indigo-200 dark:shadow-indigo-900/40 shrink-0">
+                                        {initials || <UserCircle className="w-7 h-7" />}
                                     </div>
-                                )}
-                            </div>
-                            <div className="space-y-4">
-                                <div>
-                                    <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-1">Email</p>
-                                    {listing.owner_details?.contact_email ? (
-                                        <a href={`mailto:${listing.owner_details.contact_email}`} className="text-base md:text-lg font-bold text-indigo-600 hover:underline break-all">
-                                            {listing.owner_details.contact_email}
-                                        </a>
-                                    ) : (
-                                        <p className="text-gray-500 dark:text-slate-400 italic text-sm">Not shared</p>
-                                    )}
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-0.5">Posted by</p>
+                                        <h3 className="text-base md:text-lg font-black text-gray-900 dark:text-slate-100 flex items-center gap-2 flex-wrap">
+                                            <span className="break-words">{fullName}</span>
+                                            {od.is_verified && (
+                                                <span title="Verified user" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 text-[10px] font-black uppercase tracking-wider">
+                                                    <BadgeCheck className="w-3.5 h-3.5" /> Verified
+                                                </span>
+                                            )}
+                                        </h3>
+                                        {od.company_name && (od.first_name || od.display_name) && (
+                                            <p className="text-xs md:text-sm text-gray-500 dark:text-slate-400 font-medium mt-0.5">
+                                                {[od.first_name, od.last_name].filter(Boolean).join(' ') || od.display_name}
+                                            </p>
+                                        )}
+                                    </div>
                                 </div>
-                                <div>
-                                    <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-1">Phone</p>
-                                    {listing.owner_details?.phone_number ? (
-                                        <a href={`tel:${listing.owner_details.phone_number}`} className="text-base md:text-lg font-bold text-indigo-600 hover:underline">
-                                            {listing.owner_details.phone_number}
-                                        </a>
-                                    ) : (
-                                        <p className="text-gray-500 dark:text-slate-400 italic text-sm">Not shared</p>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
 
-                    <div className="border-t border-gray-100 dark:border-slate-800 pt-8 flex flex-col md:flex-row items-stretch md:items-center justify-center gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    {od.contact_email ? (
+                                        <a
+                                            href={`mailto:${od.contact_email}`}
+                                            className="flex items-center gap-3 p-3 md:p-3.5 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-xl hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/30 dark:hover:bg-indigo-500/10 transition-colors group min-w-0"
+                                        >
+                                            <span className="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                                                <Mail className="w-4 h-4" />
+                                            </span>
+                                            <span className="flex-1 min-w-0">
+                                                <span className="block text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest">Email</span>
+                                                <span className="block text-sm font-bold text-gray-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors truncate">{od.contact_email}</span>
+                                            </span>
+                                        </a>
+                                    ) : (
+                                        <div className="flex items-center gap-3 p-3 md:p-3.5 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-xl min-w-0">
+                                            <span className="w-9 h-9 rounded-lg bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500 flex items-center justify-center shrink-0">
+                                                <Mail className="w-4 h-4" />
+                                            </span>
+                                            <span className="flex-1 min-w-0">
+                                                <span className="block text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest">Email</span>
+                                                <span className="block text-xs font-medium text-gray-400 dark:text-slate-500 italic">Not shared — message instead</span>
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    {od.phone_number ? (
+                                        <a
+                                            href={`tel:${od.phone_number}`}
+                                            className="flex items-center gap-3 p-3 md:p-3.5 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-xl hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/30 dark:hover:bg-indigo-500/10 transition-colors group min-w-0"
+                                        >
+                                            <span className="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                                                <Phone className="w-4 h-4" />
+                                            </span>
+                                            <span className="flex-1 min-w-0">
+                                                <span className="block text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest">Phone</span>
+                                                <span className="block text-sm font-bold text-gray-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors truncate">{od.phone_number}</span>
+                                            </span>
+                                        </a>
+                                    ) : (
+                                        <div className="flex items-center gap-3 p-3 md:p-3.5 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-xl min-w-0">
+                                            <span className="w-9 h-9 rounded-lg bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500 flex items-center justify-center shrink-0">
+                                                <Phone className="w-4 h-4" />
+                                            </span>
+                                            <span className="flex-1 min-w-0">
+                                                <span className="block text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest">Phone</span>
+                                                <span className="block text-xs font-medium text-gray-400 dark:text-slate-500 italic">Not shared — message instead</span>
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        );
+                    })()}
+
+                    <div className="border-t border-gray-100 dark:border-slate-800 pt-8 flex flex-col md:flex-row items-stretch md:items-center justify-center gap-3 md:gap-4">
                         <button
-                            onClick={handleAction}
-                            className={`w-full md:w-auto px-10 py-4 rounded-xl font-bold text-base md:text-lg text-white shadow-lg transition transform active:scale-95 ${isJob ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/30' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'
-                                } flex items-center justify-center`}
+                            onClick={goToApply}
+                            className={`w-full md:w-auto px-8 md:px-10 py-3.5 md:py-4 rounded-xl font-black text-base md:text-lg text-white shadow-lg transition transform active:scale-95 ${isJob ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/30' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'
+                                } flex items-center justify-center gap-2`}
                         >
-                            <CheckCircle2 className="w-5 h-5 mr-2" /> Apply Now
+                            <CheckCircle2 className="w-5 h-5" /> {isJob ? 'Apply for this job' : 'Apply for this room'}
                         </button>
                         <button
                             onClick={handleChatNavigation}
-                            className={`w-full md:w-auto px-10 py-4 rounded-xl font-bold text-base md:text-lg shadow-sm transition transform active:scale-95 ${isJob ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
-                                } flex items-center justify-center`}
+                            className={`w-full md:w-auto px-8 md:px-10 py-3.5 md:py-4 rounded-xl font-black text-base md:text-lg shadow-sm transition transform active:scale-95 ${isJob ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 hover:bg-indigo-100 dark:hover:bg-indigo-500/20' : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 hover:bg-emerald-100 dark:hover:bg-emerald-500/20'
+                                } flex items-center justify-center gap-2`}
                         >
-                            <MessageCircle className="w-5 h-5 mr-2" /> Live Chat
+                            <MessageCircle className="w-5 h-5" /> Message owner
                         </button>
                     </div>
                     {actionMessage && (
