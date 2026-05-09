@@ -80,7 +80,7 @@ class JobSerializer(serializers.ModelSerializer):
     class Meta:
         model = JobListing
         fields = '__all__'
-        read_only_fields = ['owner']
+        read_only_fields = ['owner', 'latitude', 'longitude']
 
     def create(self, validated_data):
         user = self.context['request'].user
@@ -127,7 +127,7 @@ class RoomSerializer(serializers.ModelSerializer):
     class Meta:
         model = RoomListing
         fields = '__all__'
-        read_only_fields = ['owner']
+        read_only_fields = ['owner', 'latitude', 'longitude']
 
     def create(self, validated_data):
         user = self.context['request'].user

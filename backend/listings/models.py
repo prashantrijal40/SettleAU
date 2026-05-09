@@ -4,7 +4,33 @@ from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelatio
 from django.contrib.contenttypes.models import ContentType
 
 from django.utils.text import slugify
+import logging
 import uuid
+
+logger = logging.getLogger(__name__)
+
+
+def geocode_location(location: str):
+    """Best-effort Australia geocode via Nominatim. Returns (lat, lon) or (None, None)."""
+    if not location:
+        return None, None
+    try:
+        import requests
+        q = location if 'australia' in location.lower() else f"{location}, Australia"
+        res = requests.get(
+            'https://nominatim.openstreetmap.org/search',
+            params={'format': 'json', 'q': q, 'limit': 1, 'countrycodes': 'au', 'email': 'info@settleau.com'},
+            headers={'User-Agent': 'SettleAU/1.0 (info@settleau.com)'},
+            timeout=4,
+        )
+        if res.ok:
+            data = res.json()
+            if data:
+                return float(data[0]['lat']), float(data[0]['lon'])
+    except Exception as e:
+        logger.warning("geocode_location failed for %r: %s", location, e)
+    return None, None
+
 
 class BaseListing(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='%(class)ss')
@@ -12,6 +38,8 @@ class BaseListing(models.Model):
     slug = models.SlugField(max_length=300, unique=True, blank=True, null=True)
     description = models.TextField()
     location = models.CharField(max_length=255, db_index=True)
+    latitude = models.FloatField(blank=True, null=True)
+    longitude = models.FloatField(blank=True, null=True)
     cover_image = models.ImageField(upload_to='listing_images/', blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=True, db_index=True)
@@ -19,12 +47,25 @@ class BaseListing(models.Model):
     class Meta:
         abstract = True
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._initial_location = self.location
+
     def save(self, *args, **kwargs):
         if not self.slug:
             base_slug = slugify(self.title)
-            # Add a short unique suffix to avoid collisions
             self.slug = f"{base_slug}-{str(uuid.uuid4())[:8]}"
+
+        location_changed = self.location != getattr(self, '_initial_location', None)
+        needs_geocode = self.location and (self.latitude is None or self.longitude is None or location_changed)
+        if needs_geocode:
+            lat, lon = geocode_location(self.location)
+            if lat is not None and lon is not None:
+                self.latitude = lat
+                self.longitude = lon
+
         super().save(*args, **kwargs)
+        self._initial_location = self.location
 
     def __str__(self):
         return self.title

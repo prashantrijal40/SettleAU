@@ -108,19 +108,19 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                         )}
                     </button>
                     {showNotifications && (
-                        <div className="fixed sm:absolute right-4 sm:right-0 top-20 sm:top-auto sm:mt-3 w-[calc(100vw-32px)] sm:w-80 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-200">
-                            <div className="px-4 py-3 border-b border-gray-50 flex justify-between items-center">
+                        <div className="fixed sm:absolute right-4 sm:right-0 top-20 sm:top-auto sm:mt-3 w-[calc(100vw-32px)] sm:w-80 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl ring-1 ring-gray-100 dark:ring-slate-700 border border-gray-100 dark:border-slate-700 py-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-200">
+                            <div className="px-4 py-3 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
                                 <span className="font-black text-gray-900 dark:text-slate-100 text-sm uppercase tracking-tighter">Notifications</span>
-                                <span className="text-xs font-bold text-indigo-600 cursor-pointer hover:underline" onClick={() => setNotifications([])}>Clear all</span>
+                                <button type="button" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline" onClick={() => setNotifications([])}>Clear all</button>
                             </div>
                             <div className="max-h-[60vh] sm:max-h-96 overflow-y-auto">
                                 {notifications.length === 0 ? (
                                     <div className="px-4 py-12 text-center text-gray-400 dark:text-slate-500 italic text-sm">No new notifications</div>
                                 ) : (
                                     notifications.map(n => (
-                                        <div key={n.id} onClick={() => handleNotificationClick(n)} className="px-5 py-4 hover:bg-indigo-50/30 border-b border-gray-50 last:border-0 cursor-pointer group transition-colors">
-                                            <p className="text-sm text-gray-800 dark:text-slate-200 group-hover:text-indigo-700 transition leading-relaxed font-medium">{n.message}</p>
-                                            <span className="text-[10px] text-gray-400 dark:text-slate-500 uppercase font-black mt-2 block tracking-widest">{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                        <div key={n.id} onClick={() => handleNotificationClick(n)} className="px-5 py-4 hover:bg-indigo-50 dark:hover:bg-slate-800/70 border-b border-gray-50 dark:border-slate-800 last:border-0 cursor-pointer group transition-colors">
+                                            <p className="text-sm text-gray-800 dark:text-slate-100 group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition leading-relaxed font-medium">{n.message}</p>
+                                            <span className="text-[10px] text-gray-400 dark:text-slate-400 uppercase font-black mt-2 block tracking-widest">{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                         </div>
                                     ))
                                 )}
@@ -158,20 +158,20 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                             )}
                         </button>
                         {showNotifications && (
-                            <div className="absolute right-0 md:right-0 mt-3 w-[280px] sm:w-80 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                                <div className="px-4 py-2 border-b border-gray-50 flex justify-between items-center">
+                            <div className="absolute right-0 md:right-0 mt-3 w-[280px] sm:w-80 bg-white dark:bg-slate-900 rounded-xl shadow-2xl ring-1 ring-gray-100 dark:ring-slate-700 border border-gray-100 dark:border-slate-700 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                                <div className="px-4 py-2 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
                                     <span className="font-bold text-gray-900 dark:text-slate-100 text-sm">Notifications</span>
-                                    <span className="text-xs text-indigo-600 cursor-pointer hover:underline" onClick={() => setNotifications([])}>Clear all</span>
+                                    <button type="button" className="text-xs text-indigo-600 dark:text-indigo-400 cursor-pointer hover:underline" onClick={() => setNotifications([])}>Clear all</button>
                                 </div>
                                 <div className="max-h-64 overflow-y-auto">
                                     {notifications.length === 0 ? (
                                         <div className="px-4 py-8 text-xs md:text-sm text-center text-gray-400 dark:text-slate-500 italic">No new notifications</div>
                                     ) : (
                                         notifications.map(n => (
-                                            <div key={n.id} onClick={() => handleNotificationClick(n)} className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800 border-b border-gray-50 last:border-0 text-sm cursor-pointer group transition-colors">
-                                                <p className="text-gray-800 dark:text-slate-200 group-hover:text-indigo-600 transition leading-snug">{n.message}</p>
+                                            <div key={n.id} onClick={() => handleNotificationClick(n)} className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800/70 border-b border-gray-50 dark:border-slate-800 last:border-0 text-sm cursor-pointer group transition-colors">
+                                                <p className="text-gray-800 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition leading-snug">{n.message}</p>
                                                 <div className="flex justify-between items-center mt-2">
-                                                    <span className="text-[10px] text-gray-400 dark:text-slate-500 uppercase font-medium">{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                                    <span className="text-[10px] text-gray-400 dark:text-slate-400 uppercase font-medium">{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                                 </div>
                                             </div>
                                         ))

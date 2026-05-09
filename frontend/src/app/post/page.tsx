@@ -190,18 +190,18 @@ function PostAdContent() {
     if (loading) return <div className="min-h-screen flex flex-col items-center justify-center text-indigo-600 dark:text-indigo-300 font-bold bg-gray-50 dark:bg-slate-950"><Loader2 className="w-10 h-10 animate-spin mb-4" /> Loading Listing Details...</div>;
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 dark:from-slate-950 dark:to-slate-900 py-12 px-4 text-gray-900 dark:text-slate-100 font-sans">
+        <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 dark:from-slate-950 dark:to-slate-900 py-6 md:py-12 px-4 text-gray-900 dark:text-slate-100 font-sans">
             <div className="max-w-4xl mx-auto">
-                <div className="text-center mb-10">
-                    <h1 className="text-4xl font-black text-indigo-900 dark:text-indigo-300 mb-4 tracking-tight">
+                <div className="text-center mb-6 md:mb-10">
+                    <h1 className="text-2xl md:text-4xl font-black text-indigo-900 dark:text-indigo-300 mb-3 md:mb-4 tracking-tight">
                         {isEdit ? 'Edit Your Listing' : 'Create a New Listing'}
                     </h1>
-                    <p className="text-gray-500 dark:text-slate-400 text-lg max-w-2xl mx-auto">
+                    <p className="text-gray-500 dark:text-slate-400 text-sm md:text-lg max-w-2xl mx-auto">
                         {isEdit ? 'Update the details below to refresh your listing on SettleAU.' : 'Fill out the details below to publish your ad to our marketplace.'}
                     </p>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 p-8 sm:p-10 rounded-3xl shadow-xl border border-gray-100 dark:border-slate-800 relative overflow-hidden">
+                <div className="bg-white dark:bg-slate-900 p-5 sm:p-8 md:p-10 rounded-2xl md:rounded-3xl shadow-xl border border-gray-100 dark:border-slate-800 relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50 dark:bg-indigo-900/20 rounded-full blur-3xl -z-10 opacity-50 transform translate-x-1/2 -translate-y-1/2"></div>
 
                     {!isEdit && (

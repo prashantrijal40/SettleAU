@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, Suspense } from 'react';
 import axios from 'axios';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ListingCard from '../../components/ListingCard';
-import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Loader2, Briefcase, Home } from 'lucide-react';
+import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Loader2, Briefcase, Home, Eye, BadgeCheck, Clock } from 'lucide-react';
 import Link from 'next/link';
 
 function ProfileDashboardContent() {
@@ -186,6 +186,21 @@ function ProfileDashboardContent() {
             .trim();
     };
 
+    const statusBadgeClass = (status: string) => {
+        const s = (status || '').toLowerCase();
+        if (s === 'approved' || s === 'accepted')
+            return 'bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30';
+        if (s === 'rejected' || s === 'declined')
+            return 'bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30';
+        return 'bg-amber-100 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30';
+    };
+
+    const buildChatHref = (kind: 'job' | 'room', listingSlug: string | undefined, listingId: any, title: string) => {
+        const slugOrId = listingSlug || listingId;
+        const tech = `${kind}_${slugOrId}_user_${profile.id}`;
+        return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applications' : 'room-applications'}`;
+    };
+
     if (loading) {
         return <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-slate-950 text-gray-500 dark:text-slate-400 font-bold">Loading your dashboard...</div>;
     }
@@ -202,7 +217,15 @@ function ProfileDashboardContent() {
                             </div>
                         </div>
                         <div>
-                            <h1 className="text-xl md:text-3xl font-black text-gray-900 dark:text-slate-100 tracking-tight">Welcome, {profile.display_name || profile.first_name || 'User'}</h1>
+                            <h1 className="text-xl md:text-3xl font-black text-gray-900 dark:text-slate-100 tracking-tight flex items-center gap-2">
+                                Welcome, {profile.display_name || profile.first_name || 'User'}
+                                {profile.is_verified && (
+                                    <span title="Verified user" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 text-[10px] md:text-xs font-black uppercase tracking-wider">
+                                        <BadgeCheck className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                                        Verified
+                                    </span>
+                                )}
+                            </h1>
                             <p className="text-xs md:text-base text-gray-500 dark:text-slate-400 font-medium">Manage your active listings and profile preferences</p>
                         </div>
                     </div>
@@ -389,24 +412,37 @@ function ProfileDashboardContent() {
                             <p className="text-sm md:text-base text-gray-500 dark:text-slate-400 font-medium max-w-sm mx-auto">You haven't applied to any jobs yet. Browse listings to get started!</p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
+                        <div className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl border border-gray-100 dark:border-slate-800 shadow-sm overflow-hidden divide-y divide-gray-100 dark:divide-slate-800">
                             {applications.map(app => (
-                                <div key={app.id} className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl border border-gray-100 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
-                                    <div className="p-5 md:p-6 flex-1">
-                                        <div className="flex justify-between items-start mb-4">
-                                            <h4 className="text-lg md:text-xl font-black text-gray-900 dark:text-slate-100 line-clamp-2">{app.job_title}</h4>
-                                            <span className={`px-2 md:px-3 py-1 rounded-full text-[8px] md:text-[10px] font-black uppercase tracking-widest shrink-0 ${
-                                                app.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 
-                                                app.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700'
-                                            }`}>
-                                                {app.status}
+                                <div key={app.id} className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4 md:p-5 hover:bg-gray-50 dark:hover:bg-slate-800/40 transition-colors">
+                                    <div className="hidden sm:flex w-10 h-10 md:w-11 md:h-11 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 items-center justify-center shrink-0">
+                                        <Briefcase className="w-5 h-5" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                                            <h4 className="text-sm md:text-base font-black text-gray-900 dark:text-slate-100 truncate">{app.job_title}</h4>
+                                            <span className={`px-2 py-0.5 rounded-full text-[9px] md:text-[10px] font-black uppercase tracking-widest shrink-0 ${statusBadgeClass(app.status)}`}>
+                                                {app.status || 'pending'}
                                             </span>
                                         </div>
-                                        <p className="text-gray-500 dark:text-slate-400 font-medium text-xs md:text-sm line-clamp-3 mb-6">Applied on {formatDate(app.created_at)}</p>
+                                        <p className="flex items-center gap-1.5 text-gray-500 dark:text-slate-400 font-medium text-[11px] md:text-xs">
+                                            <Clock className="w-3 h-3" /> Applied on {formatDate(app.applied_at || app.created_at)}
+                                        </p>
                                     </div>
-                                    <Link href={`/listing/job/${app.job}?from=applications`} className="block w-full py-3 md:py-4 bg-gray-50 dark:bg-slate-950 text-center font-black text-xs md:text-sm text-gray-700 dark:text-slate-300 hover:bg-indigo-600 hover:text-white transition-all border-t border-gray-100 dark:border-slate-800">
-                                        View Application
-                                    </Link>
+                                    <div className="flex items-center gap-2 sm:shrink-0">
+                                        <Link
+                                            href={`/listing/job/${app.job_slug || app.job}?from=applications`}
+                                            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-gray-50 hover:bg-gray-100 text-gray-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition-colors"
+                                        >
+                                            <Eye className="w-4 h-4" /> View
+                                        </Link>
+                                        <Link
+                                            href={buildChatHref('job', app.job_slug, app.job, app.job_title)}
+                                            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
+                                        >
+                                            <MessageCircle className="w-4 h-4" /> Chat
+                                        </Link>
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -424,24 +460,37 @@ function ProfileDashboardContent() {
                             <p className="text-sm md:text-base text-gray-500 dark:text-slate-400 font-medium max-w-sm mx-auto">You haven't applied for any rooms yet. Browse listings to find your next home!</p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
+                        <div className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl border border-gray-100 dark:border-slate-800 shadow-sm overflow-hidden divide-y divide-gray-100 dark:divide-slate-800">
                             {roomApplications.map(app => (
-                                <div key={app.id} className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl border border-gray-100 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
-                                    <div className="p-5 md:p-6 flex-1">
-                                        <div className="flex justify-between items-start mb-4">
-                                            <h4 className="text-lg md:text-xl font-black text-gray-900 dark:text-slate-100 line-clamp-2">{app.room_title}</h4>
-                                            <span className={`px-2 md:px-3 py-1 rounded-full text-[8px] md:text-[10px] font-black uppercase tracking-widest shrink-0 ${
-                                                app.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 
-                                                app.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700'
-                                            }`}>
-                                                {app.status}
+                                <div key={app.id} className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4 md:p-5 hover:bg-gray-50 dark:hover:bg-slate-800/40 transition-colors">
+                                    <div className="hidden sm:flex w-10 h-10 md:w-11 md:h-11 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 items-center justify-center shrink-0">
+                                        <Home className="w-5 h-5" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                                            <h4 className="text-sm md:text-base font-black text-gray-900 dark:text-slate-100 truncate">{app.room_title}</h4>
+                                            <span className={`px-2 py-0.5 rounded-full text-[9px] md:text-[10px] font-black uppercase tracking-widest shrink-0 ${statusBadgeClass(app.status)}`}>
+                                                {app.status || 'pending'}
                                             </span>
                                         </div>
-                                        <p className="text-gray-500 dark:text-slate-400 font-medium text-xs md:text-sm line-clamp-3 mb-6">Applied on {formatDate(app.created_at)}</p>
+                                        <p className="flex items-center gap-1.5 text-gray-500 dark:text-slate-400 font-medium text-[11px] md:text-xs">
+                                            <Clock className="w-3 h-3" /> Applied on {formatDate(app.applied_at || app.created_at)}
+                                        </p>
                                     </div>
-                                    <Link href={`/listing/room/${app.room}?from=room-applications`} className="block w-full py-3 md:py-4 bg-gray-50 dark:bg-slate-950 text-center font-black text-xs md:text-sm text-gray-700 dark:text-slate-300 hover:bg-indigo-600 hover:text-white transition-all border-t border-gray-100 dark:border-slate-800">
-                                        View Listing
-                                    </Link>
+                                    <div className="flex items-center gap-2 sm:shrink-0">
+                                        <Link
+                                            href={`/listing/room/${app.room_slug || app.room}?from=room-applications`}
+                                            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-gray-50 hover:bg-gray-100 text-gray-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition-colors"
+                                        >
+                                            <Eye className="w-4 h-4" /> View
+                                        </Link>
+                                        <Link
+                                            href={buildChatHref('room', app.room_slug, app.room, app.room_title)}
+                                            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
+                                        >
+                                            <MessageCircle className="w-4 h-4" /> Chat
+                                        </Link>
+                                    </div>
                                 </div>
                             ))}
                         </div>
