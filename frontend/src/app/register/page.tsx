@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
-import { Mail, Lock, UserPlus, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Mail, Lock, UserPlus, CheckCircle2, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 
 // --- SVG Icons for Social Buttons ---
@@ -24,6 +24,9 @@ const FacebookIcon = () => (
 export default function Register() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
     const [message, setMessage] = useState('');
     const [isError, setIsError] = useState(false);
     const [socialLoading, setSocialLoading] = useState<string | null>(null);
@@ -31,6 +34,16 @@ export default function Register() {
 
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (password.length < 8) {
+            setMessage('Password must be at least 8 characters.');
+            setIsError(true);
+            return;
+        }
+        if (password !== confirmPassword) {
+            setMessage('Passwords do not match.');
+            setIsError(true);
+            return;
+        }
         setMessage('Creating account...');
         setIsError(false);
         try {
@@ -138,17 +151,55 @@ export default function Register() {
                         <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Password</label>
                         <div className="relative">
                             <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
-                            <input 
-                                type="password" 
-                                value={password} 
-                                onChange={e => setPassword(e.target.value)} 
-                                required 
-                                placeholder="••••••••"
-                                className="w-full p-4 pl-12 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-gray-900 dark:text-slate-100 transition-all font-medium placeholder-gray-400 dark:placeholder-slate-500" 
+                            <input
+                                type={showPassword ? 'text' : 'password'}
+                                value={password}
+                                onChange={e => setPassword(e.target.value)}
+                                required
+                                minLength={8}
+                                placeholder="At least 8 characters"
+                                className="w-full p-4 pl-12 pr-12 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-gray-900 dark:text-slate-100 transition-all font-medium placeholder-gray-400 dark:placeholder-slate-500"
                             />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(s => !s)}
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                            >
+                                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                            </button>
                         </div>
                     </div>
-                    
+                    <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Confirm Password</label>
+                        <div className="relative">
+                            <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
+                            <input
+                                type={showConfirm ? 'text' : 'password'}
+                                value={confirmPassword}
+                                onChange={e => setConfirmPassword(e.target.value)}
+                                required
+                                placeholder="Re-enter your password"
+                                className={`w-full p-4 pl-12 pr-12 border bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-gray-900 dark:text-slate-100 transition-all font-medium placeholder-gray-400 dark:placeholder-slate-500 ${
+                                    confirmPassword && confirmPassword !== password
+                                        ? 'border-rose-300 dark:border-rose-500/50'
+                                        : 'border-gray-200 dark:border-slate-700'
+                                }`}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowConfirm(s => !s)}
+                                aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                            >
+                                {showConfirm ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                            </button>
+                        </div>
+                        {confirmPassword && confirmPassword !== password && (
+                            <p className="mt-1.5 text-xs font-bold text-rose-600 dark:text-rose-400">Passwords don&apos;t match.</p>
+                        )}
+                    </div>
+
                     <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-4 px-4 rounded-xl transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 flex items-center justify-center group">
                         Create Account
                         <UserPlus className="w-5 h-5 ml-2 group-hover:scale-110 transition-transform" />
