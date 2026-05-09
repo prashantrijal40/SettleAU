@@ -23,7 +23,12 @@ class UserSerializer(serializers.ModelSerializer):
             'show_email', 'show_phone', 'is_verified', 'is_contact_email_verified',
             'employer_profile', 'seeker_profile', 'password', 'is_staff'
         ]
-        extra_kwargs = {'password': {'write_only': True}, 'is_staff': {'read_only': True}}
+        extra_kwargs = {
+            'password': {'write_only': True},
+            'is_staff': {'read_only': True},
+            'is_verified': {'read_only': True},
+            'is_contact_email_verified': {'read_only': True}
+        }
 
     def create(self, validated_data):
         employer_data = validated_data.pop('employer_profile', None)

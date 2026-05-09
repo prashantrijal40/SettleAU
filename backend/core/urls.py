@@ -6,6 +6,8 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView, ContactView, FeedListCreateView, FeedPostDetailView, FeedLikeToggleView, FeedCommentListCreateView, FeedCommentDetailView
 from users.social_auth import SocialLoginView
 from users.auth_views import PasswordResetRequestView, PasswordResetConfirmView
+from users.password_views import ChangePasswordView
+from users.chatbot_views import ChatbotView
 from listings.views import UnifiedListingView, JobViewSet, RoomViewSet, ExportListingsView, MyListingsView, MyApplicationsView, MyRoomApplicationsView, ListingApplicationsView, RoomApplicationsView, UpdateApplicationStatusView, UpdateRoomApplicationStatusView, ToggleSavedListingView, MySavedListingsView, DashboardView, ReceivedApplicationsView
 from django.conf import settings
 from django.conf.urls.static import static
@@ -47,6 +49,8 @@ urlpatterns = [
     path('api/social-login/', SocialLoginView.as_view(), name='social-login'),
     path('api/password-reset/', PasswordResetRequestView.as_view(), name='password_reset'),
     path('api/password-reset/confirm/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
+    path('api/change-password/', ChangePasswordView.as_view(), name='change_password'),
+    path('api/chatbot/', ChatbotView.as_view(), name='chatbot'),
     path('api/verify-contact-email/', VerifyContactEmailView.as_view(), name='verify-contact-email'),
     path('accounts/', include('allauth.urls')),
     
