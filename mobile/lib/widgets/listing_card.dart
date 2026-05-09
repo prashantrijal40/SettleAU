@@ -30,8 +30,10 @@ class ListingCard extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                  child: CachedNetworkImage(
-                    imageUrl: listing.coverImage ?? 'https://via.placeholder.com/400x200',
+                  child: Hero(
+                    tag: 'listing-${listing.id}',
+                    child: CachedNetworkImage(
+                      imageUrl: listing.coverImage ?? 'https://via.placeholder.com/400x200',
                     height: 180,
                     width: double.infinity,
                     fit: BoxFit.cover,
