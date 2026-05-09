@@ -135,6 +135,18 @@ class JobViewSet(viewsets.ModelViewSet):
             )
         notify_users_in_location(listing, 'Job')
 
+    @action(detail=True, methods=['get', 'delete'], url_path='my-application', permission_classes=[permissions.IsAuthenticated])
+    def my_application(self, request, pk=None):
+        job = self.get_object()
+        try:
+            app = JobApplication.objects.get(job=job, applicant=request.user)
+        except JobApplication.DoesNotExist:
+            return Response({'detail': 'No application found.'}, status=404)
+        if request.method == 'DELETE':
+            app.delete()
+            return Response({'detail': 'Application withdrawn.'}, status=200)
+        return Response(_serialize_job_app(app, request, listing_title=job.title, listing_slug=job.slug, listing_id=job.id))
+
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
     def apply(self, request, pk=None):
         job = self.get_object()
@@ -583,6 +595,18 @@ class RoomViewSet(viewsets.ModelViewSet):
                 object_id=listing.id
             )
         notify_users_in_location(listing, 'Room')
+
+    @action(detail=True, methods=['get', 'delete'], url_path='my-application', permission_classes=[permissions.IsAuthenticated])
+    def my_application(self, request, pk=None):
+        room = self.get_object()
+        try:
+            app = RoomApplication.objects.get(room=room, applicant=request.user)
+        except RoomApplication.DoesNotExist:
+            return Response({'detail': 'No application found.'}, status=404)
+        if request.method == 'DELETE':
+            app.delete()
+            return Response({'detail': 'Application withdrawn.'}, status=200)
+        return Response(_serialize_room_app(app, request, listing_title=room.title, listing_slug=room.slug, listing_id=room.id))
 
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
     def apply(self, request, pk=None):

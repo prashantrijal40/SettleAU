@@ -2,7 +2,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import axios from 'axios';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon, UserCircle, ArrowLeft, BadgeCheck, Mail, Phone } from 'lucide-react';
+import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon, UserCircle, ArrowLeft, BadgeCheck, Mail, Phone, Eye, Trash2, Loader2 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 
@@ -35,6 +35,11 @@ function ListingDetailContent() {
     const [listing, setListing] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [actionMessage, setActionMessage] = useState('');
+    // Application shape mirrors backend serializer; using any for parity with the rest of this page.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const [myApplication, setMyApplication] = useState<any>(null);
+    const [showApplication, setShowApplication] = useState(false);
+    const [withdrawing, setWithdrawing] = useState(false);
 
     useEffect(() => {
         const token = localStorage.getItem('access_token');
@@ -42,6 +47,14 @@ function ListingDetailContent() {
             axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, {
                 headers: { Authorization: `Bearer ${token}` }
             }).then(res => setCurrentUser(res.data)).catch(() => {});
+
+            // Has the current user applied to this listing already?
+            axios.get(
+                `${process.env.NEXT_PUBLIC_API_URL}/api/${type === 'job' ? 'jobs' : 'rooms'}/${id}/my-application/`,
+                { headers: { Authorization: `Bearer ${token}` } },
+            )
+                .then(res => setMyApplication(res.data))
+                .catch(() => setMyApplication(null));
         }
 
         const endpoint = type === 'job'
@@ -58,6 +71,40 @@ function ListingDetailContent() {
                 setLoading(false);
             });
     }, [type, id]);
+
+    const handleWithdraw = async () => {
+        if (!confirm('Withdraw your application? This cannot be undone.')) return;
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
+        setWithdrawing(true);
+        try {
+            await axios.delete(
+                `${process.env.NEXT_PUBLIC_API_URL}/api/${type === 'job' ? 'jobs' : 'rooms'}/${id}/my-application/`,
+                { headers: { Authorization: `Bearer ${token}` } },
+            );
+            setMyApplication(null);
+            setShowApplication(false);
+            setActionMessage('Application withdrawn.');
+        } catch (err: unknown) {
+            const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+            alert(detail || 'Failed to withdraw application.');
+        } finally {
+            setWithdrawing(false);
+        }
+    };
+
+    const formatDate = (s?: string | null) => {
+        if (!s) return '—';
+        const d = new Date(s);
+        return isNaN(d.getTime()) ? '—' : d.toLocaleDateString();
+    };
+
+    const statusBadgeClass = (status?: string) => {
+        const s = (status || '').toLowerCase();
+        if (s === 'approved' || s === 'accepted') return 'bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30';
+        if (s === 'rejected' || s === 'declined') return 'bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30';
+        return 'bg-amber-100 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30';
+    };
 
     const goToApply = () => {
         const token = localStorage.getItem('access_token');
@@ -101,9 +148,10 @@ function ListingDetailContent() {
     const isJob = type === 'job';
 
     return (
+        <>
         <div className="min-h-screen bg-gray-50 dark:bg-slate-950 py-6 md:py-12 px-4">
             <div className="max-w-4xl mx-auto">
-                <button 
+                <button
                     onClick={handleBack}
                     className="mb-6 flex items-center text-indigo-600 hover:text-indigo-800 font-bold transition-colors group"
                 >
@@ -326,13 +374,31 @@ function ListingDetailContent() {
                     })()}
 
                     <div className="border-t border-gray-100 dark:border-slate-800 pt-8 flex flex-col md:flex-row items-stretch md:items-center justify-center gap-3 md:gap-4">
-                        <button
-                            onClick={goToApply}
-                            className={`w-full md:w-auto px-8 md:px-10 py-3.5 md:py-4 rounded-xl font-black text-base md:text-lg text-white shadow-lg transition transform active:scale-95 ${isJob ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/30' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'
-                                } flex items-center justify-center gap-2`}
-                        >
-                            <CheckCircle2 className="w-5 h-5" /> {isJob ? 'Apply for this job' : 'Apply for this room'}
-                        </button>
+                        {myApplication ? (
+                            <>
+                                <button
+                                    onClick={() => setShowApplication(true)}
+                                    className={`w-full md:w-auto px-8 md:px-10 py-3.5 md:py-4 rounded-xl font-black text-base md:text-lg text-white shadow-lg transition transform active:scale-95 ${isJob ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/30' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'} flex items-center justify-center gap-2`}
+                                >
+                                    <Eye className="w-5 h-5" /> View your application
+                                </button>
+                                <button
+                                    onClick={handleWithdraw}
+                                    disabled={withdrawing}
+                                    className="w-full md:w-auto px-8 md:px-10 py-3.5 md:py-4 rounded-xl font-black text-base md:text-lg shadow-sm transition transform active:scale-95 bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 hover:bg-rose-100 dark:hover:bg-rose-500/20 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                >
+                                    {withdrawing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
+                                    {withdrawing ? 'Withdrawing...' : 'Withdraw application'}
+                                </button>
+                            </>
+                        ) : (
+                            <button
+                                onClick={goToApply}
+                                className={`w-full md:w-auto px-8 md:px-10 py-3.5 md:py-4 rounded-xl font-black text-base md:text-lg text-white shadow-lg transition transform active:scale-95 ${isJob ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/30' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'} flex items-center justify-center gap-2`}
+                            >
+                                <CheckCircle2 className="w-5 h-5" /> {isJob ? 'Apply for this job' : 'Apply for this room'}
+                            </button>
+                        )}
                         <button
                             onClick={handleChatNavigation}
                             className={`w-full md:w-auto px-8 md:px-10 py-3.5 md:py-4 rounded-xl font-black text-base md:text-lg shadow-sm transition transform active:scale-95 ${isJob ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 hover:bg-indigo-100 dark:hover:bg-indigo-500/20' : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 hover:bg-emerald-100 dark:hover:bg-emerald-500/20'
@@ -359,7 +425,111 @@ function ListingDetailContent() {
                 </div>
             </div>
         </div>
-    </div>
+        </div>
+
+        {showApplication && myApplication && (
+            <div className="fixed inset-0 z-[1000] flex items-center justify-center px-4 py-8 bg-black/50 backdrop-blur-sm" onClick={() => setShowApplication(false)}>
+                <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 max-w-lg w-full max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+                    <div className="px-5 py-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
+                        <div>
+                            <h3 className="text-lg font-black text-gray-900 dark:text-slate-100">Your application</h3>
+                            <p className="text-xs text-gray-500 dark:text-slate-400 font-medium">Submitted on {formatDate(myApplication.applied_at)}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${statusBadgeClass(myApplication.status)}`}>
+                                {myApplication.status || 'pending'}
+                            </span>
+                            <button onClick={() => setShowApplication(false)} aria-label="Close" className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
+                                <ArrowLeft className="w-4 h-4" />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="p-5 space-y-3 text-sm">
+                        {myApplication.contact_email && (
+                            <div>
+                                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-slate-500 mb-0.5">Email</p>
+                                <p className="font-bold text-gray-900 dark:text-slate-100 break-all">{myApplication.contact_email}</p>
+                            </div>
+                        )}
+                        {myApplication.phone && (
+                            <div>
+                                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-slate-500 mb-0.5">Phone</p>
+                                <p className="font-bold text-gray-900 dark:text-slate-100">{myApplication.phone}</p>
+                            </div>
+                        )}
+                        {isJob ? (
+                            <>
+                                {myApplication.years_experience && (
+                                    <div>
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-slate-500 mb-0.5">Experience</p>
+                                        <p className="font-bold text-gray-900 dark:text-slate-100">{myApplication.years_experience}</p>
+                                    </div>
+                                )}
+                                {myApplication.available_start && (
+                                    <div>
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-slate-500 mb-0.5">Available to start</p>
+                                        <p className="font-bold text-gray-900 dark:text-slate-100">{formatDate(myApplication.available_start)}</p>
+                                    </div>
+                                )}
+                                {myApplication.cover_letter && (
+                                    <div>
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-slate-500 mb-0.5">Cover letter</p>
+                                        <p className="text-gray-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed bg-gray-50 dark:bg-slate-950 rounded-xl border border-gray-100 dark:border-slate-800 p-3">{myApplication.cover_letter}</p>
+                                    </div>
+                                )}
+                                {myApplication.resume_url && (
+                                    <div>
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-slate-500 mb-0.5">Resume</p>
+                                        <a href={myApplication.resume_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-indigo-600 dark:text-indigo-300 font-bold hover:underline">
+                                            View resume
+                                        </a>
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <>
+                                {myApplication.occupation && (
+                                    <div>
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-slate-500 mb-0.5">Occupation</p>
+                                        <p className="font-bold text-gray-900 dark:text-slate-100">{myApplication.occupation}</p>
+                                    </div>
+                                )}
+                                {myApplication.monthly_income && (
+                                    <div>
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-slate-500 mb-0.5">Monthly income</p>
+                                        <p className="font-bold text-gray-900 dark:text-slate-100">{myApplication.monthly_income}</p>
+                                    </div>
+                                )}
+                                {myApplication.move_in_date && (
+                                    <div>
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-slate-500 mb-0.5">Move-in date</p>
+                                        <p className="font-bold text-gray-900 dark:text-slate-100">{formatDate(myApplication.move_in_date)}</p>
+                                    </div>
+                                )}
+                                {myApplication.message && (
+                                    <div>
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-slate-500 mb-0.5">Message</p>
+                                        <p className="text-gray-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed bg-gray-50 dark:bg-slate-950 rounded-xl border border-gray-100 dark:border-slate-800 p-3">{myApplication.message}</p>
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </div>
+
+                    <div className="px-5 py-4 border-t border-gray-100 dark:border-slate-800 flex flex-col sm:flex-row gap-2 sticky bottom-0 bg-white dark:bg-slate-900">
+                        <button onClick={() => setShowApplication(false)} className="flex-1 px-4 py-2.5 rounded-xl text-sm font-black bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors">
+                            Close
+                        </button>
+                        <button onClick={handleWithdraw} disabled={withdrawing} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-black bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-60 disabled:cursor-not-allowed transition-colors">
+                            {withdrawing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                            Withdraw
+                        </button>
+                    </div>
+                </div>
+            </div>
+        )}
+        </>
     );
 }
 

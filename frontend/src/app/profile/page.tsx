@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, Suspense } from 'react';
 import axios from 'axios';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ListingCard from '../../components/ListingCard';
-import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Loader2, Briefcase, Home, Eye, BadgeCheck, Clock, Pencil, Lock, Unlock, Layers, FileText, Search, X, Settings, Inbox, ChevronRight, Shield } from 'lucide-react';
+import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Loader2, Briefcase, Home, Eye, EyeOff, BadgeCheck, Clock, Pencil, Lock, Unlock, Layers, FileText, Search, X, Settings, Inbox, ChevronRight, Shield, KeyRound } from 'lucide-react';
 import Link from 'next/link';
 
 function ProfileDashboardContent() {
@@ -50,6 +50,16 @@ function ProfileDashboardContent() {
     });
     const [saveLoading, setSaveLoading] = useState(false);
     const [statusMessage, setStatusMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
+
+    // Change password state
+    const [pwdCurrent, setPwdCurrent] = useState('');
+    const [pwdNew, setPwdNew] = useState('');
+    const [pwdConfirm, setPwdConfirm] = useState('');
+    const [pwdShowCurrent, setPwdShowCurrent] = useState(false);
+    const [pwdShowNew, setPwdShowNew] = useState(false);
+    const [pwdShowConfirm, setPwdShowConfirm] = useState(false);
+    const [pwdLoading, setPwdLoading] = useState(false);
+    const [pwdMessage, setPwdMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
     const router = useRouter();
     const settingsRef = useRef<HTMLDivElement>(null);
 
@@ -104,6 +114,26 @@ function ProfileDashboardContent() {
     );
 
     const receivedPendingCount = receivedApps.filter(a => (a.status || '').toLowerCase() === 'pending').length;
+
+    const handleWithdrawApplication = async (app: any, kind: 'job' | 'room') => {
+        if (!confirm('Withdraw this application? This cannot be undone.')) return;
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
+        const slugOrId = kind === 'job' ? (app.job_slug || app.job) : (app.room_slug || app.room);
+        try {
+            await axios.delete(
+                `${process.env.NEXT_PUBLIC_API_URL}/api/${kind === 'job' ? 'jobs' : 'rooms'}/${slugOrId}/my-application/`,
+                { headers: { Authorization: `Bearer ${token}` } },
+            );
+            if (kind === 'job') {
+                setApplications(prev => prev.filter(a => a.id !== app.id));
+            } else {
+                setRoomApplications(prev => prev.filter(a => a.id !== app.id));
+            }
+        } catch (err: any) {
+            alert(err?.response?.data?.detail || 'Failed to withdraw application.');
+        }
+    };
 
     const handleReceivedStatusChange = (app: any, status: string) => {
         const token = localStorage.getItem('access_token');
@@ -264,6 +294,35 @@ function ProfileDashboardContent() {
             .then(res => setReceivedApps(res.data))
             .catch(err => console.error('Failed to refresh received applications:', err));
     }, [activeTab]);
+
+    const handleChangePassword = async () => {
+        setPwdMessage(null);
+        if (pwdNew.length < 8) {
+            setPwdMessage({ type: 'error', text: 'New password must be at least 8 characters.' });
+            return;
+        }
+        if (pwdNew !== pwdConfirm) {
+            setPwdMessage({ type: 'error', text: "New passwords don't match." });
+            return;
+        }
+        setPwdLoading(true);
+        try {
+            const token = localStorage.getItem('access_token');
+            await axios.post(
+                `${process.env.NEXT_PUBLIC_API_URL}/api/change-password/`,
+                { current_password: pwdCurrent, new_password: pwdNew, confirm_password: pwdConfirm },
+                { headers: { Authorization: `Bearer ${token}` } },
+            );
+            setPwdMessage({ type: 'success', text: 'Password updated successfully.' });
+            setPwdCurrent('');
+            setPwdNew('');
+            setPwdConfirm('');
+        } catch (err: any) {
+            setPwdMessage({ type: 'error', text: err?.response?.data?.error || 'Failed to update password.' });
+        } finally {
+            setPwdLoading(false);
+        }
+    };
 
     const handleSaveProfile = async () => {
         setSaveLoading(true);
@@ -684,14 +743,107 @@ function ProfileDashboardContent() {
                         </div>
 
                         <div className="flex flex-col items-center pt-6 border-t border-gray-100 dark:border-slate-800">
-                            <button 
-                                onClick={handleSaveProfile} 
+                            <button
+                                onClick={handleSaveProfile}
                                 disabled={saveLoading}
                                 className="w-full md:w-auto bg-indigo-600 text-white font-black py-4 px-12 md:px-20 rounded-xl md:rounded-2xl hover:bg-indigo-700 transition-all shadow-xl hover:shadow-indigo-200 hover:-translate-y-1 disabled:opacity-50 flex items-center justify-center"
                             >
                                 {saveLoading && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
                                 {saveLoading ? 'Updating Profile...' : 'Save Changes'}
                             </button>
+                        </div>
+
+                        {/* Change Password */}
+                        <div className="mt-10 pt-8 border-t border-gray-100 dark:border-slate-800">
+                            <div className="flex items-center gap-3 mb-2">
+                                <span className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                                    <KeyRound className="w-5 h-5" />
+                                </span>
+                                <div>
+                                    <h3 className="text-base md:text-lg font-black text-gray-900 dark:text-slate-100">Change Password</h3>
+                                    <p className="text-xs md:text-sm text-gray-500 dark:text-slate-400 font-medium">Update your account password. Use at least 8 characters.</p>
+                                </div>
+                            </div>
+
+                            {pwdMessage && (
+                                <div className={`mt-4 p-3 rounded-xl flex items-start gap-2 text-xs md:text-sm font-bold ${
+                                    pwdMessage.type === 'success'
+                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30'
+                                        : 'bg-rose-50 text-rose-700 border border-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/30'
+                                }`}>
+                                    {pwdMessage.type === 'success' ? <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> : <XCircle className="w-4 h-4 mt-0.5 shrink-0" />}
+                                    <span>{pwdMessage.text}</span>
+                                </div>
+                            )}
+
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+                                <div>
+                                    <label className="block text-xs md:text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Current Password</label>
+                                    <div className="relative">
+                                        <input
+                                            type={pwdShowCurrent ? 'text' : 'password'}
+                                            value={pwdCurrent}
+                                            onChange={e => setPwdCurrent(e.target.value)}
+                                            placeholder="••••••••"
+                                            autoComplete="current-password"
+                                            className="w-full p-3 md:p-3.5 pr-11 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 text-gray-900 dark:text-slate-100 font-medium placeholder-gray-400 dark:placeholder-slate-500 transition-shadow"
+                                        />
+                                        <button type="button" onClick={() => setPwdShowCurrent(s => !s)} aria-label={pwdShowCurrent ? 'Hide password' : 'Show password'} className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
+                                            {pwdShowCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-xs md:text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">New Password</label>
+                                    <div className="relative">
+                                        <input
+                                            type={pwdShowNew ? 'text' : 'password'}
+                                            value={pwdNew}
+                                            onChange={e => setPwdNew(e.target.value)}
+                                            placeholder="At least 8 characters"
+                                            autoComplete="new-password"
+                                            className="w-full p-3 md:p-3.5 pr-11 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 text-gray-900 dark:text-slate-100 font-medium placeholder-gray-400 dark:placeholder-slate-500 transition-shadow"
+                                        />
+                                        <button type="button" onClick={() => setPwdShowNew(s => !s)} aria-label={pwdShowNew ? 'Hide password' : 'Show password'} className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
+                                            {pwdShowNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-xs md:text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Confirm New Password</label>
+                                    <div className="relative">
+                                        <input
+                                            type={pwdShowConfirm ? 'text' : 'password'}
+                                            value={pwdConfirm}
+                                            onChange={e => setPwdConfirm(e.target.value)}
+                                            placeholder="Re-enter new password"
+                                            autoComplete="new-password"
+                                            className={`w-full p-3 md:p-3.5 pr-11 bg-gray-50 dark:bg-slate-950 border rounded-xl focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 text-gray-900 dark:text-slate-100 font-medium placeholder-gray-400 dark:placeholder-slate-500 transition-shadow ${
+                                                pwdConfirm && pwdConfirm !== pwdNew
+                                                    ? 'border-rose-300 dark:border-rose-500/50'
+                                                    : 'border-gray-200 dark:border-slate-700'
+                                            }`}
+                                        />
+                                        <button type="button" onClick={() => setPwdShowConfirm(s => !s)} aria-label={pwdShowConfirm ? 'Hide password' : 'Show password'} className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
+                                            {pwdShowConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                        </button>
+                                    </div>
+                                    {pwdConfirm && pwdConfirm !== pwdNew && (
+                                        <p className="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">Passwords don't match.</p>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="mt-5 flex flex-col md:flex-row md:justify-end gap-2">
+                                <button
+                                    onClick={handleChangePassword}
+                                    disabled={pwdLoading || !pwdNew || pwdNew !== pwdConfirm}
+                                    className="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black px-8 py-3 rounded-xl shadow-md transition-all"
+                                >
+                                    {pwdLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
+                                    {pwdLoading ? 'Updating...' : 'Update Password'}
+                                </button>
+                            </div>
                         </div>
                     </div>
                 )}
@@ -903,7 +1055,7 @@ function ProfileDashboardContent() {
                                             <Clock className="w-3 h-3" /> Applied on {formatDate(app.applied_at || app.created_at)}
                                         </p>
                                     </div>
-                                    <div className="flex items-center gap-2 sm:shrink-0">
+                                    <div className="flex items-center gap-2 sm:shrink-0 flex-wrap">
                                         <Link
                                             href={`/listing/job/${app.job_slug || app.job}?from=applications`}
                                             className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-gray-50 hover:bg-gray-100 text-gray-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition-colors"
@@ -916,6 +1068,13 @@ function ProfileDashboardContent() {
                                         >
                                             <MessageCircle className="w-4 h-4" /> Chat
                                         </Link>
+                                        <button
+                                            onClick={() => handleWithdrawApplication(app, 'job')}
+                                            title="Withdraw application"
+                                            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 dark:text-rose-300 border border-rose-100 dark:border-rose-500/30 transition-colors"
+                                        >
+                                            <Trash2 className="w-4 h-4" /> Withdraw
+                                        </button>
                                     </div>
                                 </div>
                             ))}
@@ -1006,7 +1165,7 @@ function ProfileDashboardContent() {
                                             <Clock className="w-3 h-3" /> Applied on {formatDate(app.applied_at || app.created_at)}
                                         </p>
                                     </div>
-                                    <div className="flex items-center gap-2 sm:shrink-0">
+                                    <div className="flex items-center gap-2 sm:shrink-0 flex-wrap">
                                         <Link
                                             href={`/listing/room/${app.room_slug || app.room}?from=room-applications`}
                                             className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-gray-50 hover:bg-gray-100 text-gray-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition-colors"
@@ -1019,6 +1178,13 @@ function ProfileDashboardContent() {
                                         >
                                             <MessageCircle className="w-4 h-4" /> Chat
                                         </Link>
+                                        <button
+                                            onClick={() => handleWithdrawApplication(app, 'room')}
+                                            title="Withdraw application"
+                                            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 dark:text-rose-300 border border-rose-100 dark:border-rose-500/30 transition-colors"
+                                        >
+                                            <Trash2 className="w-4 h-4" /> Withdraw
+                                        </button>
                                     </div>
                                 </div>
                             ))}
