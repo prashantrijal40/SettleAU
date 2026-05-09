@@ -12,6 +12,15 @@ export default function ChatRoomPage() {
     );
 }
 
+const markChatVisited = (roomName: string) => {
+    try {
+        const raw = localStorage.getItem('settleau_chat_visits');
+        const visits = raw ? JSON.parse(raw) : {};
+        visits[roomName] = Date.now();
+        localStorage.setItem('settleau_chat_visits', JSON.stringify(visits));
+    } catch {}
+};
+
 function ChatRoom() {
     const params = useParams();
     const router = useRouter();
@@ -187,14 +196,16 @@ function ChatRoom() {
                     );
                     
                     if (exists) {
-                        return prev.map(m => 
-                            (m.message === data.message && m.sender === data.sender && !m.timestamp) 
-                            ? { ...m, timestamp: data.timestamp || new Date().toISOString() } 
+                        return prev.map(m =>
+                            (m.message === data.message && m.sender === data.sender && !m.timestamp)
+                            ? { ...m, timestamp: data.timestamp || new Date().toISOString() }
                             : m
                         );
                     }
                     return [...prev, { ...data, timestamp: data.timestamp || new Date().toISOString() }];
                 });
+                // User is actively viewing — mark this chat as read
+                markChatVisited(roomName);
             }
         };
 
@@ -258,7 +269,11 @@ function ChatRoom() {
             axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/chat/${roomName}/history/`, {
                 headers: { Authorization: `Bearer ${token}` }
             })
-            .then(res => setMessages(res.data))
+            .then(res => {
+                setMessages(res.data);
+                // Mark this chat as read the moment the user opens it
+                markChatVisited(roomName);
+            })
             .catch(err => console.error("Failed to fetch chat history:", err));
         }
     }, [roomName]);
@@ -308,6 +323,7 @@ function ChatRoom() {
             ws.current.send(JSON.stringify(newMessage));
             setMessages(prev => [...prev, newMessage]);
             setInput('');
+            markChatVisited(roomName);
         } else {
             console.warn("Cannot send: Socket state is", ws.current?.readyState);
             if (ws.current?.readyState !== WebSocket.CONNECTING) {
@@ -354,9 +370,9 @@ function ChatRoom() {
                                 ) : (
                                     <h2 className="text-base md:text-xl font-black text-gray-900 dark:text-slate-100 leading-tight truncate">{roomTitle || 'Chat'}</h2>
                                 )}
-                                <div className="flex items-center gap-1.5">
-                                    <div className={`w-1.5 h-1.5 md:w-2 md:h-2 ${isConnected ? 'bg-emerald-500 animate-pulse' : (actionMessage.includes('Error') || actionMessage.includes('timed out')) ? 'bg-rose-500' : 'bg-amber-500 animate-bounce'} rounded-full`} />
-                                    <span className={`text-[8px] md:text-[10px] font-black ${isConnected ? 'text-emerald-500' : (actionMessage.includes('Error') || actionMessage.includes('timed out')) ? 'text-rose-500' : 'text-amber-500'} uppercase tracking-widest truncate`}>
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                    <div className={`w-1.5 h-1.5 md:w-2 md:h-2 shrink-0 ${isConnected ? 'bg-emerald-500 animate-pulse' : (actionMessage.includes('Error') || actionMessage.includes('timed out')) ? 'bg-rose-500' : 'bg-amber-500 animate-bounce'} rounded-full`} />
+                                    <span className={`text-[8px] md:text-[10px] font-black min-w-0 ${isConnected ? 'text-emerald-500' : (actionMessage.includes('Error') || actionMessage.includes('timed out')) ? 'text-rose-500' : 'text-amber-500'} uppercase tracking-widest truncate`}>
                                         {actionMessage || (isConnected ? 'Connected' : isConnecting ? 'Connecting...' : 'Disconnected')}
                                     </span>
                                 </div>

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import dynamic from 'next/dynamic';
 import Hero from '../components/Hero';
@@ -26,6 +26,7 @@ export default function Home() {
   const [locationReady, setLocationReady] = useState(false);
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
+  const hasHandledInitialScroll = useRef(false);
 
   useEffect(() => {
     const savedLocation = typeof window !== 'undefined'
@@ -72,24 +73,22 @@ export default function Home() {
       });
   }, [locationReady, currentType, currentLocation, activeFilter, currentQuery]);
   
-  // Restore scroll position after listings are loaded
+  // Restore scroll position only on the FIRST listings load (initial mount or back-nav).
+  // Filter/type/location changes refetch listings but should NOT yank the user to the top.
   useEffect(() => {
-    if (!loading && filteredListings.length > 0) {
-        const savedScrollPos = sessionStorage.getItem('home_scroll_pos');
-        if (savedScrollPos) {
-            // Use a small timeout to ensure the DOM has rendered the listings
-            const timer = setTimeout(() => {
-                window.scrollTo(0, parseInt(savedScrollPos));
-                sessionStorage.removeItem('home_scroll_pos'); // Clear it after restoring
-            }, 100);
-            return () => clearTimeout(timer);
-        } else {
-            // If there's no saved position, always ensure we start at the top
-            // This prevents the browser from preserving scroll position near the footer on manual reload
-            window.scrollTo(0, 0);
-        }
+    if (loading || hasHandledInitialScroll.current) return;
+    if (filteredListings.length === 0) return;
 
+    hasHandledInitialScroll.current = true;
+    const savedScrollPos = sessionStorage.getItem('home_scroll_pos');
+    if (savedScrollPos) {
+        const timer = setTimeout(() => {
+            window.scrollTo(0, parseInt(savedScrollPos));
+            sessionStorage.removeItem('home_scroll_pos');
+        }, 100);
+        return () => clearTimeout(timer);
     }
+    window.scrollTo(0, 0);
   }, [loading, filteredListings]);
 
   const handleSearch = (query: string, type: string, location: string) => {

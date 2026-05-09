@@ -142,8 +142,8 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
 
                             {/* Footer */}
                             {location && (
-                                <div className="px-5 py-3 bg-gray-50 dark:bg-slate-800/60 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between">
-                                    <span className="text-xs text-gray-600 dark:text-slate-300 truncate mr-2">
+                                <div className="px-5 py-3 bg-gray-50 dark:bg-slate-800/60 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2 min-w-0">
+                                    <span className="text-xs text-gray-600 dark:text-slate-300 truncate flex-1 min-w-0">
                                         Search: <strong className="text-gray-900 dark:text-slate-100">{location}</strong>
                                     </span>
                                     <div className="text-[10px] md:text-xs text-indigo-600 dark:text-indigo-300 font-bold hover:underline cursor-pointer shrink-0" onClick={() => handleSearch()}>

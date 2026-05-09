@@ -105,6 +105,13 @@ class JobApplication(models.Model):
     applicant = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='job_applications')
     applied_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, default='Pending')
+    # Application details
+    cover_letter = models.TextField(blank=True, default='')
+    resume = models.FileField(upload_to='resumes/', blank=True, null=True)
+    phone = models.CharField(max_length=32, blank=True, default='')
+    contact_email = models.EmailField(blank=True, default='')
+    years_experience = models.CharField(max_length=32, blank=True, default='')
+    available_start = models.DateField(blank=True, null=True)
 
     class Meta:
         unique_together = ('job', 'applicant')
@@ -114,6 +121,13 @@ class RoomApplication(models.Model):
     applicant = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='room_applications')
     applied_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, default='Pending')
+    # Application details
+    message = models.TextField(blank=True, default='', help_text='Why the applicant is a good fit')
+    phone = models.CharField(max_length=32, blank=True, default='')
+    contact_email = models.EmailField(blank=True, default='')
+    occupation = models.CharField(max_length=120, blank=True, default='')
+    monthly_income = models.CharField(max_length=64, blank=True, default='')
+    move_in_date = models.DateField(blank=True, null=True)
 
     class Meta:
         unique_together = ('room', 'applicant')

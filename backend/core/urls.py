@@ -6,7 +6,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView, ContactView
 from users.social_auth import SocialLoginView
 from users.auth_views import PasswordResetRequestView, PasswordResetConfirmView
-from listings.views import UnifiedListingView, JobViewSet, RoomViewSet, ExportListingsView, MyListingsView, MyApplicationsView, MyRoomApplicationsView, ListingApplicationsView, RoomApplicationsView, UpdateApplicationStatusView, UpdateRoomApplicationStatusView, ToggleSavedListingView, MySavedListingsView, DashboardView
+from listings.views import UnifiedListingView, JobViewSet, RoomViewSet, ExportListingsView, MyListingsView, MyApplicationsView, MyRoomApplicationsView, ListingApplicationsView, RoomApplicationsView, UpdateApplicationStatusView, UpdateRoomApplicationStatusView, ToggleSavedListingView, MySavedListingsView, DashboardView, ReceivedApplicationsView
 from django.conf import settings
 from django.conf.urls.static import static
 
@@ -54,6 +54,7 @@ urlpatterns = [
     path('api/listings/my/', MyListingsView.as_view(), name='listings-my'),
     path('api/listings/my-applications/', MyApplicationsView.as_view(), name='listings-my-applications'),
     path('api/listings/my-room-applications/', MyRoomApplicationsView.as_view(), name='listings-my-room-applications'),
+    path('api/listings/received-applications/', ReceivedApplicationsView.as_view(), name='listings-received-applications'),
     path('api/listings/saved/', MySavedListingsView.as_view(), name='listings-saved'),
     path('api/listings/<str:type_str>/<str:pk>/save/', ToggleSavedListingView.as_view(), name='listings-save-toggle'),
     path('api/listings/export/', ExportListingsView.as_view(), name='listings-export'),
