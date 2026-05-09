@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { PlusCircle, Menu, X, Download, Shield } from 'lucide-react';
+import { PlusCircle, Menu, X, Download, Shield, Home as HomeIcon, Info, Phone, ChevronRight } from 'lucide-react';
 import AuthNav from './AuthNav';
 import InstallPWA from './InstallPWA';
 import ThemeToggle from './ThemeToggle';
@@ -92,93 +92,122 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* Mobile Menu Overlay - Moved outside nav to ensure correct layering */}
-      <div className={`md:hidden fixed inset-0 bg-white dark:bg-slate-950 z-[10000] transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${isOpen ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`}>
-        <div className="flex flex-col h-full pt-6 overflow-y-auto px-6 pb-10">
-          {/* Menu Header with Back Button */}
-          <div className="flex items-center justify-between mb-8 pb-4 border-b border-gray-100 dark:border-slate-800">
-             <button
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-2 text-gray-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 font-bold transition-colors"
-             >
-                <X className="w-6 h-6" />
-                <span>Back</span>
-             </button>
-             <div className="text-[10px] font-black uppercase tracking-widest text-gray-300 dark:text-slate-600">Menu Navigation</div>
-          </div>
-
-          <div className="flex flex-col space-y-4">
+      {/* Mobile Menu Overlay */}
+      <div
+        className={`md:hidden fixed inset-0 bg-white dark:bg-slate-950 z-[10000] transition-all duration-300 ease-out ${isOpen ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0 pointer-events-none'}`}
+      >
+        <div className="flex flex-col h-[100dvh] max-h-[100dvh]">
+          {/* Sticky Header */}
+          <div className="shrink-0 px-5 py-3 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-950">
             <Link
               href="/"
               onClick={() => setIsOpen(false)}
-              className={`p-4 rounded-2xl flex items-center text-xl font-black transition-all ${pathname === '/' ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 shadow-sm' : 'text-gray-800 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-900'}`}
+              className="flex items-center gap-2 text-xl font-black text-indigo-700 dark:text-indigo-300 tracking-tight"
             >
-              Home
+              <Image src="/logo.png" alt="SettleAU Logo" width={32} height={32} className="w-8 h-8 object-contain drop-shadow-sm" />
+              <span>Settle<span className="text-emerald-500 dark:text-emerald-400">AU</span></span>
             </Link>
-            <Link
-              href="/about"
+            <button
               onClick={() => setIsOpen(false)}
-              className={`p-4 rounded-2xl flex items-center text-xl font-black transition-all ${pathname === '/about' ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 shadow-sm' : 'text-gray-800 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-900'}`}
+              aria-label="Close menu"
+              className="p-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700 active:scale-95 transition-all"
             >
-              About
-            </Link>
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Scrollable body */}
+          <div className="flex-1 overflow-y-auto px-5 pt-5 pb-8 space-y-6">
+            {/* Primary CTA */}
             <Link
-              href="/contact"
+              href="/post"
               onClick={() => setIsOpen(false)}
-              className={`p-4 rounded-2xl flex items-center text-xl font-black transition-all ${pathname === '/contact' ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 shadow-sm' : 'text-gray-800 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-900'}`}
+              className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-5 py-4 rounded-2xl shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2.5 font-black text-base active:scale-[0.98] transition-all"
             >
-              Contact
+              <PlusCircle className="w-5 h-5" /> Post New Ad
             </Link>
 
-            <div className="grid grid-cols-2 gap-4 py-6">
-              <a
-                href={`${process.env.NEXT_PUBLIC_API_URL}/api/listings/export/`}
-                onClick={() => setIsOpen(false)}
-                className="p-5 rounded-3xl bg-gray-50 dark:bg-slate-900 flex flex-col items-center justify-center text-xs font-bold text-indigo-600 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900/50 shadow-sm active:scale-95 transition-transform"
-                download
-              >
-                 <Download className="w-7 h-7 mb-2" /> Export CSV
-              </a>
-              {isAdmin && (
+            {/* Main nav */}
+            <nav className="space-y-1.5">
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-slate-500 px-2 mb-2">Browse</p>
+              {[
+                { href: '/', label: 'Home', icon: HomeIcon },
+                { href: '/about', label: 'About', icon: Info },
+                { href: '/contact', label: 'Contact', icon: Phone },
+              ].map(({ href, label, icon: Icon }) => {
+                const active = pathname === href;
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setIsOpen(false)}
+                    className={`group flex items-center gap-3 px-4 py-3.5 rounded-2xl font-bold text-base transition-all ${active ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300' : 'text-gray-800 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-900 active:bg-gray-100 dark:active:bg-slate-800'}`}
+                  >
+                    <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${active ? 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300' : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400'}`}>
+                      <Icon className="w-[18px] h-[18px]" />
+                    </span>
+                    <span className="flex-1">{label}</span>
+                    <ChevronRight className={`w-4 h-4 ${active ? 'text-indigo-500 dark:text-indigo-300' : 'text-gray-300 dark:text-slate-600'} group-active:translate-x-0.5 transition-transform`} />
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Tools row */}
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-slate-500 px-2 mb-2">Tools</p>
+              <div className={`grid gap-3 ${isAdmin ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 <a
-                  href={`${process.env.NEXT_PUBLIC_API_URL}/admin/`}
-                  target="_blank"
+                  href={`${process.env.NEXT_PUBLIC_API_URL}/api/listings/export/`}
                   onClick={() => setIsOpen(false)}
-                  className="p-5 rounded-3xl bg-rose-50 dark:bg-rose-950/30 flex flex-col items-center justify-center text-xs font-bold border border-rose-100 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 shadow-sm active:scale-95 transition-transform"
-                  rel="noreferrer"
+                  className="px-4 py-3.5 rounded-2xl bg-gray-50 dark:bg-slate-900 flex items-center gap-3 text-sm font-bold text-gray-700 dark:text-slate-200 border border-gray-100 dark:border-slate-800 active:scale-[0.98] transition-transform"
+                  download
                 >
-                   <Shield className="w-7 h-7 mb-2" /> Admin
+                  <span className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                    <Download className="w-4 h-4" />
+                  </span>
+                  Export CSV
                 </a>
-              )}
+                {isAdmin && (
+                  <a
+                    href={`${process.env.NEXT_PUBLIC_API_URL}/admin/`}
+                    target="_blank"
+                    onClick={() => setIsOpen(false)}
+                    className="px-4 py-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/30 flex items-center gap-3 text-sm font-bold text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/50 active:scale-[0.98] transition-transform"
+                    rel="noreferrer"
+                  >
+                    <span className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-900/40 flex items-center justify-center shrink-0">
+                      <Shield className="w-4 h-4" />
+                    </span>
+                    Admin
+                  </a>
+                )}
+              </div>
             </div>
 
-            <div className="flex flex-col space-y-6 pt-6 border-t border-gray-100 dark:border-slate-800">
-              <Link
-                href="/post"
-                onClick={() => setIsOpen(false)}
-                className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-6 py-5 rounded-3xl shadow-xl shadow-indigo-500/20 text-center font-black flex justify-center items-center text-2xl active:scale-95 transition-all"
-              >
-                <PlusCircle className="w-7 h-7 mr-3" /> Post Ad
-              </Link>
-
-              <div className="bg-gray-50/80 dark:bg-slate-900/80 p-8 rounded-3xl border border-gray-100 dark:border-slate-800 shadow-inner">
-                <p className="text-[11px] text-gray-400 dark:text-slate-500 uppercase tracking-[0.25em] font-black mb-6 text-center">Account & Security</p>
-                <div onClick={() => setIsOpen(false)}>
-                  <AuthNav variant="menu-only" />
-                </div>
+            {/* Account */}
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-slate-500 px-2 mb-2">Account</p>
+              <div className="bg-gray-50 dark:bg-slate-900 p-4 rounded-2xl border border-gray-100 dark:border-slate-800" onClick={() => setIsOpen(false)}>
+                <AuthNav variant="menu-only" />
               </div>
+            </div>
 
-              <div className="flex flex-col items-center pt-6 gap-4">
+            {/* Preferences row */}
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-slate-500 px-2 mb-2">Preferences</p>
+              <div className="flex items-center justify-between bg-gray-50 dark:bg-slate-900 px-4 py-3 rounded-2xl border border-gray-100 dark:border-slate-800 gap-3">
                 <ThemeToggle variant="pill" />
                 <InstallPWA />
               </div>
-
-              <div className="text-center pt-12">
-                 <p className="text-[10px] text-gray-300 dark:text-slate-600 font-black uppercase tracking-[0.3em]">
-                   SettleAU™ &bull; Australia
-                 </p>
-              </div>
             </div>
+          </div>
+
+          {/* Footer */}
+          <div className="shrink-0 px-5 py-3 border-t border-gray-100 dark:border-slate-800 text-center pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <p className="text-[10px] text-gray-400 dark:text-slate-500 font-black uppercase tracking-[0.25em]">
+              SettleAU™ &bull; Australia
+            </p>
           </div>
         </div>
       </div>

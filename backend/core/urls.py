@@ -15,9 +15,17 @@ from django.http import HttpResponse
 from django.db import connections
 from django.db.utils import OperationalError
 
+def liveness(request):
+    """Lightweight ALB health check — no DB hit, fast 200.
+
+    A brief RDS blip shouldn't flap ECS tasks. Use /health/ for a deeper check.
+    """
+    return HttpResponse("OK", status=200)
+
+
 def health_check(request):
+    """Deep health check including DB connectivity, for monitoring."""
     try:
-        # Check database connection
         db_conn = connections['default']
         db_conn.cursor()
     except OperationalError:
@@ -29,7 +37,7 @@ router.register(r'jobs', JobViewSet, basename='job')
 router.register(r'rooms', RoomViewSet, basename='room')
 
 urlpatterns = [
-    path('', health_check),
+    path('', liveness),
     path('health/', health_check),
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),

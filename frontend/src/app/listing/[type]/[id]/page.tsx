@@ -2,7 +2,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import axios from 'axios';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon, UserCircle, ArrowLeft } from 'lucide-react';
+import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon, UserCircle, ArrowLeft, BadgeCheck } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 
@@ -273,7 +273,11 @@ function ListingDetailContent() {
                                     <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-1">Posted By</p>
                                     <p className="text-base md:text-lg font-bold text-gray-900 dark:text-slate-100 flex items-center">
                                         {listing.owner_details?.company_name || `${listing.owner_details?.first_name} ${listing.owner_details?.last_name}` || listing.owner_details?.display_name || 'Anonymous User'}
-                                        {listing.owner_details?.is_verified && <CheckCircle2 className="w-4 h-4 ml-2 text-indigo-500" />}
+                                        {listing.owner_details?.is_verified && (
+                                            <span title="Verified user" className="ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300">
+                                                <BadgeCheck className="w-3.5 h-3.5" />
+                                            </span>
+                                        )}
                                     </p>
                                 </div>
                                 {listing.owner_details?.company_name && (

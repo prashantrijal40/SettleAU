@@ -36,6 +36,10 @@ ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'True').lower() == 'true'
+    # ALB target-group health checks hit the container directly over HTTP and don't
+    # forward X-Forwarded-Proto. Exempt the health endpoints so SecurityMiddleware
+    # doesn't 301 them to HTTPS and fail the rolling deployment.
+    SECURE_REDIRECT_EXEMPT = [r'^$', r'^health/?$']
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     # HSTS settings
