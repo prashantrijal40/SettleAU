@@ -3,6 +3,7 @@ import 'package:settleau_mobile/models/listing_model.dart';
 import 'package:settleau_mobile/services/api_service.dart';
 import 'package:settleau_mobile/widgets/listing_card.dart';
 import 'package:settleau_mobile/utils/theme.dart';
+import 'package:settleau_mobile/screens/listing_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -80,7 +81,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       return ListingCard(
                         listing: listings[index],
                         onTap: () {
-                          // TODO: Navigate to detail
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ListingDetailScreen(listing: listings[index]),
+                            ),
+                          );
                         },
                       );
                     },
