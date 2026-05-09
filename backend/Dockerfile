@@ -31,7 +31,7 @@ RUN python manage.py collectstatic --noinput
 RUN chmod +x /app/start.sh
 
 # Expose the port the app runs on
-EXPOSE 8080
+EXPOSE 8000
 
 # Use start.sh which runs migrations then starts the server
 CMD ["/app/start.sh"]
