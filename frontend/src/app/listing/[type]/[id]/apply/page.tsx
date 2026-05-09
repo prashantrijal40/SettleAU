@@ -2,7 +2,6 @@
 import { useEffect, useState, Suspense } from 'react';
 import axios from 'axios';
 import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
 import {
     ArrowLeft, Briefcase, Home, Send, Loader2, CheckCircle2, AlertCircle,
     Mail, Phone, Upload, Calendar, FileText, Clock, DollarSign, BadgeInfo,
@@ -110,7 +109,8 @@ function ApplyContent() {
             );
             setSuccess(true);
             setTimeout(() => {
-                router.push(`/profile?tab=${isJob ? 'applications' : 'room-applications'}`);
+                // Replace the apply page in history so the user can't tap "back" into it.
+                router.replace(`/profile?tab=${isJob ? 'applications' : 'room-applications'}`);
             }, 1500);
         } catch (err: any) {
             console.error(err);
@@ -156,16 +156,27 @@ function ApplyContent() {
     const inputCls = "w-full py-3 md:py-3.5 px-3 md:px-3.5 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl text-sm md:text-base font-medium text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-shadow";
     const inputWithIconCls = "w-full py-3 md:py-3.5 pl-11 pr-3 md:pr-3.5 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl text-sm md:text-base font-medium text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-shadow";
 
+    // Pop history (rather than push another listing entry) so the back button
+    // walks the user to wherever they came from instead of looping into apply.
+    const goBackToListing = () => {
+        if (typeof window !== 'undefined' && window.history.length > 1) {
+            router.back();
+        } else {
+            router.replace(`/listing/${type}/${id}`);
+        }
+    };
+
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-slate-950 py-6 md:py-12 px-4">
             <div className="max-w-3xl mx-auto">
-                <Link
-                    href={`/listing/${type}/${id}`}
+                <button
+                    type="button"
+                    onClick={goBackToListing}
                     className="mb-6 inline-flex items-center text-indigo-600 dark:text-indigo-300 hover:text-indigo-800 dark:hover:text-indigo-200 font-bold transition-colors group"
                 >
                     <ArrowLeft className="w-5 h-5 mr-2 group-hover:-translate-x-1 transition-transform" />
                     Back to listing
-                </Link>
+                </button>
 
                 {/* Listing summary card */}
                 <div className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl shadow-sm border border-gray-100 dark:border-slate-800 p-5 md:p-6 mb-6">
@@ -325,12 +336,13 @@ function ApplyContent() {
                     )}
 
                     <div className="pt-4 border-t border-gray-100 dark:border-slate-800 flex flex-col sm:flex-row gap-3 justify-end">
-                        <Link
-                            href={`/listing/${type}/${id}`}
+                        <button
+                            type="button"
+                            onClick={goBackToListing}
                             className="px-5 py-3 rounded-xl text-sm font-black text-gray-700 dark:text-slate-200 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-center transition-colors"
                         >
                             Cancel
-                        </Link>
+                        </button>
                         <button
                             type="submit"
                             disabled={submitting || !contactEmail.trim()}

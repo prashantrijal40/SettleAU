@@ -5,6 +5,7 @@ import Script from 'next/script';
 import "./globals.css";
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import Chatbot from '../components/Chatbot';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -86,6 +87,7 @@ export default function RootLayout({
             Post Ad
           </span>
         </a>
+        <Chatbot />
         <script
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
