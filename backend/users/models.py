@@ -102,3 +102,40 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"{self.user.email} - {self.message}"
+
+
+class FeedPost(models.Model):
+    """Community feed post — text and optional image, by any authenticated user."""
+    author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='feed_posts')
+    content = models.TextField()
+    image = models.ImageField(upload_to='feed/', blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.author.email}: {self.content[:50]}"
+
+
+class FeedLike(models.Model):
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='feed_likes')
+    post = models.ForeignKey(FeedPost, on_delete=models.CASCADE, related_name='likes')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('user', 'post')
+
+
+class FeedComment(models.Model):
+    post = models.ForeignKey(FeedPost, on_delete=models.CASCADE, related_name='comments')
+    author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='feed_comments')
+    content = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f"{self.author.email}: {self.content[:50]}"

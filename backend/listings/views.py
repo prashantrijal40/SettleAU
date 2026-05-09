@@ -596,6 +596,10 @@ class RoomViewSet(viewsets.ModelViewSet):
         return Response({'detail': 'Successfully applied!'}, status=201)
 
 class ExportListingsView(APIView):
+    # Restricted to staff — bulk listing export is a data-exfiltration risk if public.
+    # Removed from the public UI; kept available for admin reporting via Django admin / curl with staff token.
+    permission_classes = [permissions.IsAdminUser]
+
     def get(self, request):
         response = HttpResponse(content_type='text/csv')
         response['Content-Disposition'] = 'attachment; filename="listings_export.csv"'

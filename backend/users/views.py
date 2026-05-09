@@ -1,5 +1,5 @@
 from rest_framework import generics, permissions
-from .models import Message, SeekerProfile, CustomUser, RoomMessage
+from .models import Message, SeekerProfile, CustomUser, RoomMessage, FeedPost, FeedLike, FeedComment
 from .serializers import UserSerializer
 from users.serializers_msg import MessageSerializer
 from rest_framework.views import APIView
@@ -338,4 +338,170 @@ class ContactView(APIView):
         except Exception as e:
             print(f"Error sending contact email: {e}")
             return Response({'error': 'Failed to send message'}, status=500)
+
+
+# ============== Community Feed ==============
+
+def _abs_image_url(request, file_field):
+    if not file_field:
+        return None
+    try:
+        url = file_field.url
+    except Exception:
+        return None
+    if request and url and not url.startswith('http'):
+        return request.build_absolute_uri(url)
+    return url
+
+
+def _serialize_feed_post(post, request, user):
+    likes_count = post.likes.count()
+    comments_count = post.comments.count()
+    liked_by_me = bool(user and user.is_authenticated and post.likes.filter(user=user).exists())
+    return {
+        'id': post.id,
+        'content': post.content,
+        'image_url': _abs_image_url(request, post.image),
+        'created_at': post.created_at.isoformat(),
+        'author_id': post.author_id,
+        'author_name': post.author.display_name or post.author.email.split('@')[0],
+        'author_is_verified': getattr(post.author, 'is_verified', False),
+        'likes_count': likes_count,
+        'comments_count': comments_count,
+        'liked_by_me': liked_by_me,
+        'is_mine': bool(user and user.is_authenticated and post.author_id == user.id),
+    }
+
+
+def _serialize_feed_comment(comment, user):
+    return {
+        'id': comment.id,
+        'content': comment.content,
+        'created_at': comment.created_at.isoformat(),
+        'author_id': comment.author_id,
+        'author_name': comment.author.display_name or comment.author.email.split('@')[0],
+        'author_is_verified': getattr(comment.author, 'is_verified', False),
+        'is_mine': bool(user and user.is_authenticated and comment.author_id == user.id),
+    }
+
+
+class FeedListCreateView(APIView):
+    """GET: paginated feed. POST: create a new post.
+
+    Dev gate: feed is restricted to staff while we iterate. Non-staff users see
+    the "coming soon" UI on the frontend; even direct API calls return 403.
+    """
+    permission_classes = [permissions.IsAdminUser]
+
+    def get(self, request):
+        try:
+            limit = max(1, min(int(request.GET.get('limit', 20)), 100))
+        except (TypeError, ValueError):
+            limit = 20
+        try:
+            offset = max(0, int(request.GET.get('offset', 0)))
+        except (TypeError, ValueError):
+            offset = 0
+
+        qs = (FeedPost.objects
+              .select_related('author')
+              .prefetch_related('likes', 'comments')
+              .order_by('-created_at'))
+        total = qs.count()
+        posts = qs[offset:offset + limit]
+        user = request.user if request.user.is_authenticated else None
+        return Response({
+            'total': total,
+            'limit': limit,
+            'offset': offset,
+            'results': [_serialize_feed_post(p, request, user) for p in posts],
+        })
+
+    def post(self, request):
+        content = (request.data.get('content') or '').strip()
+        if not content and 'image' not in request.FILES:
+            return Response({'error': 'Post must have text or an image.'}, status=400)
+        if len(content) > 4000:
+            return Response({'error': 'Post is too long (max 4000 characters).'}, status=400)
+        post = FeedPost.objects.create(
+            author=request.user,
+            content=content,
+            image=request.FILES.get('image'),
+        )
+        return Response(_serialize_feed_post(post, request, request.user), status=201)
+
+
+class FeedPostDetailView(APIView):
+    """DELETE: only the author can delete their own post."""
+    permission_classes = [permissions.IsAdminUser]
+
+    def delete(self, request, pk):
+        try:
+            post = FeedPost.objects.get(pk=pk)
+        except FeedPost.DoesNotExist:
+            return Response({'error': 'Post not found'}, status=404)
+        if post.author_id != request.user.id and not request.user.is_staff:
+            return Response({'error': 'Not allowed'}, status=403)
+        post.delete()
+        return Response({'status': 'deleted'}, status=200)
+
+
+class FeedLikeToggleView(APIView):
+    permission_classes = [permissions.IsAdminUser]
+
+    def post(self, request, pk):
+        try:
+            post = FeedPost.objects.get(pk=pk)
+        except FeedPost.DoesNotExist:
+            return Response({'error': 'Post not found'}, status=404)
+        like, created = FeedLike.objects.get_or_create(user=request.user, post=post)
+        if not created:
+            like.delete()
+            liked = False
+        else:
+            liked = True
+        return Response({
+            'liked': liked,
+            'likes_count': post.likes.count(),
+        })
+
+
+class FeedCommentListCreateView(APIView):
+    permission_classes = [permissions.IsAdminUser]
+
+    def get(self, request, pk):
+        try:
+            post = FeedPost.objects.get(pk=pk)
+        except FeedPost.DoesNotExist:
+            return Response({'error': 'Post not found'}, status=404)
+        comments = post.comments.select_related('author').all()
+        user = request.user if request.user.is_authenticated else None
+        return Response([_serialize_feed_comment(c, user) for c in comments])
+
+    def post(self, request, pk):
+        try:
+            post = FeedPost.objects.get(pk=pk)
+        except FeedPost.DoesNotExist:
+            return Response({'error': 'Post not found'}, status=404)
+        content = (request.data.get('content') or '').strip()
+        if not content:
+            return Response({'error': 'Comment cannot be empty.'}, status=400)
+        if len(content) > 1000:
+            return Response({'error': 'Comment is too long (max 1000 characters).'}, status=400)
+        comment = FeedComment.objects.create(post=post, author=request.user, content=content)
+        return Response(_serialize_feed_comment(comment, request.user), status=201)
+
+
+class FeedCommentDetailView(APIView):
+    permission_classes = [permissions.IsAdminUser]
+
+    def delete(self, request, pk):
+        try:
+            comment = FeedComment.objects.get(pk=pk)
+        except FeedComment.DoesNotExist:
+            return Response({'error': 'Comment not found'}, status=404)
+        if comment.author_id != request.user.id and not request.user.is_staff:
+            return Response({'error': 'Not allowed'}, status=403)
+        comment.delete()
+        return Response({'status': 'deleted'}, status=200)
 

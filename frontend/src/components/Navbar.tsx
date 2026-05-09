@@ -3,34 +3,18 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { PlusCircle, Menu, X, Download, Shield, Home as HomeIcon, Info, Phone, ChevronRight } from 'lucide-react';
+import { PlusCircle, Menu, X, Home as HomeIcon, Info, Phone, ChevronRight, Store, Newspaper } from 'lucide-react';
 import AuthNav from './AuthNav';
 import InstallPWA from './InstallPWA';
 import ThemeToggle from './ThemeToggle';
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
   const pathname = usePathname();
 
   // Close the mobile menu automatically when the route changes
   useEffect(() => {
     setIsOpen(false);
-  }, [pathname]);
-
-  // Check if the logged-in user is an admin/staff
-  useEffect(() => {
-    const token = localStorage.getItem('access_token');
-    if (token) {
-      fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-        .then(res => res.json())
-        .then(data => setIsAdmin(!!data.is_staff))
-        .catch(() => setIsAdmin(false));
-    } else {
-      setIsAdmin(false);
-    }
   }, [pathname]);
 
   // Prevent body scroll when menu is open
@@ -57,19 +41,13 @@ export default function Navbar() {
           {/* Desktop Menu */}
           <div className="hidden md:flex space-x-6 font-semibold text-sm items-center">
             <Link href="/" className={`transition-colors ${pathname === '/' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>Home</Link>
+            <Link href="/feed" className={`transition-colors ${pathname === '/feed' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>Feed</Link>
+            <Link href="/marketplace" className={`transition-colors ${pathname === '/marketplace' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>Marketplace</Link>
             <Link href="/about" className={`transition-colors ${pathname === '/about' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>About</Link>
             <Link href="/contact" className={`transition-colors ${pathname === '/contact' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>Contact</Link>
-            <a href={`${process.env.NEXT_PUBLIC_API_URL}/api/listings/export/`} className="text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors flex items-center" download>
-               <Download className="w-4 h-4 mr-1.5" /> Export
-            </a>
             <div className="flex items-center gap-4 border-l border-gray-200 dark:border-slate-700 pl-6">
               <ThemeToggle />
               <InstallPWA />
-              {isAdmin && (
-                <a href={`${process.env.NEXT_PUBLIC_API_URL}/admin/`} target="_blank" className="text-rose-600 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300 transition-colors flex items-center bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 rounded-full" rel="noreferrer">
-                   <Shield className="w-4 h-4 mr-1.5" /> Admin
-                </a>
-              )}
               <Link href="/post" className="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-full transition-all shadow-md shadow-emerald-500/30 font-bold flex items-center hover:-translate-y-0.5">
                 <PlusCircle className="w-4 h-4 mr-1.5" /> Post Ad
               </Link>
@@ -132,6 +110,8 @@ export default function Navbar() {
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-slate-500 px-2 mb-2">Browse</p>
               {[
                 { href: '/', label: 'Home', icon: HomeIcon },
+                { href: '/feed', label: 'Feed', icon: Newspaper },
+                { href: '/marketplace', label: 'Marketplace', icon: Store },
                 { href: '/about', label: 'About', icon: Info },
                 { href: '/contact', label: 'Contact', icon: Phone },
               ].map(({ href, label, icon: Icon }) => {
@@ -153,37 +133,6 @@ export default function Navbar() {
               })}
             </nav>
 
-            {/* Tools row */}
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-slate-500 px-2 mb-2">Tools</p>
-              <div className={`grid gap-3 ${isAdmin ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                <a
-                  href={`${process.env.NEXT_PUBLIC_API_URL}/api/listings/export/`}
-                  onClick={() => setIsOpen(false)}
-                  className="px-4 py-3.5 rounded-2xl bg-gray-50 dark:bg-slate-900 flex items-center gap-3 text-sm font-bold text-gray-700 dark:text-slate-200 border border-gray-100 dark:border-slate-800 active:scale-[0.98] transition-transform"
-                  download
-                >
-                  <span className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
-                    <Download className="w-4 h-4" />
-                  </span>
-                  Export CSV
-                </a>
-                {isAdmin && (
-                  <a
-                    href={`${process.env.NEXT_PUBLIC_API_URL}/admin/`}
-                    target="_blank"
-                    onClick={() => setIsOpen(false)}
-                    className="px-4 py-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/30 flex items-center gap-3 text-sm font-bold text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/50 active:scale-[0.98] transition-transform"
-                    rel="noreferrer"
-                  >
-                    <span className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-900/40 flex items-center justify-center shrink-0">
-                      <Shield className="w-4 h-4" />
-                    </span>
-                    Admin
-                  </a>
-                )}
-              </div>
-            </div>
 
             {/* Account */}
             <div>
