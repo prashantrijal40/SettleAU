@@ -37,8 +37,8 @@ router.register(r'jobs', JobViewSet, basename='job')
 router.register(r'rooms', RoomViewSet, basename='room')
 
 urlpatterns = [
-    path('', liveness),
-    path('health/', health_check),
+    path('', liveness, name='liveness'),
+    path('health/', health_check, name='health-check'),
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
