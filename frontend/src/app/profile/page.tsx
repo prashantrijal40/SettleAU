@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, Suspense } from 'react';
 import axios from 'axios';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ListingCard from '../../components/ListingCard';
-import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Loader2, Briefcase, Home, Eye, BadgeCheck, Clock, Pencil, Lock, Unlock, Layers, FileText, Search, X, Settings, Inbox, ChevronRight } from 'lucide-react';
+import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Loader2, Briefcase, Home, Eye, BadgeCheck, Clock, Pencil, Lock, Unlock, Layers, FileText, Search, X, Settings, Inbox, ChevronRight, Shield } from 'lucide-react';
 import Link from 'next/link';
 
 function ProfileDashboardContent() {
@@ -382,6 +382,18 @@ function ProfileDashboardContent() {
                                 >
                                     <Settings className="w-4 h-4 md:w-[18px] md:h-[18px]" />
                                 </button>
+                                {profile.is_staff && (
+                                    <a
+                                        href={`${process.env.NEXT_PUBLIC_API_URL}/admin/`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        aria-label="Open admin console"
+                                        title="Admin console"
+                                        className="inline-flex items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-xl bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 hover:bg-rose-600 hover:text-white dark:hover:bg-rose-600 transition-colors active:scale-95"
+                                    >
+                                        <Shield className="w-4 h-4 md:w-[18px] md:h-[18px]" />
+                                    </a>
+                                )}
                             </h1>
                             <p className="text-xs md:text-base text-gray-500 dark:text-slate-400 font-medium">Manage your active listings and profile preferences</p>
                         </div>

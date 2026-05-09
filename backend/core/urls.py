@@ -3,7 +3,7 @@ from django.urls import path, include, re_path
 from django.views.static import serve
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView, ContactView
+from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView, ContactView, FeedListCreateView, FeedPostDetailView, FeedLikeToggleView, FeedCommentListCreateView, FeedCommentDetailView
 from users.social_auth import SocialLoginView
 from users.auth_views import PasswordResetRequestView, PasswordResetConfirmView
 from listings.views import UnifiedListingView, JobViewSet, RoomViewSet, ExportListingsView, MyListingsView, MyApplicationsView, MyRoomApplicationsView, ListingApplicationsView, RoomApplicationsView, UpdateApplicationStatusView, UpdateRoomApplicationStatusView, ToggleSavedListingView, MySavedListingsView, DashboardView, ReceivedApplicationsView
@@ -72,6 +72,13 @@ urlpatterns = [
     path('api/notifications/', NotificationView.as_view(), name='notifications'),
     path('api/notifications/<int:pk>/read/', NotificationView.as_view(), name='notification-read'),
     path('api/contact/', ContactView.as_view(), name='contact'),
+
+    # Community feed
+    path('api/feed/', FeedListCreateView.as_view(), name='feed-list-create'),
+    path('api/feed/<int:pk>/', FeedPostDetailView.as_view(), name='feed-detail'),
+    path('api/feed/<int:pk>/like/', FeedLikeToggleView.as_view(), name='feed-like'),
+    path('api/feed/<int:pk>/comments/', FeedCommentListCreateView.as_view(), name='feed-comments'),
+    path('api/feed/comments/<int:pk>/', FeedCommentDetailView.as_view(), name='feed-comment-detail'),
 ]
 
 # Serve media files locally only in development (S3 handles this in production)
