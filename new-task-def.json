@@ -1,0 +1,111 @@
+{
+    "containerDefinitions": [
+        {
+            "name": "Main",
+            "image": "132769311116.dkr.ecr.ap-southeast-2.amazonaws.com/settleau-backend:latest",
+            "cpu": 256,
+            "memory": 512,
+            "memoryReservation": 512,
+            "portMappings": [
+                {
+                    "containerPort": 8000,
+                    "hostPort": 8000,
+                    "protocol": "tcp",
+                    "name": "main-8000-tcp"
+                }
+            ],
+            "essential": true,
+            "command": [],
+            "environment": [
+                {
+                    "name": "DB_PORT",
+                    "value": "5432"
+                },
+                {
+                    "name": "DB_USER",
+                    "value": "postgres"
+                },
+                {
+                    "name": "AWS_LOCATION",
+                    "value": "media"
+                },
+                {
+                    "name": "DB_NAME",
+                    "value": "settleau_db"
+                },
+                {
+                    "name": "DB_HOST",
+                    "value": "settleau-db.clwk2kkc85o1.ap-southeast-2.rds.amazonaws.com"
+                },
+                {
+                    "name": "DEBUG",
+                    "value": "False"
+                },
+                {
+                    "name": "ALLOWED_HOSTS",
+                    "value": "api.settleau.com,settleau.com,*"
+                },
+                {
+                    "name": "AWS_S3_REGION_NAME",
+                    "value": "ap-southeast-2"
+                },
+                {
+                    "name": "CSRF_TRUSTED_ORIGINS",
+                    "value": "https://api.settleau.com,https://settleau.com"
+                },
+                {
+                    "name": "AWS_STORAGE_BUCKET_NAME",
+                    "value": "settleau-media-storage-production"
+                }
+            ],
+            "mountPoints": [],
+            "volumesFrom": [],
+            "secrets": [
+                {
+                    "name": "SECRET_KEY",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:132769311116:secret:settleau/production/backend-Qi6LV8:SECRET_KEY::"
+                },
+                {
+                    "name": "SENDGRID_API_KEY",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:132769311116:secret:settleau/production/backend-Qi6LV8:SENDGRID_API_KEY::"
+                },
+                {
+                    "name": "DB_PASSWORD",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:132769311116:secret:settleau/production/backend-Qi6LV8:DB_PASSWORD::"
+                },
+                {
+                    "name": "GOOGLE_CLIENT_SECRET",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:132769311116:secret:settleau/production/backend-Qi6LV8:GOOGLE_CLIENT_SECRET::"
+                },
+                {
+                    "name": "FACEBOOK_APP_SECRET",
+                    "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:132769311116:secret:settleau/production/backend-Qi6LV8:FACEBOOK_APP_SECRET::"
+                }
+            ],
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "/ecs/settleau-backend",
+                    "awslogs-region": "ap-southeast-2",
+                    "awslogs-stream-prefix": "ecs"
+                }
+            },
+            "systemControls": []
+        }
+    ],
+    "family": "default-settleau-backend-service",
+    "taskRoleArn": "arn:aws:iam::132769311116:role/SettleAUTaskRole",
+    "executionRoleArn": "arn:aws:iam::132769311116:role/service-role/ecsTaskExecutionRole",
+    "networkMode": "awsvpc",
+    "volumes": [],
+    "placementConstraints": [],
+    "runtimePlatform": {
+        "cpuArchitecture": "X86_64",
+        "operatingSystemFamily": "LINUX"
+    },
+    "requiresCompatibilities": [
+        "FARGATE"
+    ],
+    "cpu": "256",
+    "memory": "512"
+}
