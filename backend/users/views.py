@@ -162,27 +162,48 @@ class MyChatsView(APIView):
             titles_map[f"room_{r.id}"] = r.title
             if r.slug: titles_map[f"room_{r.slug}"] = r.title
 
-        # 4. Fetch last messages in bulk (approximate but faster)
-        # Note: In a large system, we would store last_message_id on a ChatRoom model
+        # 4. Fetch last messages in bulk using Subquery to avoid N+1
+        last_msg_sq = RoomMessage.objects.filter(
+            room_name=models.OuterRef('room_name')
+        ).order_by('-timestamp')
+
+        latest_msgs = RoomMessage.objects.filter(room_name__in=final_room_names) \
+            .values('room_name') \
+            .annotate(
+                last_message=models.Subquery(last_msg_sq.values('message')[:1]),
+                last_message_time=models.Subquery(last_msg_sq.values('timestamp')[:1]),
+                sender=models.Subquery(last_msg_sq.values('sender_name')[:1])
+            )
+
         chats_data = []
-        for room_name in final_room_names:
-            last_msg = RoomMessage.objects.filter(room_name=room_name).order_by('-timestamp').only('message', 'timestamp', 'sender_name').first()
-            if not last_msg: continue
-            
+        for msg_data in latest_msgs:
+            room_name = msg_data['room_name']
+            if msg_data['last_message_time'] is None:
+                continue
+
             # Identify the listing key for title lookup
             first_under = room_name.find('_')
             last_user_under = room_name.rfind('_user_')
             l_type = room_name[:first_under]
             l_id = room_name[first_under+1:last_user_under]
-            
+
             title = titles_map.get(f"{l_type}_{l_id}", room_name)
-            
+
+            # Ensure timestamp is ISO formatted string
+            ts = msg_data['last_message_time']
+            if hasattr(ts, 'isoformat'):
+                ts_str = ts.isoformat()
+            elif ts:
+                ts_str = str(ts)
+            else:
+                ts_str = ""
+
             chats_data.append({
                 'room_name': room_name,
                 'title': title,
-                'last_message': last_msg.message,
-                'last_message_time': last_msg.timestamp.isoformat(),
-                'sender': last_msg.sender_name
+                'last_message': msg_data['last_message'],
+                'last_message_time': ts_str,
+                'sender': msg_data['sender']
             })
             
         chats_data.sort(key=lambda x: x['last_message_time'], reverse=True)
