@@ -299,30 +299,50 @@ class DashboardView(APIView):
                 titles_map[f"room_{r.id}"] = r.title
                 if r.slug: titles_map[f"room_{r.slug}"] = r.title
 
+        # Optimized bulk fetch for last messages
+        last_msg_sq = RoomMessage.objects.filter(
+            room_name=models.OuterRef('room_name')
+        ).order_by('-timestamp')
+
+        latest_msgs = RoomMessage.objects.filter(room_name__in=final_room_names) \
+            .values('room_name') \
+            .annotate(
+                last_message=models.Subquery(last_msg_sq.values('message')[:1]),
+                last_message_time=models.Subquery(last_msg_sq.values('timestamp')[:1]),
+                sender=models.Subquery(last_msg_sq.values('sender_name')[:1])
+            )
+
         chats_data = []
-        for room_name in final_room_names:
+        for msg_data in latest_msgs:
             try:
-                last_msg = RoomMessage.objects.filter(room_name=room_name).order_by('-timestamp').only('message', 'timestamp', 'sender_name').first()
-                if not last_msg: continue
-                
+                room_name = msg_data['room_name']
+                if msg_data['last_message_time'] is None:
+                    continue
+
                 first_under = room_name.find('_')
                 last_user_under = room_name.rfind('_user_')
                 l_type = room_name[:first_under]
                 l_id = room_name[first_under+1:last_user_under]
                 title = titles_map.get(f"{l_type}_{l_id}", room_name)
-                
+
                 # Safety check for timestamp
-                msg_time = last_msg.timestamp.isoformat() if last_msg.timestamp else ""
-                
+                ts = msg_data['last_message_time']
+                if hasattr(ts, 'isoformat'):
+                    ts_str = ts.isoformat()
+                elif ts:
+                    ts_str = str(ts)
+                else:
+                    ts_str = ""
+
                 chats_data.append({
                     'room_name': room_name,
                     'title': title,
-                    'last_message': last_msg.message,
-                    'last_message_time': msg_time,
-                    'sender': last_msg.sender_name
+                    'last_message': msg_data['last_message'],
+                    'last_message_time': ts_str,
+                    'sender': msg_data['sender']
                 })
             except Exception as e:
-                print(f"Error processing chat room {room_name}: {e}")
+                print(f"Error processing chat room data: {e}")
                 continue
                 
         if chats_data:
