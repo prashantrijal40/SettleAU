@@ -3,10 +3,29 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { PlusCircle, Menu, X, Home as HomeIcon, Info, Phone, ChevronRight, Store, Newspaper } from 'lucide-react';
+import { PlusCircle, Menu, X, Home as HomeIcon, ChevronRight, Store, Newspaper, MessageCircle } from 'lucide-react';
 import AuthNav from './AuthNav';
 import InstallPWA from './InstallPWA';
 import ThemeToggle from './ThemeToggle';
+
+function BrandLogo() {
+  return (
+    <span className="flex items-center gap-2.5 text-2xl sm:text-3xl font-black text-indigo-700 dark:text-indigo-300 tracking-tight">
+      <Image
+        src="/logo.png"
+        alt="SettleAU Logo"
+        width={40}
+        height={40}
+        className="w-8 h-8 md:w-10 md:h-10 object-contain drop-shadow-sm"
+        priority
+      />
+      <span>
+        Settle<span className="text-emerald-500 dark:text-emerald-400">AU</span>
+        <sup className="text-[10px] text-gray-400 dark:text-slate-500 font-medium ml-0.5 -top-3">™</sup>
+      </span>
+    </span>
+  );
+}
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -33,18 +52,29 @@ export default function Navbar() {
     <>
       <nav className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md shadow-sm border-b border-gray-200 dark:border-slate-800 sticky top-0 z-[9999] transition-all duration-300 h-16 md:h-20 flex items-center">
         <div className="max-w-6xl mx-auto px-4 w-full flex justify-between items-center">
-          <Link href="/" className="flex items-center gap-2.5 text-2xl sm:text-3xl font-black text-indigo-700 dark:text-indigo-300 tracking-tight z-[110] hover:scale-105 transition-transform duration-300">
-            <Image src="/logo.png" alt="SettleAU Logo" width={40} height={40} className="w-8 h-8 md:w-10 md:h-10 object-contain drop-shadow-sm" />
-            <span>Settle<span className="text-emerald-500 dark:text-emerald-400">AU</span><sup className="text-[10px] text-gray-400 dark:text-slate-500 font-medium ml-0.5 -top-3">™</sup></span>
-          </Link>
+          {/* Left: mobile menu toggle + logo */}
+          <div className="flex items-center gap-2">
+            <button
+              className="md:hidden p-2 -ml-2 text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors flex items-center justify-center"
+              onClick={() => setIsOpen(!isOpen)}
+              aria-label={isOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isOpen}
+            >
+              {isOpen ? <X className="w-7 h-7" /> : <Menu className="w-7 h-7" />}
+            </button>
+            <Link href="/" className="hover:scale-105 transition-transform duration-300">
+              <BrandLogo />
+            </Link>
+          </div>
 
           {/* Desktop Menu */}
           <div className="hidden md:flex space-x-6 font-semibold text-sm items-center">
             <Link href="/" className={`transition-colors ${pathname === '/' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>Home</Link>
             <Link href="/feed" className={`transition-colors ${pathname === '/feed' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>Feed</Link>
             <Link href="/marketplace" className={`transition-colors ${pathname === '/marketplace' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>Marketplace</Link>
-            <Link href="/about" className={`transition-colors ${pathname === '/about' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>About</Link>
-            <Link href="/contact" className={`transition-colors ${pathname === '/contact' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>Contact</Link>
+            <Link href="/messages" className={`transition-colors flex items-center gap-1 ${pathname === '/messages' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>
+              <MessageCircle className="w-4 h-4" /> Messages
+            </Link>
             <div className="flex items-center gap-4 border-l border-gray-200 dark:border-slate-700 pl-6">
               <ThemeToggle />
               <InstallPWA />
@@ -55,46 +85,27 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Mobile Toggle & Notifications */}
+          {/* Right: mobile-only utility icons */}
           <div className="md:hidden flex items-center gap-1">
             <ThemeToggle />
-            <AuthNav variant="bell-only" />
-            <button
-              className="z-[110] p-3 -mr-2 text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all flex items-center justify-center"
-              onClick={() => setIsOpen(!isOpen)}
-              aria-label={isOpen ? "Close menu" : "Open menu"}
+            <Link
+              href="/messages"
+              aria-label="Messages"
+              className={`relative transition p-2 rounded-xl border shadow-sm ${pathname === '/messages' ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-500 dark:text-slate-400 hover:text-indigo-600 bg-gray-50 dark:bg-slate-950 border-gray-100 dark:border-slate-800'}`}
             >
-              {isOpen ? <X className="w-8 h-8" /> : <Menu className="w-8 h-8" />}
-            </button>
+              <MessageCircle className="w-5 h-5" />
+            </Link>
+            <AuthNav variant="bell-only" />
           </div>
         </div>
       </nav>
 
-      {/* Mobile Menu Overlay */}
+      {/* Mobile Menu Overlay — sits below the navbar so the logo never re-renders */}
       <div
-        className={`md:hidden fixed inset-0 bg-white dark:bg-slate-950 z-[10000] transition-all duration-300 ease-out ${isOpen ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0 pointer-events-none'}`}
+        className={`md:hidden fixed top-16 inset-x-0 bottom-0 bg-white dark:bg-slate-950 z-[9998] transition-opacity duration-200 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        aria-hidden={!isOpen}
       >
-        <div className="flex flex-col h-[100dvh] max-h-[100dvh]">
-          {/* Sticky Header */}
-          <div className="shrink-0 px-5 py-3 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-950">
-            <Link
-              href="/"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-2 text-xl font-black text-indigo-700 dark:text-indigo-300 tracking-tight"
-            >
-              <Image src="/logo.png" alt="SettleAU Logo" width={32} height={32} className="w-8 h-8 object-contain drop-shadow-sm" />
-              <span>Settle<span className="text-emerald-500 dark:text-emerald-400">AU</span></span>
-            </Link>
-            <button
-              onClick={() => setIsOpen(false)}
-              aria-label="Close menu"
-              className="p-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700 active:scale-95 transition-all"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* Scrollable body */}
+        <div className="flex flex-col h-full">
           <div className="flex-1 overflow-y-auto px-5 pt-5 pb-8 space-y-6">
             {/* Primary CTA */}
             <Link
@@ -112,8 +123,7 @@ export default function Navbar() {
                 { href: '/', label: 'Home', icon: HomeIcon },
                 { href: '/feed', label: 'Feed', icon: Newspaper },
                 { href: '/marketplace', label: 'Marketplace', icon: Store },
-                { href: '/about', label: 'About', icon: Info },
-                { href: '/contact', label: 'Contact', icon: Phone },
+                { href: '/messages', label: 'Messages', icon: MessageCircle },
               ].map(({ href, label, icon: Icon }) => {
                 const active = pathname === href;
                 return (
@@ -133,7 +143,6 @@ export default function Navbar() {
               })}
             </nav>
 
-
             {/* Account */}
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-slate-500 px-2 mb-2">Account</p>
@@ -141,18 +150,8 @@ export default function Navbar() {
                 <AuthNav variant="menu-only" />
               </div>
             </div>
-
-            {/* Preferences row */}
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-slate-500 px-2 mb-2">Preferences</p>
-              <div className="flex items-center justify-between bg-gray-50 dark:bg-slate-900 px-4 py-3 rounded-2xl border border-gray-100 dark:border-slate-800 gap-3">
-                <ThemeToggle variant="pill" />
-                <InstallPWA />
-              </div>
-            </div>
           </div>
 
-          {/* Footer */}
           <div className="shrink-0 px-5 py-3 border-t border-gray-100 dark:border-slate-800 text-center pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <p className="text-[10px] text-gray-400 dark:text-slate-500 font-black uppercase tracking-[0.25em]">
               SettleAU™ &bull; Australia
