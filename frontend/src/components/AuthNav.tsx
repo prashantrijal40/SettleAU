@@ -2,7 +2,7 @@
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { UserCircle, Bell } from 'lucide-react';
+import { UserCircle, Bell, Settings as SettingsIcon } from 'lucide-react';
 import axios from 'axios';
 
 export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell-only' | 'menu-only' }) {
@@ -133,9 +133,12 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
 
         if (variant === 'menu-only') {
             return (
-                <div className="flex flex-col gap-4 w-full">
+                <div className="flex flex-col gap-3 w-full">
                     <Link href="/profile" className="flex items-center justify-center gap-3 bg-indigo-600 text-white font-black px-6 py-4 rounded-2xl shadow-lg shadow-indigo-500/20 active:scale-95 transition-all text-lg">
-                        <UserCircle className="w-6 h-6" /> Profile Settings
+                        <UserCircle className="w-6 h-6" /> Profile
+                    </Link>
+                    <Link href="/settings" className="flex items-center justify-center gap-3 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-100 border border-gray-200 dark:border-slate-700 font-black px-6 py-4 rounded-2xl active:scale-95 transition-all text-lg">
+                        <SettingsIcon className="w-6 h-6" /> Settings
                     </Link>
                     <button onClick={handleLogout} className="text-gray-400 dark:text-slate-500 hover:text-rose-600 transition-colors font-bold py-2 text-sm uppercase tracking-widest">Logout from Account</button>
                 </div>
