@@ -54,7 +54,7 @@ class RoomHistoryView(APIView):
                     is_owner = RoomListing.objects.get(id=int(listing_id)).owner == request.user
                 else:
                     is_owner = RoomListing.objects.get(slug=listing_id).owner == request.user
-        except Exception:
+        except (ValueError, JobListing.DoesNotExist, RoomListing.DoesNotExist):
             pass
 
         if not (is_seeker or is_owner):
@@ -146,7 +146,7 @@ class MyChatsView(APIView):
                 if is_seeker or is_owner:
                     final_room_names.append(room_name)
                     listing_info.append((l_type, l_id))
-            except Exception:
+            except (ValueError, TypeError):
                 continue
 
         if not final_room_names:
@@ -378,7 +378,7 @@ def _abs_image_url(request, file_field):
         return None
     try:
         url = file_field.url
-    except Exception:
+    except (ValueError, AttributeError):
         return None
     if request and url and not url.startswith('http'):
         return request.build_absolute_uri(url)

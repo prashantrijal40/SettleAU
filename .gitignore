@@ -42,3 +42,5 @@ task-def.json
 *.backup
 backend/db.sqlite3
 marketplace_backup.dump
+.jules
+.claude

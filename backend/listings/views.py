@@ -163,13 +163,13 @@ class JobViewSet(viewsets.ModelViewSet):
         if lookup_val.isdigit():
             try:
                 return queryset.get(pk=lookup_val)
-            except Exception:
+            except (ValueError, JobListing.DoesNotExist):
                 pass # Try slug if ID not found
         
         # Safe lookup for slug
         try:
             return queryset.get(slug=lookup_val)
-        except Exception:
+        except (ValueError, JobListing.DoesNotExist):
             # Final fallback to ID just in case it's a non-digit ID (unlikely but safe)
             return queryset.get(pk=lookup_val)
 
@@ -339,7 +339,7 @@ class DashboardView(APIView):
                 if is_seeker or is_owner:
                     final_room_names.append(room_name)
                     listing_info.append((l_type, l_id))
-            except Exception: continue
+            except (ValueError, TypeError): continue
 
         titles_map = {}
         if listing_info:
@@ -483,7 +483,7 @@ def _resume_url(request, app):
         return None
     try:
         url = app.resume.url
-    except Exception:
+    except (ValueError, AttributeError):
         return None
     if request and url and not url.startswith('http'):
         return request.build_absolute_uri(url)
@@ -647,13 +647,13 @@ class RoomViewSet(viewsets.ModelViewSet):
         if lookup_val.isdigit():
             try:
                 return queryset.get(pk=lookup_val)
-            except Exception:
+            except (ValueError, RoomListing.DoesNotExist):
                 pass # Try slug if ID not found
         
         # Safe lookup for slug
         try:
             return queryset.get(slug=lookup_val)
-        except Exception:
+        except (ValueError, RoomListing.DoesNotExist):
             # Final fallback to ID just in case it's a non-digit ID (unlikely but safe)
             return queryset.get(pk=lookup_val)
 
