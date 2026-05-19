@@ -1,4 +1,6 @@
 from rest_framework import serializers
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from .models import CustomUser, EmployerProfile, SeekerProfile
 
 class EmployerProfileSerializer(serializers.ModelSerializer):
@@ -29,6 +31,15 @@ class UserSerializer(serializers.ModelSerializer):
             'is_verified': {'read_only': True},
             'is_contact_email_verified': {'read_only': True}
         }
+
+    def validate_password(self, value):
+        """Run Django's password validators (min length, common, numeric, similarity)."""
+        user = CustomUser(email=self.initial_data.get('email', ''))
+        try:
+            validate_password(value, user=user)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(e.messages)
+        return value
 
     def create(self, validated_data):
         employer_data = validated_data.pop('employer_profile', None)

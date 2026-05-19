@@ -4,6 +4,7 @@ from rest_framework import viewsets, permissions
 from rest_framework.decorators import action
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from itertools import chain
 from django.db import models
 from django.db.models import Value, CharField, Prefetch, Q
@@ -11,6 +12,7 @@ from django.contrib.contenttypes.models import ContentType
 from .models import JobListing, RoomListing, ListingImage, JobApplication, RoomApplication, SavedListing
 from .serializers import JobSerializer, RoomSerializer, JobApplicationSerializer, RoomApplicationSerializer, SavedListingSerializer
 from users.models import SeekerProfile, Notification, CustomUser, RoomMessage
+from core.validators import validate_image_file, MAX_GALLERY_IMAGES
 
 def notify_users_in_location(listing, type_str):
     if listing.location:
@@ -22,6 +24,7 @@ def notify_users_in_location(listing, type_str):
         Notification.objects.bulk_create(notifications)
 
 class UnifiedListingView(APIView):
+    permission_classes = [permissions.AllowAny]
     def get(self, request):
         jobs = JobListing.objects.filter(is_active=True).annotate(type=Value('job', output_field=CharField()))
         rooms = RoomListing.objects.filter(is_active=True).annotate(type=Value('room', output_field=CharField()))
@@ -114,20 +117,26 @@ class JobViewSet(viewsets.ModelViewSet):
         if lookup_val.isdigit():
             try:
                 return queryset.get(pk=lookup_val)
-            except:
+            except Exception:
                 pass # Try slug if ID not found
         
         # Safe lookup for slug
         try:
             return queryset.get(slug=lookup_val)
-        except:
+        except Exception:
             # Final fallback to ID just in case it's a non-digit ID (unlikely but safe)
             return queryset.get(pk=lookup_val)
 
     def perform_create(self, serializer):
         listing = serializer.save(owner=self.request.user, is_active=True)
         images = self.request.FILES.getlist('images')
+        if len(images) > MAX_GALLERY_IMAGES:
+            raise DRFValidationError({'images': f'Maximum {MAX_GALLERY_IMAGES} images allowed.'})
         for image in images:
+            try:
+                validate_image_file(image)
+            except Exception as e:
+                raise DRFValidationError({'images': str(e)})
             ListingImage.objects.create(
                 image=image,
                 content_type=ContentType.objects.get_for_model(JobListing),
@@ -284,7 +293,7 @@ class DashboardView(APIView):
                 if is_seeker or is_owner:
                     final_room_names.append(room_name)
                     listing_info.append((l_type, l_id))
-            except: continue
+            except Exception: continue
 
         titles_map = {}
         if listing_info:
@@ -540,9 +549,16 @@ class UpdateApplicationStatusView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def put(self, request, pk):
+        VALID_STATUSES = {'Pending', 'Reviewed', 'Accepted', 'Rejected', 'Withdrawn'}
+        new_status = request.data.get('status')
+        if new_status not in VALID_STATUSES:
+            return Response(
+                {'error': f'Invalid status. Must be one of: {", ".join(sorted(VALID_STATUSES))}'},
+                status=400,
+            )
         try:
             app = JobApplication.objects.get(id=pk, job__owner=request.user)
-            app.status = request.data.get('status')
+            app.status = new_status
             app.save()
             return Response({'status': 'updated'})
         except JobApplication.DoesNotExist:
@@ -552,9 +568,16 @@ class UpdateRoomApplicationStatusView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def put(self, request, pk):
+        VALID_STATUSES = {'Pending', 'Reviewed', 'Accepted', 'Rejected', 'Withdrawn'}
+        new_status = request.data.get('status')
+        if new_status not in VALID_STATUSES:
+            return Response(
+                {'error': f'Invalid status. Must be one of: {", ".join(sorted(VALID_STATUSES))}'},
+                status=400,
+            )
         try:
             app = RoomApplication.objects.get(id=pk, room__owner=request.user)
-            app.status = request.data.get('status')
+            app.status = new_status
             app.save()
             return Response({'status': 'updated'})
         except RoomApplication.DoesNotExist:
@@ -575,20 +598,26 @@ class RoomViewSet(viewsets.ModelViewSet):
         if lookup_val.isdigit():
             try:
                 return queryset.get(pk=lookup_val)
-            except:
+            except Exception:
                 pass # Try slug if ID not found
         
         # Safe lookup for slug
         try:
             return queryset.get(slug=lookup_val)
-        except:
+        except Exception:
             # Final fallback to ID just in case it's a non-digit ID (unlikely but safe)
             return queryset.get(pk=lookup_val)
 
     def perform_create(self, serializer):
         listing = serializer.save(owner=self.request.user, is_active=True)
         images = self.request.FILES.getlist('images')
+        if len(images) > MAX_GALLERY_IMAGES:
+            raise DRFValidationError({'images': f'Maximum {MAX_GALLERY_IMAGES} images allowed.'})
         for image in images:
+            try:
+                validate_image_file(image)
+            except Exception as e:
+                raise DRFValidationError({'images': str(e)})
             ListingImage.objects.create(
                 image=image,
                 content_type=ContentType.objects.get_for_model(RoomListing),

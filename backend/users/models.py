@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser, BaseUserManager
+from core.validators import validate_resume_file, validate_image_file
 
 class CustomUserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
@@ -53,6 +54,37 @@ class CustomUser(AbstractUser):
     def __str__(self):
         return self.email
 
+
+class UserRole(models.Model):
+    """RBAC role assignment — each user can hold one or more roles."""
+
+    class Role(models.TextChoices):
+        SEEKER = 'seeker', 'Seeker'
+        EMPLOYER = 'employer', 'Employer'
+        LANDLORD = 'landlord', 'Landlord'
+        MODERATOR = 'moderator', 'Moderator'
+        ADMIN = 'admin', 'Admin'
+
+    user = models.ForeignKey(
+        CustomUser,
+        on_delete=models.CASCADE,
+        related_name='roles',
+    )
+    role = models.CharField(
+        max_length=20,
+        choices=Role.choices,
+        default=Role.SEEKER,
+    )
+    granted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('user', 'role')
+        verbose_name = 'User Role'
+        verbose_name_plural = 'User Roles'
+
+    def __str__(self):
+        return f'{self.user.email} — {self.get_role_display()}'
+
 class EmployerProfile(models.Model):
     user = models.OneToOneField(CustomUser, on_delete=models.CASCADE, related_name='employer_profile')
     company_name = models.CharField(max_length=255, blank=True)
@@ -64,7 +96,12 @@ class EmployerProfile(models.Model):
 class SeekerProfile(models.Model):
     user = models.OneToOneField(CustomUser, on_delete=models.CASCADE, related_name='seeker_profile')
     bio = models.TextField(blank=True)
-    resume = models.FileField(upload_to='resumes/', blank=True, null=True)
+    resume = models.FileField(
+        upload_to='resumes/',
+        blank=True,
+        null=True,
+        validators=[validate_resume_file],
+    )
 
     def __str__(self):
         return f"Seeker {self.user.email}"
@@ -108,7 +145,12 @@ class FeedPost(models.Model):
     """Community feed post — text and optional image, by any authenticated user."""
     author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='feed_posts')
     content = models.TextField()
-    image = models.ImageField(upload_to='feed/', blank=True, null=True)
+    image = models.ImageField(
+        upload_to='feed/',
+        blank=True,
+        null=True,
+        validators=[validate_image_file],
+    )
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(flutter --version)",
+      "Bash(dart run *)",
+      "Bash(xcrun simctl *)",
+      "Bash(flutter build *)",
+      "Bash(flutter analyze *)",
+      "Bash(flutter pub *)",
+      "Bash(flutter test *)",
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" https://settleau.com/api/listings/)",
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" -I https://settleau.com/ws/chat/test/)"
+    ]
+  }
+}

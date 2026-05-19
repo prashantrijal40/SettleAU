@@ -14,27 +14,21 @@ class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.room_name = self.scope['url_route']['kwargs']['room_name']
         self.room_group_name = 'chat_%s' % self.room_name
-        
-        # Accept connection first to avoid handshake timeouts
-        await self.accept()
-        
-        # 1. Get user from scope or token
+
+        # 1. Get user from scope or token — BEFORE accepting
         user = self.scope.get('user')
         if not (user and user.is_authenticated):
-            # Try to get token from query string
             query_string = self.scope.get('query_string', b'').decode()
             from urllib.parse import parse_qs
             params = parse_qs(query_string)
             token_list = params.get('token', [None])
             token = token_list[0] if token_list else None
-            
+
             if token and token != 'null' and token != 'undefined':
                 user = await self.get_user_from_token(token)
 
-        # Security check: only authenticated participants can join
+        # Security: reject unauthenticated connections BEFORE accept()
         if not (user and user.is_authenticated):
-            print(f"WebSocket rejected: Anonymous user for room {self.room_name}")
-            await self.send(text_data=json.dumps({'error': 'Authentication required'}))
             await self.close()
             return
 
@@ -44,7 +38,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         try:
             first_under = self.room_name.find('_')
             last_user_under = self.room_name.rfind('_user_')
-            
+
             if first_under != -1 and last_user_under != -1:
                 listing_type = self.room_name[:first_under]
                 listing_id = self.room_name[first_under+1:last_user_under]
@@ -54,13 +48,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 is_owner = await self.is_listing_owner(listing_type, listing_id, user)
 
                 if not (is_seeker or is_owner or user.is_staff):
-                    print(f"WebSocket rejected: User {user.id} not authorized for room {self.room_name}")
-                    await self.send(text_data=json.dumps({'error': 'Unauthorized'}))
                     await self.close()
                     return
         except Exception as e:
             print(f"Error parsing room name in WebSocket: {e}")
-        
+
+        # Accept connection only after auth + authorization
+        await self.accept()
+
         # Join room group
         await self.channel_layer.group_add(
             self.room_group_name,
@@ -85,13 +80,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
         try:
             from listings.models import JobListing, RoomListing
             model = JobListing if l_type == 'job' else RoomListing
-            
+
             if l_id.isdigit():
                 try:
                     return model.objects.get(id=int(l_id)).owner == user
                 except model.DoesNotExist:
                     pass
-            
+
             return model.objects.get(slug=l_id).owner == user
         except Exception as e:
             print(f"Error in is_listing_owner: {e}")
@@ -111,6 +106,10 @@ class ChatConsumer(AsyncWebsocketConsumer):
             message = text_data_json['message']
             sender = text_data_json.get('sender', 'Anonymous')
 
+            # Get the authenticated user's ID for secure notification routing
+            user = self.scope.get('user')
+            sender_user_id = user.id if user and user.is_authenticated else None
+
             # Send message to room group IMMEDIATELY for real-time feel
             await self.channel_layer.group_send(
                 self.room_group_name,
@@ -122,35 +121,36 @@ class ChatConsumer(AsyncWebsocketConsumer):
             )
 
             # Save message to DB in background
-            await self.save_message(self.room_name, sender, message)
+            await self.save_message(self.room_name, sender, message, sender_user_id)
         except Exception as e:
             print(f"Error in receive: {e}")
 
     @database_sync_to_async
-    def save_message(self, room_name, sender, message):
+    def save_message(self, room_name, sender, message, sender_user_id=None):
         try:
             # 1. Save to DB
             RoomMessage.objects.create(room_name=room_name, sender_name=sender, message=message)
-            
+
             # 2. Notification logic (wrapped in try-except to be safe)
             try:
                 from listings.models import JobListing, RoomListing
                 from users.models import Notification, CustomUser
                 from asgiref.sync import async_to_sync
                 from channels.layers import get_channel_layer
-                
+
                 channel_layer = get_channel_layer()
                 owner = None
                 title = room_name
-                
+
                 if room_name.startswith('job_') or room_name.startswith('room_'):
                     first_under = room_name.find('_')
                     last_user_under = room_name.rfind('_user_')
-                    
+
                     if first_under != -1 and last_user_under != -1:
                         l_type = room_name[:first_under]
                         listing_id = room_name[first_under+1:last_user_under]
-                        
+                        seeker_id_str = room_name[last_user_under+6:]
+
                         if l_type == 'job':
                             if listing_id.isdigit():
                                 try:
@@ -185,25 +185,30 @@ class ChatConsumer(AsyncWebsocketConsumer):
                     except Exception as ne:
                         print(f"Failed to send notif event: {ne}")
 
+                target_url = f"/chat/{slugify(title)}--{room_name}"
+
                 if owner:
-                    if owner.display_name != sender:
+                    # Notify the listing owner if the sender is NOT the owner
+                    if sender_user_id and owner.id != sender_user_id:
                         notif = Notification.objects.create(
                             user=owner,
                             message=f"New message from {sender} regarding '{title}'",
-                            target_url=f"/chat/{slugify(title)}--{room_name}"
+                            target_url=target_url,
                         )
-                        send_notif_event(owner, notif.message, f"/chat/{slugify(title)}--{room_name}")
-                    else:
-                        # Notify other participants
-                        other_senders = RoomMessage.objects.filter(room_name=room_name).exclude(sender_name=sender).values_list('sender_name', flat=True).distinct()
-                        users_to_notify = CustomUser.objects.filter(display_name__in=other_senders)
-                        for u in users_to_notify:
-                            notif = Notification.objects.create(
-                                user=u,
-                                message=f"New message from {sender} regarding '{title}'",
-                                target_url=f"/chat/{slugify(title)}--{room_name}"
-                            )
-                            send_notif_event(u, notif.message, f"/chat/{slugify(title)}--{room_name}")
+                        send_notif_event(owner, notif.message, target_url)
+                    elif sender_user_id and owner.id == sender_user_id:
+                        # Owner sent the message — notify the seeker by user ID
+                        if seeker_id_str and seeker_id_str.isdigit():
+                            try:
+                                seeker_user = CustomUser.objects.get(id=int(seeker_id_str))
+                                notif = Notification.objects.create(
+                                    user=seeker_user,
+                                    message=f"New message from {sender} regarding '{title}'",
+                                    target_url=target_url,
+                                )
+                                send_notif_event(seeker_user, notif.message, target_url)
+                            except CustomUser.DoesNotExist:
+                                pass
             except Exception as e:
                 print(f"Error in notification logic: {e}")
         except Exception as e:
@@ -222,19 +227,48 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
 class NotificationConsumer(AsyncWebsocketConsumer):
     async def connect(self):
-        # We'll use a user ID in the URL for simplicity, or scope['user']
-        # For now, let's use user_id from URL
         self.user_id = self.scope['url_route']['kwargs'].get('user_id')
-        
-        if self.user_id:
-            self.group_name = f"notifications_{self.user_id}"
-            await self.channel_layer.group_add(
-                self.group_name,
-                self.channel_name
-            )
-            await self.accept()
-        else:
+
+        # Authenticate via JWT before accepting
+        user = self.scope.get('user')
+        if not (user and user.is_authenticated):
+            query_string = self.scope.get('query_string', b'').decode()
+            from urllib.parse import parse_qs
+            params = parse_qs(query_string)
+            token_list = params.get('token', [None])
+            token = token_list[0] if token_list else None
+
+            if token and token != 'null' and token != 'undefined':
+                user = await self._get_user_from_token(token)
+
+        # Reject unauthenticated connections
+        if not (user and user.is_authenticated):
             await self.close()
+            return
+
+        # IDOR prevention: user can only subscribe to their own notifications
+        if str(user.id) != str(self.user_id):
+            await self.close()
+            return
+
+        self.group_name = f"notifications_{self.user_id}"
+        await self.channel_layer.group_add(
+            self.group_name,
+            self.channel_name
+        )
+        await self.accept()
+
+    @database_sync_to_async
+    def _get_user_from_token(self, token):
+        try:
+            from rest_framework_simplejwt.tokens import AccessToken
+            from django.contrib.auth import get_user_model
+            User = get_user_model()
+            access_token = AccessToken(token)
+            user_id = access_token['user_id']
+            return User.objects.get(id=user_id)
+        except Exception:
+            return None
 
     async def disconnect(self, close_code):
         if hasattr(self, 'group_name'):

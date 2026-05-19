@@ -33,3 +33,12 @@ backend/listings/__pycache__/
 modify_task_def.py
 new-task-def.json
 task-def.json
+
+# Sensitive files — NEVER commit
+*.dump
+*.sql
+*.sqlite3
+*.bak
+*.backup
+backend/db.sqlite3
+marketplace_backup.dump

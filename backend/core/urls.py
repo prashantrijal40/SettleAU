@@ -3,6 +3,8 @@ from django.urls import path, include, re_path
 from django.views.static import serve
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework import permissions
 from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView, ContactView, FeedListCreateView, FeedPostDetailView, FeedLikeToggleView, FeedCommentListCreateView, FeedCommentDetailView
 from users.social_auth import SocialLoginView
 from users.auth_views import PasswordResetRequestView, PasswordResetConfirmView
@@ -16,6 +18,17 @@ from django.http import HttpResponse
 
 from django.db import connections
 from django.db.utils import OperationalError
+
+
+# Rate-limited login view — prevents brute-force attacks
+class ThrottledTokenObtainPairView(TokenObtainPairView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
+
+
+# Rate-limited token refresh
+class ThrottledTokenRefreshView(TokenRefreshView):
+    permission_classes = [permissions.AllowAny]
 
 def liveness(request):
     """Lightweight ALB health check — no DB hit, fast 200.
@@ -43,8 +56,8 @@ urlpatterns = [
     path('health/', health_check, name='health-check'),
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
-    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
-    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/token/', ThrottledTokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', ThrottledTokenRefreshView.as_view(), name='token_refresh'),
     path('api/register/', RegisterView.as_view(), name='register'),
     path('api/social-login/', SocialLoginView.as_view(), name='social-login'),
     path('api/password-reset/', PasswordResetRequestView.as_view(), name='password_reset'),

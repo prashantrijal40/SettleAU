@@ -9,6 +9,7 @@ import logging
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import permissions
+from rest_framework.throttling import ScopedRateThrottle
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +32,9 @@ If a user asks for legal, medical, migration, or financial advice, remind them y
 
 class ChatbotView(APIView):
     """POST { messages: [{role: 'user'|'assistant', content: str}, ...] } → { reply: str }"""
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'chatbot'
 
     def post(self, request):
         messages = request.data.get('messages') or []

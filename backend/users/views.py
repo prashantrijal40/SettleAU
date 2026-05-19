@@ -1,4 +1,5 @@
 from rest_framework import generics, permissions
+from rest_framework.throttling import ScopedRateThrottle
 from .models import Message, SeekerProfile, CustomUser, RoomMessage, FeedPost, FeedLike, FeedComment
 from .serializers import UserSerializer
 from users.serializers_msg import MessageSerializer
@@ -12,6 +13,9 @@ from django.db import models
 class RegisterView(generics.CreateAPIView):
     queryset = CustomUser.objects.all()
     serializer_class = UserSerializer
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'register'
 
 class MessageCreateView(generics.CreateAPIView):
     queryset = Message.objects.all()
@@ -142,7 +146,7 @@ class MyChatsView(APIView):
                 if is_seeker or is_owner:
                     final_room_names.append(room_name)
                     listing_info.append((l_type, l_id))
-            except:
+            except Exception:
                 continue
 
         if not final_room_names:
@@ -292,6 +296,7 @@ class ProfileView(APIView):
             traceback.print_exc()
 
 class VerifyContactEmailView(APIView):
+    permission_classes = [permissions.AllowAny]
     def get(self, request):
         uidb64 = request.query_params.get('uidb64')
         token = request.query_params.get('token')
@@ -309,7 +314,9 @@ class VerifyContactEmailView(APIView):
             else:
                 return Response({'error': 'Invalid or expired token'}, status=400)
         except Exception as e:
-            return Response({'error': str(e)}, status=400)
+            import logging
+            logging.getLogger(__name__).warning('Email verification failed: %s', e)
+            return Response({'error': 'Invalid or expired verification link.'}, status=400)
 
 class NotificationView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -333,9 +340,13 @@ class NotificationView(APIView):
             n.is_read = True
             n.save()
             return Response({'status': 'Marked as read'})
-        except:
+        except Notification.DoesNotExist:
             return Response({'error': 'Not found'}, status=404)
+
 class ContactView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'contact'
     def post(self, request):
         name = request.data.get('name')
         email = request.data.get('email')

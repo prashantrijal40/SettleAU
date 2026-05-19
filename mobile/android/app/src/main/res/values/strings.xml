@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Facebook SDK config. AppID matches NEXT_PUBLIC_FACEBOOK_APP_ID
+         in frontend/.env.local. Client token is generated under
+         Facebook app settings → Advanced → Security → Client token. -->
+    <string name="facebook_app_id">1513380813463922</string>
+    <string name="facebook_client_token">REPLACE_WITH_FACEBOOK_CLIENT_TOKEN</string>
+    <string name="fb_login_protocol_scheme">fb1513380813463922</string>
+</resources>

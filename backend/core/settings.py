@@ -25,13 +25,29 @@ load_dotenv(os.path.join(BASE_DIR, '.env'))
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-3)k74cc$pyw2d)l6gw3%^m$j^t2*b-acrjpqoik9omlltv!x_h')
+# No fallback — app MUST have a real secret key configured.
+_secret_key = os.environ.get('SECRET_KEY')
+if not _secret_key:
+    if os.environ.get('DEBUG', 'False').lower() == 'true':
+        # Only allow an auto-generated key in DEBUG mode (never persisted)
+        import secrets as _s
+        _secret_key = _s.token_urlsafe(50)
+    else:
+        raise RuntimeError(
+            'FATAL: SECRET_KEY environment variable is not set. '
+            'Generate one with: python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"'
+        )
+SECRET_KEY = _secret_key
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
 
 if os.environ.get('ALLOWED_HOSTS'):
-    ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS').split(',')
+    # Strip whitespace and filter out wildcard '*' in production
+    _raw_hosts = [h.strip() for h in os.environ.get('ALLOWED_HOSTS').split(',')]
+    if not DEBUG:
+        _raw_hosts = [h for h in _raw_hosts if h != '*']
+    ALLOWED_HOSTS = _raw_hosts
 else:
     # Default safe production hosts
     ALLOWED_HOSTS = ['api.settleau.com', 'settleau.com', 'localhost', '127.0.0.1']
@@ -93,6 +109,8 @@ MIDDLEWARE = [
     'allauth.account.middleware.AccountMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'core.middleware.SecurityHeadersMiddleware',
+    'core.middleware.RequestLoggingMiddleware',
 ]
 
 ROOT_URLCONF = 'core.urls'
@@ -159,13 +177,14 @@ DB_USER = os.environ.get('DB_USER') or os.environ.get('RDS_USERNAME')
 DB_PASSWORD = os.environ.get('DB_PASSWORD') or os.environ.get('RDS_PASSWORD')
 DB_PORT = os.environ.get('DB_PORT') or os.environ.get('RDS_PORT', '5432')
 
-print(f"DEBUG: DATABASE_URL present: {bool(DATABASE_URL)}")
-print(f"DEBUG: DB_HOST present: {bool(DB_HOST)}")
-print(f"DEBUG: DB_NAME present: {bool(DB_NAME)}")
-print(f"DEBUG: DB_USER present: {bool(DB_USER)}")
+# Database config logging (use proper logging, never print secrets)
+import logging as _logging
+_db_logger = _logging.getLogger('core.settings')
+_db_logger.info('DATABASE_URL present: %s', bool(DATABASE_URL))
+_db_logger.info('DB_HOST present: %s', bool(DB_HOST))
 
 if DATABASE_URL:
-    print("DEBUG: Using DATABASE_URL for RDS connection")
+    _db_logger.info('Using DATABASE_URL for RDS connection')
     DATABASES = {
         'default': dj_database_url.config(
             default=DATABASE_URL,
@@ -174,7 +193,7 @@ if DATABASE_URL:
         )
     }
 elif DB_HOST:
-    print(f"DEBUG: Using DB_HOST ({DB_HOST}) for RDS connection")
+    _db_logger.info('Using DB_HOST for RDS connection')
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
@@ -187,16 +206,12 @@ elif DB_HOST:
     }
 else:
     if not DEBUG:
-        print("CRITICAL: No RDS variables found in production! This will cause data loss.")
-        # We still provide a fallback to avoid total crash, but it's dangerous
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.sqlite3',
-                'NAME': BASE_DIR / 'db.sqlite3',
-            }
-        }
+        raise RuntimeError(
+            'FATAL: No database configured in production (DATABASE_URL or DB_HOST required). '
+            'Refusing to fall back to SQLite — this would cause data loss.'
+        )
     else:
-        print("WARNING: No RDS variables found. FALLING BACK TO SQLITE")
+        _db_logger.warning('No RDS variables found. Falling back to SQLite for development.')
         DATABASES = {
             'default': {
                 'ENGINE': 'django.db.backends.sqlite3',
@@ -259,7 +274,8 @@ if _use_s3:
         AWS_S3_CUSTOM_DOMAIN = f'{AWS_STORAGE_BUCKET_NAME}.s3.{AWS_S3_REGION_NAME}.amazonaws.com'
     
     AWS_S3_FILE_OVERWRITE = False             # Never overwrite files with same name
-    AWS_QUERYSTRING_AUTH = False              # Generate clean public URLs (no expiry signatures)
+    AWS_QUERYSTRING_AUTH = True               # Signed URLs with expiry for security
+    AWS_QUERYSTRING_EXPIRE = 3600             # URLs expire after 1 hour
     AWS_S3_OBJECT_PARAMETERS = {'CacheControl': 'max-age=86400'}  # Cache for 1 day
     STORAGES = {
         "default": {
@@ -280,11 +296,13 @@ AUTH_USER_MODEL = 'users.CustomUser'
 from datetime import timedelta
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
-    'ROTATE_REFRESH_TOKENS': False,
+    'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
-    'UPDATE_LAST_LOGIN': False,
+    'UPDATE_LAST_LOGIN': True,
+    'ALGORITHM': 'HS256',
+    'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
 CORS_ALLOW_ALL_ORIGINS = os.environ.get('CORS_ALLOW_ALL_ORIGINS', 'False').lower() == 'true'
@@ -317,7 +335,23 @@ else:
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
-    )
+    ),
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '30/minute',
+        'user': '120/minute',
+        'login': '5/minute',
+        'password_reset': '3/hour',
+        'contact': '5/hour',
+        'chatbot': '30/hour',
+        'register': '5/hour',
+    },
 }
 
 # Allauth configuration
@@ -329,7 +363,7 @@ AUTHENTICATION_BACKENDS = [
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_LOGIN_METHODS = {'email'}
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*', 'password2*']
-ACCOUNT_EMAIL_VERIFICATION = 'none'
+ACCOUNT_EMAIL_VERIFICATION = 'optional'  # Set to 'mandatory' once email infra is confirmed stable
 
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
