@@ -2,8 +2,8 @@
 FROM python:3.11-slim
 
 # Set environment variables
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
 # Set work directory
 WORKDIR /app
@@ -24,8 +24,8 @@ RUN pip install --upgrade pip && \
 # Copy project
 COPY . /app/
 
-# Collect static files at build time
-RUN python manage.py collectstatic --noinput
+# Collect static files at build time (requires a dummy SECRET_KEY to pass settings checks)
+RUN SECRET_KEY="build-time-secret-key-not-for-production" python manage.py collectstatic --noinput
 
 # Make start script executable
 RUN chmod +x /app/start.sh
