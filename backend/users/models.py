@@ -116,7 +116,7 @@ class Message(models.Model):
         return f"From {self.sender.email} to {self.receiver.email}"
 
 class RoomMessage(models.Model):
-    room_name = models.CharField(max_length=255)
+    room_name = models.CharField(max_length=255, db_index=True)
     sender_name = models.CharField(max_length=255)
     message = models.TextField()
     timestamp = models.DateTimeField(auto_now_add=True)
@@ -131,7 +131,7 @@ class Notification(models.Model):
     user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='notifications')
     message = models.CharField(max_length=255)
     target_url = models.CharField(max_length=255, blank=True, null=True)
-    is_read = models.BooleanField(default=False)
+    is_read = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -387,9 +387,11 @@ def _abs_image_url(request, file_field):
 
 
 def _serialize_feed_post(post, request, user):
-    likes_count = post.likes.count()
-    comments_count = post.comments.count()
-    liked_by_me = bool(user and user.is_authenticated and post.likes.filter(user=user).exists())
+    likes_list = post.likes.all()
+    comments_list = post.comments.all()
+    likes_count = len(likes_list)
+    comments_count = len(comments_list)
+    liked_by_me = bool(user and user.is_authenticated and any(like.user_id == user.id for like in likes_list))
     return {
         'id': post.id,
         'content': post.content,
