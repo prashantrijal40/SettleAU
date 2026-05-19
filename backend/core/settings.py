@@ -385,7 +385,7 @@ REST_FRAMEWORK = {
         'anon': '30/minute',
         'user': '120/minute',
         'login': '5/minute',
-        'password_reset': '3/hour',
+        'password_reset': '3/hour',  # nosec
         'contact': '5/hour',
         'chatbot': '30/hour',
         'register': '5/hour',
