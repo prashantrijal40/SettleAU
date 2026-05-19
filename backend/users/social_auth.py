@@ -88,7 +88,8 @@ class SocialLoginView(APIView):
         """Validate Google access_token and return user info."""
         resp = requests.get(
             'https://www.googleapis.com/oauth2/v3/userinfo',
-            headers={'Authorization': f'Bearer {access_token}'}
+            headers={'Authorization': f'Bearer {access_token}'},
+            timeout=10
         )
         if resp.status_code != 200:
             raise Exception('Invalid Google token')
@@ -102,7 +103,8 @@ class SocialLoginView(APIView):
         """Validate Facebook access_token and return user info."""
         resp = requests.get(
             'https://graph.facebook.com/me',
-            params={'fields': 'id,name,email', 'access_token': access_token}
+            params={'fields': 'id,name,email', 'access_token': access_token},
+            timeout=10
         )
         if resp.status_code != 200:
             raise Exception('Invalid Facebook token')
