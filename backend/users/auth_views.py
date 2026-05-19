@@ -37,7 +37,7 @@ class PasswordResetRequestView(APIView):
         try:
             from django.template.loader import render_to_string
             from django.utils.html import strip_tags
-            from django.core.mail import send_mail
+            from .tasks import send_email_task
 
             ctx = {
                 'email': user.email,
@@ -53,13 +53,12 @@ class PasswordResetRequestView(APIView):
             text_content = strip_tags(html_content)
             subject = render_to_string('registration/password_reset_subject.txt', ctx).strip()
 
-            send_mail(
-                subject,
-                text_content,
-                settings.DEFAULT_FROM_EMAIL,
-                [user.email],
-                html_message=html_content,
-                fail_silently=False,
+            send_email_task.delay(
+                subject=subject,
+                message=text_content,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                html_message=html_content
             )
         except Exception as e:
             # Log the real error but never expose it to the client

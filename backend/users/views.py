@@ -214,6 +214,7 @@ class MyChatsView(APIView):
         return Response(chats_data)
 
 from django.core.mail import send_mail
+from .tasks import send_email_task
 from django.utils.http import urlsafe_base64_encode
 from django.utils.encoding import force_bytes
 from django.contrib.auth.tokens import default_token_generator
@@ -280,16 +281,15 @@ class ProfileView(APIView):
         
         try:
             from_email = settings.DEFAULT_FROM_EMAIL
-            print(f"Attempting to send verification email to: {user.contact_email} from {from_email}")
-            sent = send_mail(
-                subject, 
-                text_content, 
-                from_email, 
-                [user.contact_email],
-                html_message=html_content,
-                fail_silently=False
+            print(f"Queueing verification email to: {user.contact_email} from {from_email}")
+            send_email_task.delay(
+                subject=subject, 
+                message=text_content, 
+                recipient_list=[user.contact_email],
+                from_email=from_email,
+                html_message=html_content
             )
-            print(f"Email send status: {'Success' if sent else 'Failed (0 emails sent)'}")
+            print(f"Email queued successfully")
         except Exception as e:
             print(f"CRITICAL: Failed to send verification email: {e}")
             import traceback
@@ -359,12 +359,11 @@ class ContactView(APIView):
         full_message = f"New Contact Form Submission from SettleAU\n\nName: {name}\nEmail: {email}\nSubject: {subject}\n\nMessage:\n{message}"
         
         try:
-            send_mail(
-                f"SettleAU Contact: {subject}",
-                full_message,
-                settings.DEFAULT_FROM_EMAIL,
-                [settings.DEFAULT_FROM_EMAIL], # Send to admin
-                fail_silently=False,
+            send_email_task.delay(
+                subject=f"SettleAU Contact: {subject}",
+                message=full_message,
+                recipient_list=[settings.DEFAULT_FROM_EMAIL], # Send to admin
+                from_email=settings.DEFAULT_FROM_EMAIL
             )
             return Response({'status': 'Message sent successfully'})
         except Exception as e:
