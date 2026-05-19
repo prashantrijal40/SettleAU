@@ -21,11 +21,11 @@ class ChatConsumer(AsyncWebsocketConsumer):
             query_string = self.scope.get('query_string', b'').decode()
             from urllib.parse import parse_qs
             params = parse_qs(query_string)
-            token_list = params.get('token', [None])
-            token = token_list[0] if token_list else None
+            jwt_list = params.get('token', [None])
+            jwt_val = jwt_list[0] if jwt_list else None
 
-            if token and token != 'null' and token != 'undefined':
-                user = await self.get_user_from_token(token)
+            if jwt_val and jwt_val != 'null' and jwt_val != 'undefined':
+                user = await self.get_user_from_token(jwt_val)
 
         # Security: reject unauthenticated connections BEFORE accept()
         if not (user and user.is_authenticated):
@@ -235,11 +235,11 @@ class NotificationConsumer(AsyncWebsocketConsumer):
             query_string = self.scope.get('query_string', b'').decode()
             from urllib.parse import parse_qs
             params = parse_qs(query_string)
-            token_list = params.get('token', [None])
-            token = token_list[0] if token_list else None
+            jwt_list = params.get('token', [None])
+            jwt_val = jwt_list[0] if jwt_list else None
 
-            if token and token != 'null' and token != 'undefined':
-                user = await self._get_user_from_token(token)
+            if jwt_val and jwt_val != 'null' and jwt_val != 'undefined':
+                user = await self._get_user_from_token(jwt_val)
 
         # Reject unauthenticated connections
         if not (user and user.is_authenticated):
@@ -267,7 +267,7 @@ class NotificationConsumer(AsyncWebsocketConsumer):
             access_token = AccessToken(token)
             user_id = access_token['user_id']
             return User.objects.get(id=user_id)
-        except Exception:
+        except Exception as e:
             return None
 
     async def disconnect(self, close_code):

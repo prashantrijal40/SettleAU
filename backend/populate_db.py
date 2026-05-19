@@ -17,8 +17,8 @@ def populate():
     CustomUser.objects.filter(is_superuser=False).delete()
 
     print("Creating users...")
-    user1 = CustomUser.objects.create_user(email="employer@example.com", password="password123")
-    user2 = CustomUser.objects.create_user(email="landlord@example.com", password="password123")
+    user1 = CustomUser.objects.create_user(email="employer@example.com", password="password123")  # nosec B105
+    user2 = CustomUser.objects.create_user(email="landlord@example.com", password="password123")  # nosec B105
     
     EmployerProfile.objects.create(user=user1, company_name="Tech Innovators Inc.", website="https://techinnovators.com")
     EmployerProfile.objects.create(user=user2, company_name="Global Real Estate Co.")
