@@ -41,7 +41,7 @@ export default function Home() {
   useEffect(() => {
     if (!locationReady) return;
     setLoading(true);
-    let url = `${process.env.NEXT_PUBLIC_API_URL}/api/listings/?t=${new Date().getTime()}`;
+    let url = `${process.env.NEXT_PUBLIC_API_URL}/api/listings/?limit=50`;
     
     // Extract the primary location part (e.g., "Darwin") from long strings
     const searchLocation = currentLocation.includes(',') 

@@ -9,6 +9,7 @@ from itertools import chain
 from django.db import models
 from django.db.models import Value, CharField, Prefetch, Q
 from django.contrib.contenttypes.models import ContentType
+from django.core.cache import cache
 from .models import JobListing, RoomListing, ListingImage, JobApplication, RoomApplication, SavedListing
 from .serializers import JobSerializer, RoomSerializer, JobApplicationSerializer, RoomApplicationSerializer, SavedListingSerializer
 from users.models import SeekerProfile, Notification, CustomUser, RoomMessage
@@ -25,49 +26,80 @@ def notify_users_in_location(listing, type_str):
 
 class UnifiedListingView(APIView):
     permission_classes = [permissions.AllowAny]
+    
     def get(self, request):
-        jobs = JobListing.objects.filter(is_active=True).annotate(type=Value('job', output_field=CharField()))
-        rooms = RoomListing.objects.filter(is_active=True).annotate(type=Value('room', output_field=CharField()))
-        
-        # Advanced filtering
+        # 1. Parse filtering params
         job_type = request.query_params.get('job_type')
         room_type = request.query_params.get('room_type')
         location = request.query_params.get('location')
         price_max = request.query_params.get('price_max')
-
-        if job_type: jobs = jobs.filter(job_type=job_type)
-        if room_type: rooms = rooms.filter(room_type=room_type)
-        if location:
-            jobs = jobs.filter(location__icontains=location)
-            rooms = rooms.filter(location__icontains=location)
-        if price_max:
-            rooms = rooms.filter(price_per_week__lte=price_max)
-            
-        # Prefetch images
-        image_prefetch = Prefetch(
-            'images', 
-            queryset=ListingImage.objects.all(), 
-            to_attr='prefetched_images'
-        )
-        jobs = jobs.select_related('owner').prefetch_related(image_prefetch)
-        rooms = rooms.select_related('owner').prefetch_related(image_prefetch)
-
-        # Get saved listing IDs
-        saved_ids = set()
-        if request.user.is_authenticated:
-            saved_ids = set(SavedListing.objects.filter(user=request.user).values_list('object_id', flat=True))
-
-        serializer_context = {'request': request, 'saved_ids': saved_ids}
         
-        job_data = JobSerializer(jobs, many=True, context=serializer_context).data
-        for j in job_data: j['type'] = 'job'
+        # 2. Pagination params
+        try:
+            limit = max(1, min(int(request.query_params.get('limit', 50)), 100))
+        except ValueError:
+            limit = 50
+        try:
+            offset = max(0, int(request.query_params.get('offset', 0)))
+        except ValueError:
+            offset = 0
+
+        # 3. Check Redis Cache for public serialized data
+        # We cache the raw filtered lists without `is_saved` because `is_saved` is user-specific.
+        cache_key = f"listings_unified_{job_type}_{room_type}_{location}_{price_max}"
+        cached_public_listings = cache.get(cache_key)
+
+        if cached_public_listings is None:
+            jobs = JobListing.objects.filter(is_active=True).annotate(type=Value('job', output_field=CharField()))
+            rooms = RoomListing.objects.filter(is_active=True).annotate(type=Value('room', output_field=CharField()))
+
+            if job_type: jobs = jobs.filter(job_type=job_type)
+            if room_type: rooms = rooms.filter(room_type=room_type)
+            if location:
+                jobs = jobs.filter(location__icontains=location)
+                rooms = rooms.filter(location__icontains=location)
+            if price_max:
+                rooms = rooms.filter(price_per_week__lte=price_max)
+
+            # Important: Slice queries FIRST before serializing, saving huge amounts of memory and time
+            # We fetch more than limit to ensure proper merging/sorting, but still bound it.
+            # E.g. fetch offset+limit from BOTH to be safe, then merge and slice the result.
+            fetch_limit = offset + limit
             
-        room_data = RoomSerializer(rooms, many=True, context=serializer_context).data
-        for r in room_data: r['type'] = 'room'
+            image_prefetch = Prefetch(
+                'images', 
+                queryset=ListingImage.objects.all(), 
+                to_attr='prefetched_images'
+            )
+            jobs = jobs.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
+            rooms = rooms.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
+
+            # We use an empty saved_ids set here so the cached version always has `is_saved: False`
+            serializer_context = {'request': request, 'saved_ids': set()}
             
-        all_listings = list(chain(job_data, room_data))
-        all_listings.sort(key=lambda x: x['created_at'], reverse=True)
-        return Response(all_listings)
+            job_data = JobSerializer(jobs, many=True, context=serializer_context).data
+            for j in job_data: j['type'] = 'job'
+                
+            room_data = RoomSerializer(rooms, many=True, context=serializer_context).data
+            for r in room_data: r['type'] = 'room'
+                
+            all_listings = list(chain(job_data, room_data))
+            all_listings.sort(key=lambda x: x['created_at'], reverse=True)
+            
+            cached_public_listings = all_listings
+            cache.set(cache_key, cached_public_listings, 60 * 5) # Cache for 5 mins
+
+        # 4. Slice to the requested page (offset / limit)
+        page_listings = cached_public_listings[offset:offset + limit]
+
+        # 5. Inject user-specific `is_saved` boolean quickly without N+1
+        if request.user.is_authenticated and page_listings:
+            saved_ids = set(SavedListing.objects.filter(user=request.user).values_list('object_id', flat=True))
+            if saved_ids:
+                for listing in page_listings:
+                    listing['is_saved'] = listing['id'] in saved_ids
+
+        return Response(page_listings)
 
 class MyListingsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -83,8 +115,19 @@ class MyListingsView(APIView):
             queryset=ListingImage.objects.all(), 
             to_attr='prefetched_images'
         )
-        jobs = jobs.select_related('owner').prefetch_related(image_prefetch)
-        rooms = rooms.select_related('owner').prefetch_related(image_prefetch)
+        # 2. Pagination params
+        try:
+            limit = max(1, min(int(request.query_params.get('limit', 50)), 100))
+        except ValueError:
+            limit = 50
+        try:
+            offset = max(0, int(request.query_params.get('offset', 0)))
+        except ValueError:
+            offset = 0
+
+        fetch_limit = offset + limit
+        jobs = jobs.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
+        rooms = rooms.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
 
         # Get saved listing IDs
         saved_ids = set(SavedListing.objects.filter(user=user).values_list('object_id', flat=True))
@@ -98,14 +141,17 @@ class MyListingsView(APIView):
             
         all_listings = list(chain(job_data, room_data))
         all_listings.sort(key=lambda x: x['created_at'], reverse=True)
-        return Response(all_listings)
+        return Response(all_listings[offset:offset+limit])
 
 from .permissions import IsOwnerOrReadOnly
 
 class JobViewSet(viewsets.ModelViewSet):
-    queryset = JobListing.objects.all()
     serializer_class = JobSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
+
+    def get_queryset(self):
+        image_prefetch = Prefetch('images', queryset=ListingImage.objects.all(), to_attr='prefetched_images')
+        return JobListing.objects.select_related('owner').prefetch_related(image_prefetch).all()
 
     def get_object(self):
         queryset = self.filter_queryset(self.get_queryset())
@@ -584,9 +630,12 @@ class UpdateRoomApplicationStatusView(APIView):
             return Response({'error': 'Not found'}, status=404)
 
 class RoomViewSet(viewsets.ModelViewSet):
-    queryset = RoomListing.objects.all()
     serializer_class = RoomSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
+
+    def get_queryset(self):
+        image_prefetch = Prefetch('images', queryset=ListingImage.objects.all(), to_attr='prefetched_images')
+        return RoomListing.objects.select_related('owner').prefetch_related(image_prefetch).all()
 
     def get_object(self):
         queryset = self.filter_queryset(self.get_queryset())
