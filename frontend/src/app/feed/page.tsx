@@ -40,6 +40,7 @@ type Post = {
     likes_count: number;
     comments_count: number;
     is_mine: boolean;
+    liked_by_me?: boolean;
     images?: string[];
     is_anonymous?: boolean;
     is_hidden?: boolean;
