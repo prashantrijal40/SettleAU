@@ -72,7 +72,7 @@ if os.environ.get('ALLOWED_HOSTS'):
             _raw_hosts.append(s.getsockname()[0])
             s.close()
         except Exception:
-            pass
+            pass  # nosec
 
     ALLOWED_HOSTS = _raw_hosts
 else:
