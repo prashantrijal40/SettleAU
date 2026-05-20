@@ -5,6 +5,7 @@ import Script from 'next/script';
 import "./globals.css";
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { ToastProvider } from '../context/ToastContext';
 import Chatbot from '../components/Chatbot';
 
 const geistSans = Geist({
@@ -74,10 +75,12 @@ export default function RootLayout({
           crossOrigin="anonymous"
           strategy="afterInteractive"
         />
-        <Navbar />
-        <div className="flex-1">
-          {children}
-        </div>
+        <ToastProvider>
+          <Navbar />
+          <div className="flex-1">
+            {children}
+          </div>
+        </ToastProvider>
         <div id="global-footer">
           <Footer />
         </div>

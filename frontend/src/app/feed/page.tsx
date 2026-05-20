@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import Link from 'next/link';
 import {
-    Send, Heart, MessageCircle, MoreHorizontal, Trash2, ImagePlus, X, Loader2, BadgeCheck, Newspaper, Sparkles, ArrowLeft, Bell,
+    Send, Heart, MessageCircle, MoreHorizontal, Trash2, ImagePlus, X, Loader2, BadgeCheck, Newspaper,
 } from 'lucide-react';
+import { useToast } from '../../context/ToastContext';
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -52,48 +53,6 @@ type Comment = {
     is_mine: boolean;
 };
 
-function ComingSoon() {
-    return (
-        <div className="min-h-[80vh] bg-gradient-to-b from-gray-50 to-white dark:from-slate-950 dark:to-slate-900 flex items-center justify-center px-4 py-12">
-            <div className="max-w-xl w-full">
-                <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-gray-100 dark:border-slate-800 p-8 md:p-12 text-center relative overflow-hidden">
-                    <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-gradient-to-br from-indigo-200/50 to-purple-200/50 dark:from-indigo-500/10 dark:to-purple-500/10 blur-3xl pointer-events-none" />
-                    <div className="relative">
-                        <div className="inline-flex items-center justify-center w-20 h-20 md:w-24 md:h-24 rounded-3xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-200 dark:shadow-indigo-900/40 mb-6">
-                            <Newspaper className="w-10 h-10 md:w-12 md:h-12" />
-                        </div>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] md:text-xs font-black uppercase tracking-widest mb-4">
-                            <Sparkles className="w-3.5 h-3.5" /> Coming Soon
-                        </span>
-                        <h1 className="text-3xl md:text-5xl font-black text-gray-900 dark:text-slate-100 tracking-tight mb-3">
-                            Community Feed
-                        </h1>
-                        <p className="text-sm md:text-base text-gray-500 dark:text-slate-400 font-medium leading-relaxed max-w-md mx-auto mb-8">
-                            We're putting the finishing touches on the feed where you'll share updates, ask questions, and connect with others. Launching soon.
-                        </p>
-                        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                            <Link
-                                href="/"
-                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-black text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-md shadow-indigo-500/20 active:scale-[0.98]"
-                            >
-                                <ArrowLeft className="w-4 h-4" /> Back to home
-                            </Link>
-                            <Link
-                                href="/contact"
-                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-black text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/30 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition-colors active:scale-[0.98]"
-                            >
-                                <Bell className="w-4 h-4" /> Notify me
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-                <p className="text-center text-[11px] text-gray-400 dark:text-slate-500 mt-6 font-medium">
-                    SettleAU™ &bull; Australia
-                </p>
-            </div>
-        </div>
-    );
-}
 
 export default function FeedPage() {
     const [posts, setPosts] = useState<Post[]>([]);
@@ -109,6 +68,7 @@ export default function FeedPage() {
     const [commentInput, setCommentInput] = useState<Record<number, string>>({});
     const [openMenu, setOpenMenu] = useState<number | null>(null);
     const fileRef = useRef<HTMLInputElement>(null);
+    const { showToast } = useToast();
 
     const authHeaders = (): Record<string, string> => {
         const t = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
@@ -124,9 +84,7 @@ export default function FeedPage() {
         axios.get(`${API}/api/profile/`, { headers: { Authorization: `Bearer ${token}` } })
             .then(res => {
                 setMe(res.data);
-                if (res.data?.is_staff) {
-                    loadFeed();
-                }
+                loadFeed();
             })
             .catch(() => {})
             .finally(() => setAccessChecked(true));
@@ -150,7 +108,7 @@ export default function FeedPage() {
         e.preventDefault();
         if (!composer.trim() && !composerImage) return;
         if (!me) {
-            alert('Please log in to post.');
+            showToast('Please log in to post.', 'warning');
             return;
         }
         setSubmitting(true);
@@ -164,9 +122,10 @@ export default function FeedPage() {
             setPosts(prev => [res.data, ...prev]);
             setComposer('');
             onComposerImage(null);
+            showToast('Post published!', 'success');
         } catch (err: any) {
             console.error(err);
-            alert(err.response?.data?.error || 'Failed to post.');
+            showToast(err.response?.data?.error || 'Failed to post.', 'error');
         } finally {
             setSubmitting(false);
         }
@@ -174,7 +133,7 @@ export default function FeedPage() {
 
     const toggleLike = async (post: Post) => {
         if (!me) {
-            alert('Please log in to like posts.');
+            showToast('Please log in to like posts.', 'warning');
             return;
         }
         // Optimistic
@@ -222,7 +181,7 @@ export default function FeedPage() {
         const content = (commentInput[postId] || '').trim();
         if (!content) return;
         if (!me) {
-            alert('Please log in to comment.');
+            showToast('Please log in to comment.', 'warning');
             return;
         }
         try {
@@ -244,8 +203,9 @@ export default function FeedPage() {
         try {
             await axios.delete(`${API}/api/feed/${postId}/`, { headers: authHeaders() });
             setPosts(prev => prev.filter(p => p.id !== postId));
+            showToast('Post deleted.', 'success');
         } catch (err: any) {
-            alert(err.response?.data?.error || 'Failed to delete.');
+            showToast(err.response?.data?.error || 'Failed to delete.', 'error');
         }
     };
 
@@ -255,21 +215,16 @@ export default function FeedPage() {
             setCommentsByPost(prev => ({ ...prev, [postId]: (prev[postId] || []).filter(c => c.id !== commentId) }));
             setPosts(prev => prev.map(p => p.id === postId ? { ...p, comments_count: Math.max(0, p.comments_count - 1) } : p));
         } catch (err: any) {
-            alert(err.response?.data?.error || 'Failed to delete comment.');
+            showToast(err.response?.data?.error || 'Failed to delete comment.', 'error');
         }
     };
 
-    // Dev-phase gate: only staff users see the real feed. Everyone else gets a polished
-    // Coming Soon page so unfinished features can't ship to end users.
     if (!accessChecked) {
         return (
             <div className="min-h-[60vh] flex items-center justify-center text-gray-400 dark:text-slate-500">
                 <Loader2 className="w-6 h-6 animate-spin" />
             </div>
         );
-    }
-    if (!me?.is_staff) {
-        return <ComingSoon />;
     }
 
     return (
@@ -281,12 +236,7 @@ export default function FeedPage() {
                         <Newspaper className="w-5 h-5" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <h1 className="text-xl md:text-2xl font-black text-gray-900 dark:text-slate-100 tracking-tight">Community Feed</h1>
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[9px] md:text-[10px] font-black uppercase tracking-widest">
-                                <Sparkles className="w-3 h-3" /> Staff Preview
-                            </span>
-                        </div>
+                        <h1 className="text-xl md:text-2xl font-black text-gray-900 dark:text-slate-100 tracking-tight">Community Feed</h1>
                         <p className="text-xs md:text-sm text-gray-500 dark:text-slate-400 font-medium">Share updates, ask questions, connect with the community.</p>
                     </div>
                 </div>

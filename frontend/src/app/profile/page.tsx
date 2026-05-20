@@ -3,24 +3,27 @@ import { useEffect, useState, Suspense } from 'react';
 import axios from 'axios';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ListingCard from '../../components/ListingCard';
+import { UserProfile, Listing, Application, RoomApplication, ReceivedApplication } from '../../types';
 import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Briefcase, Home, Eye, BadgeCheck, Clock, Pencil, Lock, Unlock, Layers, FileText, Search, X, Settings, Inbox, Shield, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { useToast } from '../../context/ToastContext';
 
 const ALLOWED_TABS = ['listings', 'applications', 'room-applications', 'received', 'saved'] as const;
 type TabId = typeof ALLOWED_TABS[number];
 
 function ProfileDashboardContent() {
     const searchParams = useSearchParams();
+    const { showToast } = useToast();
     const initialTab: TabId = (() => {
         const t = searchParams.get('tab');
         return (ALLOWED_TABS as readonly string[]).includes(t || '') ? (t as TabId) : 'listings';
     })();
 
-    const [listings, setListings] = useState<any[]>([]);
-    const [applications, setApplications] = useState<any[]>([]);
-    const [roomApplications, setRoomApplications] = useState<any[]>([]);
-    const [savedListings, setSavedListings] = useState<any[]>([]);
-    const [receivedApps, setReceivedApps] = useState<any[]>([]);
+    const [listings, setListings] = useState<Listing[]>([]);
+    const [applications, setApplications] = useState<Application[]>([]);
+    const [roomApplications, setRoomApplications] = useState<RoomApplication[]>([]);
+    const [savedListings, setSavedListings] = useState<Listing[]>([]);
+    const [receivedApps, setReceivedApps] = useState<ReceivedApplication[]>([]);
     const [activeTab, setActiveTab] = useState<TabId>(initialTab);
     const [listingFilter, setListingFilter] = useState<'all' | 'job' | 'room'>('all');
     // Per-tab search inputs (kept separate so switching tabs doesn't carry stale searches across)
@@ -37,7 +40,7 @@ function ProfileDashboardContent() {
     const [receivedTypeFilter, setReceivedTypeFilter] = useState<'all' | 'job' | 'room'>('all');
     const [loading, setLoading] = useState(true);
     const [, setDataLoading] = useState(true);
-    const [profile, setProfile] = useState<any>({});
+    const [profile, setProfile] = useState<UserProfile>({} as UserProfile);
 
     const router = useRouter();
 
@@ -95,8 +98,9 @@ function ProfileDashboardContent() {
             } else {
                 setRoomApplications(prev => prev.filter(a => a.id !== app.id));
             }
+            showToast('Application withdrawn successfully.', 'success');
         } catch (err: any) {
-            alert(err?.response?.data?.detail || 'Failed to withdraw application.');
+            showToast(err?.response?.data?.detail || 'Failed to withdraw application.', 'error');
         }
     };
 
@@ -111,8 +115,9 @@ function ProfileDashboardContent() {
                 setReceivedApps(prev => prev.map(a =>
                     (a.id === app.id && a.listing_type === app.listing_type) ? { ...a, status } : a
                 ));
+                showToast(`Application ${status.toLowerCase()} successfully.`, 'success');
             })
-            .catch(() => alert('Failed to update status'));
+            .catch(() => showToast('Failed to update status.', 'error'));
     };
 
     const timeAgo = (iso?: string) => {
@@ -195,7 +200,7 @@ function ProfileDashboardContent() {
             .catch(err => console.error('Failed to refresh received applications:', err));
     }, [activeTab]);
 
-    const handleDelete = (id: string, type: string, e: any) => {
+    const handleDelete = (id: string | number, type: string, e: any) => {
         e.preventDefault();
         e.stopPropagation();
         if (confirm("Are you sure you want to delete this listing?")) {
@@ -205,11 +210,14 @@ function ProfileDashboardContent() {
                 headers: { Authorization: `Bearer ${token}` }
             }).then(() => {
                 setListings(listings.filter(l => l.id !== id));
+                showToast('Listing deleted successfully.', 'success');
+            }).catch(() => {
+                showToast('Failed to delete listing.', 'error');
             });
         }
     };
 
-    const handleToggleStatus = (id: string, type: string, isActive: boolean) => {
+    const handleToggleStatus = (id: string | number, type: string, isActive: boolean) => {
         const newStatus = !isActive;
         const action = newStatus ? "Re-open" : "Close";
         if (confirm(`${action} this listing?`)) {
@@ -220,11 +228,14 @@ function ProfileDashboardContent() {
                 { headers: { Authorization: `Bearer ${token}` } }
             ).then(() => {
                 setListings(listings.map(l => l.id === id ? { ...l, is_active: newStatus } : l));
+                showToast(`Listing ${newStatus ? 're-opened' : 'closed'} successfully.`, 'success');
+            }).catch(() => {
+                showToast(`Failed to ${action.toLowerCase()} listing.`, 'error');
             });
         }
     };
 
-    const formatDate = (dateString: string) => {
+    const formatDate = (dateString?: string) => {
         if (!dateString) return 'N/A';
         const date = new Date(dateString);
         return isNaN(date.getTime()) ? 'N/A' : date.toLocaleDateString();
@@ -344,18 +355,7 @@ function ProfileDashboardContent() {
                     >
                         Saved ({savedListings.length})
                     </button>
-                    <Link
-                        href="/messages"
-                        className="px-4 md:px-6 py-3 md:py-4 font-bold text-[10px] md:text-sm uppercase tracking-wider border-b-2 transition-all whitespace-nowrap flex items-center border-transparent text-gray-400 dark:text-slate-500 hover:text-gray-600"
-                    >
-                        <MessageCircle className="w-3 h-3 md:w-4 md:h-4 mr-1 md:mr-2" /> Messages
-                    </Link>
-                    <Link
-                        href="/settings"
-                        className="px-4 md:px-6 py-3 md:py-4 font-bold text-[10px] md:text-sm uppercase tracking-wider border-b-2 transition-all whitespace-nowrap border-transparent text-gray-400 dark:text-slate-500 hover:text-gray-600"
-                    >
-                        Settings
-                    </Link>
+
                 </div>
                 
                 {/* Content Sections - Using isolated blocks to prevent leakage */}

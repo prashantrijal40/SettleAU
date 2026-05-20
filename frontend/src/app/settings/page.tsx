@@ -7,6 +7,7 @@ import {
     Loader2, CheckCircle2, XCircle, KeyRound, Eye, EyeOff,
     UserCircle, ChevronLeft, Settings as SettingsIcon, Shield
 } from 'lucide-react';
+import { useToast } from '../../context/ToastContext';
 
 export default function SettingsPage() {
     const router = useRouter();
@@ -24,7 +25,7 @@ export default function SettingsPage() {
         show_phone: false
     });
     const [saveLoading, setSaveLoading] = useState(false);
-    const [statusMessage, setStatusMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
+    const { showToast } = useToast();
 
     const [pwdCurrent, setPwdCurrent] = useState('');
     const [pwdNew, setPwdNew] = useState('');
@@ -33,7 +34,6 @@ export default function SettingsPage() {
     const [pwdShowNew, setPwdShowNew] = useState(false);
     const [pwdShowConfirm, setPwdShowConfirm] = useState(false);
     const [pwdLoading, setPwdLoading] = useState(false);
-    const [pwdMessage, setPwdMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
 
     useEffect(() => {
         const token = localStorage.getItem('access_token');
@@ -66,16 +66,10 @@ export default function SettingsPage() {
             });
     }, [router]);
 
-    useEffect(() => {
-        if (statusMessage && statusMessage.type === 'success') {
-            const timer = setTimeout(() => setStatusMessage(null), 5000);
-            return () => clearTimeout(timer);
-        }
-    }, [statusMessage]);
+    // Legacy statusMessage effect removed
 
     const handleSaveProfile = async () => {
         setSaveLoading(true);
-        setStatusMessage(null);
         try {
             const token = localStorage.getItem('access_token');
             const res = await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, formData, {
@@ -90,22 +84,21 @@ export default function SettingsPage() {
             if (formData.contact_email && !res.data.is_contact_email_verified) {
                 successText += " A verification link has been sent to your new email.";
             }
-            setStatusMessage({ type: 'success', text: successText });
+            showToast(successText, 'success');
         } catch (err) {
-            setStatusMessage({ type: 'error', text: "Failed to update profile. Please try again." });
+            showToast("Failed to update profile. Please try again.", 'error');
         } finally {
             setSaveLoading(false);
         }
     };
 
     const handleChangePassword = async () => {
-        setPwdMessage(null);
         if (pwdNew.length < 8) {
-            setPwdMessage({ type: 'error', text: 'New password must be at least 8 characters.' });
+            showToast('New password must be at least 8 characters.', 'error');
             return;
         }
         if (pwdNew !== pwdConfirm) {
-            setPwdMessage({ type: 'error', text: "New passwords don't match." });
+            showToast("New passwords don't match.", 'error');
             return;
         }
         setPwdLoading(true);
@@ -116,12 +109,12 @@ export default function SettingsPage() {
                 { current_password: pwdCurrent, new_password: pwdNew, confirm_password: pwdConfirm },
                 { headers: { Authorization: `Bearer ${token}` } },
             );
-            setPwdMessage({ type: 'success', text: 'Password updated successfully.' });
+            showToast('Password updated successfully.', 'success');
             setPwdCurrent('');
             setPwdNew('');
             setPwdConfirm('');
         } catch (err: any) {
-            setPwdMessage({ type: 'error', text: err?.response?.data?.error || 'Failed to update password.' });
+            showToast(err?.response?.data?.error || 'Failed to update password.', 'error');
         } finally {
             setPwdLoading(false);
         }
@@ -156,12 +149,7 @@ export default function SettingsPage() {
                     </div>
                     <p className="text-sm md:text-base text-gray-500 dark:text-slate-400 font-medium mb-6 md:mb-8">Manage your profile, contact details and password.</p>
 
-                    {statusMessage && (
-                        <div className={`mb-6 p-4 rounded-xl md:rounded-2xl flex items-center shadow-lg animate-in fade-in slide-in-from-top-4 duration-300 ${statusMessage.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-rose-50 text-rose-700 border border-rose-100'}`}>
-                            {statusMessage.type === 'success' ? <CheckCircle2 className="w-5 h-5 mr-3 shrink-0" /> : <XCircle className="w-5 h-5 mr-3 shrink-0" />}
-                            <span className="font-bold text-xs md:text-sm">{statusMessage.text}</span>
-                        </div>
-                    )}
+                    {/* Floating toasts handle save messages */}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10 mb-10">
                         <div className="space-y-6">
@@ -249,16 +237,7 @@ export default function SettingsPage() {
                             </div>
                         </div>
 
-                        {pwdMessage && (
-                            <div className={`mt-4 p-3 rounded-xl flex items-start gap-2 text-xs md:text-sm font-bold ${
-                                pwdMessage.type === 'success'
-                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30'
-                                    : 'bg-rose-50 text-rose-700 border border-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/30'
-                            }`}>
-                                {pwdMessage.type === 'success' ? <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> : <XCircle className="w-4 h-4 mt-0.5 shrink-0" />}
-                                <span>{pwdMessage.text}</span>
-                            </div>
-                        )}
+                        {/* Floating toasts handle password update messages */}
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
                             <div>

@@ -334,7 +334,8 @@ class NotificationView(APIView):
 
     def post(self, request, pk=None):
         if pk is None:
-            return Response({'error': 'ID is required'}, status=400)
+            Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+            return Response({'status': 'All notifications marked as read'})
         try:
             n = Notification.objects.get(id=pk, user=request.user)
             n.is_read = True
@@ -419,12 +420,8 @@ def _serialize_feed_comment(comment, user):
 
 
 class FeedListCreateView(APIView):
-    """GET: paginated feed. POST: create a new post.
-
-    Dev gate: feed is restricted to staff while we iterate. Non-staff users see
-    the "coming soon" UI on the frontend; even direct API calls return 403.
-    """
-    permission_classes = [permissions.IsAdminUser]
+    """GET: paginated feed. POST: create a new post."""
+    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
         try:
@@ -466,7 +463,7 @@ class FeedListCreateView(APIView):
 
 class FeedPostDetailView(APIView):
     """DELETE: only the author can delete their own post."""
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [permissions.IsAuthenticated]
 
     def delete(self, request, pk):
         try:
@@ -480,7 +477,7 @@ class FeedPostDetailView(APIView):
 
 
 class FeedLikeToggleView(APIView):
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, pk):
         try:
@@ -500,7 +497,7 @@ class FeedLikeToggleView(APIView):
 
 
 class FeedCommentListCreateView(APIView):
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, pk):
         try:
@@ -526,7 +523,7 @@ class FeedCommentListCreateView(APIView):
 
 
 class FeedCommentDetailView(APIView):
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [permissions.IsAuthenticated]
 
     def delete(self, request, pk):
         try:
