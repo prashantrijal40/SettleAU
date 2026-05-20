@@ -39,8 +39,10 @@ type Post = {
     author_is_verified: boolean;
     likes_count: number;
     comments_count: number;
-    liked_by_me: boolean;
     is_mine: boolean;
+    images?: string[];
+    is_anonymous?: boolean;
+    is_hidden?: boolean;
 };
 
 type Comment = {
@@ -60,9 +62,17 @@ export default function FeedPage() {
     const [me, setMe] = useState<any>(null);
     const [accessChecked, setAccessChecked] = useState(false);
     const [composer, setComposer] = useState('');
-    const [composerImage, setComposerImage] = useState<File | null>(null);
-    const [composerPreview, setComposerPreview] = useState<string | null>(null);
+    const [composerImages, setComposerImages] = useState<File[]>([]);
+    const [composerPreviews, setComposerPreviews] = useState<string[]>([]);
+    const [isAnonymous, setIsAnonymous] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    
+    // Edit & Report Modals
+    const [editingPost, setEditingPost] = useState<Post | null>(null);
+    const [editContent, setEditContent] = useState('');
+    const [reportingPost, setReportingPost] = useState<Post | null>(null);
+    const [reportReason, setReportReason] = useState('');
+
     const [openComments, setOpenComments] = useState<Set<number>>(new Set());
     const [commentsByPost, setCommentsByPost] = useState<Record<number, Comment[]>>({});
     const [commentInput, setCommentInput] = useState<Record<number, string>>({});
@@ -98,15 +108,25 @@ export default function FeedPage() {
             .finally(() => setLoading(false));
     };
 
-    const onComposerImage = (file: File | null) => {
-        setComposerImage(file);
-        if (composerPreview) URL.revokeObjectURL(composerPreview);
-        setComposerPreview(file ? URL.createObjectURL(file) : null);
+    const onComposerImages = (files: FileList | null) => {
+        if (!files) return;
+        const newFiles = Array.from(files);
+        setComposerImages(prev => [...prev, ...newFiles]);
+        const newPreviews = newFiles.map(f => URL.createObjectURL(f));
+        setComposerPreviews(prev => [...prev, ...newPreviews]);
+    };
+    
+    const removeComposerImage = (index: number) => {
+        setComposerImages(prev => prev.filter((_, i) => i !== index));
+        setComposerPreviews(prev => {
+            URL.revokeObjectURL(prev[index]);
+            return prev.filter((_, i) => i !== index);
+        });
     };
 
     const submitPost = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!composer.trim() && !composerImage) return;
+        if (!composer.trim() && composerImages.length === 0) return;
         if (!me) {
             showToast('Please log in to post.', 'warning');
             return;
@@ -114,14 +134,18 @@ export default function FeedPage() {
         setSubmitting(true);
         const fd = new FormData();
         fd.append('content', composer);
-        if (composerImage) fd.append('image', composerImage);
+        fd.append('is_anonymous', isAnonymous.toString());
+        composerImages.forEach(img => fd.append('images', img));
         try {
             const res = await axios.post(`${API}/api/feed/`, fd, {
                 headers: { ...authHeaders(), 'Content-Type': 'multipart/form-data' },
             });
             setPosts(prev => [res.data, ...prev]);
             setComposer('');
-            onComposerImage(null);
+            setComposerImages([]);
+            composerPreviews.forEach(p => URL.revokeObjectURL(p));
+            setComposerPreviews([]);
+            setIsAnonymous(false);
             showToast('Post published!', 'success');
         } catch (err: any) {
             console.error(err);
@@ -208,6 +232,41 @@ export default function FeedPage() {
             showToast(err.response?.data?.error || 'Failed to delete.', 'error');
         }
     };
+    
+    const submitEdit = async () => {
+        if (!editingPost || !editContent.trim()) return;
+        try {
+            const res = await axios.put(`${API}/api/feed/${editingPost.id}/`, { content: editContent }, { headers: authHeaders() });
+            setPosts(prev => prev.map(p => p.id === editingPost.id ? res.data : p));
+            setEditingPost(null);
+            showToast('Post updated.', 'success');
+        } catch (err: any) {
+            showToast(err.response?.data?.error || 'Failed to update.', 'error');
+        }
+    };
+    
+    const hidePost = async (postId: number) => {
+        if (!confirm('Hide this post from the community feed?')) return;
+        try {
+            await axios.patch(`${API}/api/feed/${postId}/`, { is_hidden: true }, { headers: authHeaders() });
+            setPosts(prev => prev.filter(p => p.id !== postId));
+            showToast('Post hidden.', 'success');
+        } catch (err: any) {
+            showToast(err.response?.data?.error || 'Failed to hide post.', 'error');
+        }
+    };
+    
+    const submitReport = async () => {
+        if (!reportingPost || !reportReason.trim()) return;
+        try {
+            await axios.post(`${API}/api/feed/${reportingPost.id}/report/`, { reason: reportReason }, { headers: authHeaders() });
+            setReportingPost(null);
+            setReportReason('');
+            showToast('Report submitted for review.', 'success');
+        } catch (err: any) {
+            showToast(err.response?.data?.error || 'Failed to submit report.', 'error');
+        }
+    };
 
     const deleteComment = async (postId: number, commentId: number) => {
         try {
@@ -258,39 +317,55 @@ export default function FeedPage() {
                                     className="w-full p-3 bg-gray-50 dark:bg-slate-950 border border-gray-100 dark:border-slate-800 rounded-xl text-sm md:text-base font-medium text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 resize-y min-h-[80px]"
                                 />
 
-                                {composerPreview && (
-                                    <div className="relative mt-3 rounded-xl overflow-hidden border border-gray-100 dark:border-slate-800">
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img src={composerPreview} alt="Preview" className="w-full max-h-80 object-cover" />
-                                        <button
-                                            type="button"
-                                            onClick={() => onComposerImage(null)}
-                                            className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 dark:bg-slate-900/90 text-gray-700 dark:text-slate-200 hover:bg-white shadow-md"
-                                            aria-label="Remove image"
-                                        >
-                                            <X className="w-4 h-4" />
-                                        </button>
+                                {composerPreviews.length > 0 && (
+                                    <div className={`grid gap-1 mt-3 px-1 ${composerPreviews.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                                        {composerPreviews.map((preview, idx) => (
+                                            <div key={idx} className="relative rounded-xl overflow-hidden border border-gray-100 dark:border-slate-800">
+                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                <img src={preview} alt="Preview" className="w-full max-h-80 object-cover" />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeComposerImage(idx)}
+                                                    className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 dark:bg-slate-900/90 text-gray-700 dark:text-slate-200 hover:bg-white shadow-md"
+                                                    aria-label="Remove image"
+                                                >
+                                                    <X className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                        ))}
                                     </div>
                                 )}
 
                                 <div className="flex items-center justify-between gap-3 mt-3">
-                                    <button
-                                        type="button"
-                                        onClick={() => fileRef.current?.click()}
-                                        className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs md:text-sm font-bold text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
-                                    >
-                                        <ImagePlus className="w-4 h-4 text-indigo-500" /> Photo
-                                    </button>
-                                    <input
-                                        ref={fileRef}
-                                        type="file"
-                                        accept="image/*"
-                                        className="hidden"
-                                        onChange={e => onComposerImage(e.target.files?.[0] || null)}
-                                    />
+                                    <div className="flex items-center gap-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => fileRef.current?.click()}
+                                            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs md:text-sm font-bold text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
+                                        >
+                                            <ImagePlus className="w-4 h-4 text-indigo-500" /> Photo
+                                        </button>
+                                        <input
+                                            ref={fileRef}
+                                            type="file"
+                                            accept="image/*"
+                                            multiple
+                                            className="hidden"
+                                            onChange={e => onComposerImages(e.target.files)}
+                                        />
+                                        <label className="flex items-center gap-2 cursor-pointer text-xs md:text-sm font-bold text-gray-600 dark:text-slate-300">
+                                            <input 
+                                                type="checkbox" 
+                                                checked={isAnonymous} 
+                                                onChange={(e) => setIsAnonymous(e.target.checked)} 
+                                                className="w-4 h-4 rounded text-indigo-600 border-gray-300 focus:ring-indigo-500" 
+                                            />
+                                            Post Anonymously
+                                        </label>
+                                    </div>
                                     <button
                                         type="submit"
-                                        disabled={submitting || (!composer.trim() && !composerImage)}
+                                        disabled={submitting || (!composer.trim() && composerImages.length === 0)}
                                         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm shadow-indigo-500/20 active:scale-[0.98]"
                                     >
                                         {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
@@ -341,7 +416,7 @@ export default function FeedPage() {
                                                 <p className="text-[11px] md:text-xs text-gray-400 dark:text-slate-500 font-medium tabular-nums">{timeAgo(post.created_at)}</p>
                                             </div>
                                         </div>
-                                        {(post.is_mine || me?.is_staff) && (
+                                        {(post.is_mine || me?.is_staff || me) && (
                                             <div className="relative">
                                                 <button
                                                     onClick={() => setOpenMenu(openMenu === post.id ? null : post.id)}
@@ -352,12 +427,38 @@ export default function FeedPage() {
                                                 </button>
                                                 {openMenu === post.id && (
                                                     <div className="absolute right-0 mt-1 w-40 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-lg overflow-hidden z-10" onMouseLeave={() => setOpenMenu(null)}>
-                                                        <button
-                                                            onClick={() => { setOpenMenu(null); deletePost(post.id); }}
-                                                            className="w-full flex items-center gap-2 px-3 py-2.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-                                                        >
-                                                            <Trash2 className="w-4 h-4" /> Delete post
-                                                        </button>
+                                                        {post.is_mine && (
+                                                            <button
+                                                                onClick={() => { setOpenMenu(null); setEditingPost(post); setEditContent(post.content); }}
+                                                                className="w-full flex items-center gap-2 px-3 py-2.5 text-xs font-bold text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors"
+                                                            >
+                                                                Edit post
+                                                            </button>
+                                                        )}
+                                                        {me?.is_staff && (
+                                                            <button
+                                                                onClick={() => { setOpenMenu(null); hidePost(post.id); }}
+                                                                className="w-full flex items-center gap-2 px-3 py-2.5 text-xs font-bold text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30 transition-colors"
+                                                            >
+                                                                Hide post
+                                                            </button>
+                                                        )}
+                                                        {(post.is_mine || me?.is_staff) && (
+                                                            <button
+                                                                onClick={() => { setOpenMenu(null); deletePost(post.id); }}
+                                                                className="w-full flex items-center gap-2 px-3 py-2.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                                                            >
+                                                                <Trash2 className="w-4 h-4" /> Delete post
+                                                            </button>
+                                                        )}
+                                                        {!post.is_mine && me && (
+                                                            <button
+                                                                onClick={() => { setOpenMenu(null); setReportingPost(post); }}
+                                                                className="w-full flex items-center gap-2 px-3 py-2.5 text-xs font-bold text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors"
+                                                            >
+                                                                Report post
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 )}
                                             </div>
@@ -368,10 +469,14 @@ export default function FeedPage() {
                                     {post.content && (
                                         <p className="px-4 md:px-5 pb-3 text-sm md:text-base text-gray-800 dark:text-slate-100 whitespace-pre-wrap break-words leading-relaxed">{post.content}</p>
                                     )}
-                                    {post.image_url && (
-                                        <div className="relative w-full bg-gray-100 dark:bg-slate-950">
-                                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                                            <img src={post.image_url} alt="Post" className="w-full max-h-[600px] object-contain" />
+                                    {post.images && post.images.length > 0 && (
+                                        <div className={`grid gap-1 px-1 ${post.images.length === 1 ? 'grid-cols-1' : post.images.length === 2 ? 'grid-cols-2' : 'grid-cols-2'}`}>
+                                            {post.images.map((img, i) => (
+                                                <div key={i} className={`relative w-full bg-gray-100 dark:bg-slate-950 rounded-xl overflow-hidden ${post.images && post.images.length === 3 && i === 0 ? 'col-span-2' : ''}`}>
+                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                    <img src={img} alt="Post" className="w-full max-h-[600px] object-cover" />
+                                                </div>
+                                            ))}
                                         </div>
                                     )}
 
@@ -471,6 +576,46 @@ export default function FeedPage() {
                     </div>
                 )}
             </div>
+
+            {/* Edit Post Modal */}
+            {editingPost && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[99999]">
+                    <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-lg shadow-xl">
+                        <h3 className="text-xl font-black text-gray-900 dark:text-slate-100 mb-4">Edit Post</h3>
+                        <textarea
+                            value={editContent}
+                            onChange={e => setEditContent(e.target.value)}
+                            rows={4}
+                            className="w-full p-4 bg-gray-50 dark:bg-slate-950 border border-gray-100 dark:border-slate-800 rounded-xl text-sm md:text-base font-medium text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                        />
+                        <div className="flex justify-end gap-3 mt-6">
+                            <button onClick={() => setEditingPost(null)} className="px-5 py-2.5 rounded-xl text-sm font-bold text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800">Cancel</button>
+                            <button onClick={submitEdit} disabled={!editContent.trim()} className="px-5 py-2.5 rounded-xl text-sm font-black text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50">Save changes</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Report Post Modal */}
+            {reportingPost && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[99999]">
+                    <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-lg shadow-xl">
+                        <h3 className="text-xl font-black text-gray-900 dark:text-slate-100 mb-4">Report Post</h3>
+                        <p className="text-sm text-gray-600 dark:text-slate-300 mb-4">Please let us know why this post is inappropriate.</p>
+                        <textarea
+                            value={reportReason}
+                            onChange={e => setReportReason(e.target.value)}
+                            rows={3}
+                            placeholder="Reason for reporting..."
+                            className="w-full p-4 bg-gray-50 dark:bg-slate-950 border border-gray-100 dark:border-slate-800 rounded-xl text-sm md:text-base font-medium text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/30"
+                        />
+                        <div className="flex justify-end gap-3 mt-6">
+                            <button onClick={() => setReportingPost(null)} className="px-5 py-2.5 rounded-xl text-sm font-bold text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800">Cancel</button>
+                            <button onClick={submitReport} disabled={!reportReason.trim()} className="px-5 py-2.5 rounded-xl text-sm font-black text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50">Submit Report</button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

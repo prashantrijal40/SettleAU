@@ -4,11 +4,11 @@ import axios from 'axios';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ListingCard from '../../components/ListingCard';
 import { UserProfile, Listing, Application, RoomApplication, ReceivedApplication } from '../../types';
-import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Briefcase, Home, Eye, BadgeCheck, Clock, Pencil, Lock, Unlock, Layers, FileText, Search, X, Settings, Inbox, Shield, ChevronRight } from 'lucide-react';
+import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Briefcase, Home, Eye, BadgeCheck, Clock, Pencil, Lock, Unlock, Layers, FileText, Search, X, Settings, Inbox, Shield, ChevronRight, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '../../context/ToastContext';
 
-const ALLOWED_TABS = ['listings', 'applications', 'room-applications', 'received', 'saved'] as const;
+const ALLOWED_TABS = ['listings', 'applications', 'room-applications', 'received', 'saved', 'reports'] as const;
 type TabId = typeof ALLOWED_TABS[number];
 
 function ProfileDashboardContent() {
@@ -24,6 +24,7 @@ function ProfileDashboardContent() {
     const [roomApplications, setRoomApplications] = useState<RoomApplication[]>([]);
     const [savedListings, setSavedListings] = useState<Listing[]>([]);
     const [receivedApps, setReceivedApps] = useState<ReceivedApplication[]>([]);
+    const [reports, setReports] = useState<any[]>([]);
     const [activeTab, setActiveTab] = useState<TabId>(initialTab);
     const [listingFilter, setListingFilter] = useState<'all' | 'job' | 'room'>('all');
     // Per-tab search inputs (kept separate so switching tabs doesn't carry stale searches across)
@@ -135,6 +136,17 @@ function ProfileDashboardContent() {
         return new Date(iso).toLocaleDateString();
     };
 
+    const handleReportAction = async (reportId: number, action: string) => {
+        if (!confirm(`Are you sure you want to perform action: ${action}?`)) return;
+        try {
+            await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/feed/reports/${reportId}/action/`, { action }, { headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` } });
+            setReports(prev => prev.filter(r => r.id !== reportId));
+            showToast('Action performed successfully.', 'success');
+        } catch (err: any) {
+            showToast(err.response?.data?.error || 'Failed to perform action.', 'error');
+        }
+    };
+
     useEffect(() => {
         const tab = searchParams.get('tab');
         if (tab && (ALLOWED_TABS as readonly string[]).includes(tab)) {
@@ -156,6 +168,11 @@ function ProfileDashboardContent() {
         axios.get(`${API}/api/profile/`, { headers })
             .then(profRes => {
                 setProfile(profRes.data);
+                if (profRes.data.is_staff) {
+                    axios.get(`${API}/api/feed/reports/`, { headers })
+                        .then(res => setReports(res.data))
+                        .catch(err => console.error('Failed to fetch reports:', err));
+                }
                 setLoading(false);
             })
             .catch(err => {
@@ -355,6 +372,14 @@ function ProfileDashboardContent() {
                     >
                         Saved ({savedListings.length})
                     </button>
+                    {profile.is_staff && (
+                        <button
+                            onClick={() => setActiveTab('reports')}
+                            className={`px-4 md:px-6 py-3 md:py-4 font-bold text-[10px] md:text-sm uppercase tracking-wider border-b-2 transition-all whitespace-nowrap flex items-center ${activeTab === 'reports' ? 'border-rose-600 text-rose-600' : 'border-transparent text-rose-400/70 hover:text-rose-600'}`}
+                        >
+                            <AlertTriangle className="w-3 h-3 md:w-4 md:h-4 mr-1 md:mr-2" /> Reports ({reports.length})
+                        </button>
+                    )}
 
                 </div>
                 
@@ -913,6 +938,78 @@ function ProfileDashboardContent() {
                                                     ) : (
                                                         <><Unlock className="w-4 h-4" /> Re-open</>
                                                     )}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </>
+                )}
+
+                {/* Reports Tab */}
+                {activeTab === 'reports' && profile.is_staff && (
+                    <>
+                        <div className="mb-4">
+                            <h2 className="text-xl font-black text-gray-900 dark:text-slate-100">Reported Posts</h2>
+                            <p className="text-sm text-gray-500 dark:text-slate-400">Review and take action on posts reported by the community.</p>
+                        </div>
+                        
+                        {reports.length === 0 ? (
+                            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-100 dark:border-slate-800 p-12 text-center shadow-sm">
+                                <div className="w-16 h-16 bg-emerald-50 dark:bg-emerald-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <CheckCircle2 className="w-8 h-8 text-emerald-500" />
+                                </div>
+                                <h3 className="text-lg font-black text-gray-900 dark:text-slate-100 mb-1">All caught up!</h3>
+                                <p className="text-sm text-gray-500 dark:text-slate-400">No unresolved reports at the moment.</p>
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                {reports.map(report => (
+                                    <div key={report.id} className="bg-white dark:bg-slate-900 rounded-2xl border border-rose-100 dark:border-rose-900/30 shadow-sm overflow-hidden p-5">
+                                        <div className="flex flex-col md:flex-row md:items-start gap-4">
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <span className="px-2 py-1 bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-400 text-xs font-bold rounded-lg uppercase tracking-wide">
+                                                        Report #{report.id}
+                                                    </span>
+                                                    <span className="text-xs text-gray-500 dark:text-slate-400 tabular-nums font-medium">
+                                                        {timeAgo(report.created_at)}
+                                                    </span>
+                                                </div>
+                                                <h4 className="text-sm font-bold text-gray-900 dark:text-slate-100">Reason:</h4>
+                                                <p className="text-sm text-rose-600 dark:text-rose-400 font-medium mb-3">{report.reason}</p>
+                                                
+                                                <h4 className="text-sm font-bold text-gray-900 dark:text-slate-100 mt-2">Post Content:</h4>
+                                                <p className="text-sm text-gray-700 dark:text-slate-300 bg-gray-50 dark:bg-slate-950 p-3 rounded-xl border border-gray-100 dark:border-slate-800 break-words">
+                                                    {report.post_content || "(No text content)"}
+                                                </p>
+                                                
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 text-xs font-medium text-gray-500 dark:text-slate-400">
+                                                    <div className="bg-gray-50 dark:bg-slate-800/50 p-2 rounded-lg">
+                                                        <span className="block text-[10px] uppercase text-gray-400 dark:text-slate-500 mb-0.5">Reporter</span>
+                                                        <span className="text-gray-900 dark:text-slate-100 font-semibold">{report.reporter_email}</span>
+                                                    </div>
+                                                    <div className="bg-gray-50 dark:bg-slate-800/50 p-2 rounded-lg">
+                                                        <span className="block text-[10px] uppercase text-gray-400 dark:text-slate-500 mb-0.5">Author</span>
+                                                        <span className="text-gray-900 dark:text-slate-100 font-semibold">{report.author_email}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="w-full md:w-48 shrink-0 flex flex-col gap-2 border-t md:border-t-0 md:border-l border-gray-100 dark:border-slate-800 pt-4 md:pt-0 md:pl-4">
+                                                <span className="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider mb-1">Actions</span>
+                                                <button onClick={() => handleReportAction(report.id, 'hide_post')} className="w-full text-left px-3 py-2 text-sm font-bold text-orange-600 bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/30 dark:hover:bg-orange-950/50 rounded-xl transition-colors">
+                                                    Hide Post
+                                                </button>
+                                                <button onClick={() => handleReportAction(report.id, 'delete_post')} className="w-full text-left px-3 py-2 text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-950/50 rounded-xl transition-colors">
+                                                    Delete Post
+                                                </button>
+                                                <button onClick={() => handleReportAction(report.id, 'ban_user')} className="w-full text-left px-3 py-2 text-sm font-bold text-red-700 bg-red-100 hover:bg-red-200 dark:bg-red-900/40 dark:hover:bg-red-900/60 rounded-xl transition-colors">
+                                                    Ban Author
+                                                </button>
+                                                <button onClick={() => handleReportAction(report.id, 'dismiss')} className="w-full text-left px-3 py-2 text-sm font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 rounded-xl transition-colors mt-2">
+                                                    Dismiss Report
                                                 </button>
                                             </div>
                                         </div>

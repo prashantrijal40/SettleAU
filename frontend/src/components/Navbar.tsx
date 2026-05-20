@@ -42,8 +42,8 @@ export default function Navbar() {
 
   return (
     <>
-      <div className={isOpen ? "h-16 md:h-20" : ""}>
-        <nav className={`bg-white/90 dark:bg-slate-900/90 backdrop-blur-md shadow-sm border-b border-gray-200 dark:border-slate-800 z-[9999] transition-all duration-300 h-16 md:h-20 flex items-center ${isOpen ? 'fixed top-0 left-0 right-0' : 'sticky top-0'}`}>
+      <header className="fixed top-0 left-0 right-0 z-[9999] w-full">
+        <nav className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md shadow-sm border-b border-gray-200 dark:border-slate-800 transition-all duration-300 h-16 md:h-20 flex items-center w-full">
         <div className="max-w-6xl mx-auto px-4 w-full flex justify-between items-center">
           {/* Left: mobile menu toggle + logo */}
           <div className="flex items-center gap-2">
@@ -92,7 +92,9 @@ export default function Navbar() {
           </div>
         </div>
         </nav>
-      </div>
+      </header>
+      {/* Spacer to prevent content from going under the fixed navbar */}
+      <div className="h-16 md:h-20 w-full shrink-0"></div>
 
       {/* Mobile Menu Overlay — sits below the navbar so the logo never re-renders */}
       <div

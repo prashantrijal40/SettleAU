@@ -5,7 +5,7 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework import permissions
-from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView, ContactView, FeedListCreateView, FeedPostDetailView, FeedLikeToggleView, FeedCommentListCreateView, FeedCommentDetailView
+from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView, ContactView, FeedListCreateView, FeedPostDetailView, FeedLikeToggleView, FeedCommentListCreateView, FeedCommentDetailView, FeedPostReportView, AdminReportListView, AdminReportActionView
 from users.social_auth import SocialLoginView
 from users.auth_views import PasswordResetRequestView, PasswordResetConfirmView
 from users.password_views import ChangePasswordView
@@ -96,6 +96,9 @@ urlpatterns = [
     path('api/feed/<int:pk>/like/', FeedLikeToggleView.as_view(), name='feed-like'),
     path('api/feed/<int:pk>/comments/', FeedCommentListCreateView.as_view(), name='feed-comments'),
     path('api/feed/comments/<int:pk>/', FeedCommentDetailView.as_view(), name='feed-comment-detail'),
+    path('api/feed/<int:pk>/report/', FeedPostReportView.as_view(), name='feed-report'),
+    path('api/feed/reports/', AdminReportListView.as_view(), name='feed-reports-list'),
+    path('api/feed/reports/<int:pk>/action/', AdminReportActionView.as_view(), name='feed-report-action'),
 ]
 
 # Serve media files locally only in development (S3 handles this in production)

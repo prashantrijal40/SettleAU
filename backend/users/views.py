@@ -9,6 +9,7 @@ from listings.models import JobListing, RoomListing
 from .models import Notification
 from django.conf import settings
 from django.db import models
+from .models import FeedPostImage, FeedPostReport
 
 class RegisterView(generics.CreateAPIView):
     queryset = CustomUser.objects.all()
@@ -389,17 +390,24 @@ def _abs_image_url(request, file_field):
 def _serialize_feed_post(post, request, user):
     likes_list = post.likes.all()
     comments_list = post.comments.all()
+    images_list = post.images.all()
     likes_count = len(likes_list)
     comments_count = len(comments_list)
     liked_by_me = bool(user and user.is_authenticated and any(like.user_id == user.id for like in likes_list))
+    
+    is_admin = bool(user and getattr(user, 'is_staff', False))
+    hide_identity = post.is_anonymous and not is_admin
+    
     return {
         'id': post.id,
         'content': post.content,
-        'image_url': _abs_image_url(request, post.image),
+        'images': [_abs_image_url(request, img.image) for img in images_list],
+        'is_anonymous': post.is_anonymous,
+        'is_hidden': post.is_hidden,
         'created_at': post.created_at.isoformat(),
-        'author_id': post.author_id,
-        'author_name': post.author.display_name or post.author.email.split('@')[0],
-        'author_is_verified': getattr(post.author, 'is_verified', False),
+        'author_id': None if hide_identity else post.author_id,
+        'author_name': "Anonymous" if hide_identity else (post.author.display_name or post.author.email.split('@')[0]),
+        'author_is_verified': False if hide_identity else getattr(post.author, 'is_verified', False),
         'likes_count': likes_count,
         'comments_count': comments_count,
         'liked_by_me': liked_by_me,
@@ -433,13 +441,13 @@ class FeedListCreateView(APIView):
         except (TypeError, ValueError):
             offset = 0
 
-        qs = (FeedPost.objects
-              .select_related('author')
-              .prefetch_related('likes', 'comments')
-              .order_by('-created_at'))
+        qs = FeedPost.objects.select_related('author').prefetch_related('likes', 'comments', 'images').order_by('-created_at')
+        user = request.user if request.user.is_authenticated else None
+        if not (user and getattr(user, 'is_staff', False)):
+            qs = qs.filter(is_hidden=False)
+        
         total = qs.count()
         posts = qs[offset:offset + limit]
-        user = request.user if request.user.is_authenticated else None
         return Response({
             'total': total,
             'limit': limit,
@@ -449,21 +457,58 @@ class FeedListCreateView(APIView):
 
     def post(self, request):
         content = (request.data.get('content') or '').strip()
-        if not content and 'image' not in request.FILES:
+        is_anonymous = request.data.get('is_anonymous') == 'true' or request.data.get('is_anonymous') is True
+        images = request.FILES.getlist('images')
+        
+        if not content and not images:
             return Response({'error': 'Post must have text or an image.'}, status=400)
         if len(content) > 4000:
             return Response({'error': 'Post is too long (max 4000 characters).'}, status=400)
+            
         post = FeedPost.objects.create(
             author=request.user,
             content=content,
-            image=request.FILES.get('image'),
+            is_anonymous=is_anonymous
         )
+        
+        for img in images:
+            FeedPostImage.objects.create(post=post, image=img)
+            
+        # Refetch with relations
+        post = FeedPost.objects.prefetch_related('likes', 'comments', 'images').get(id=post.id)
         return Response(_serialize_feed_post(post, request, request.user), status=201)
 
 
 class FeedPostDetailView(APIView):
-    """DELETE: only the author can delete their own post."""
+    """PUT: Edit post (author). DELETE: delete post (author/admin). PATCH: admin hide."""
     permission_classes = [permissions.IsAuthenticated]
+
+    def put(self, request, pk):
+        try:
+            post = FeedPost.objects.get(pk=pk)
+        except FeedPost.DoesNotExist:
+            return Response({'error': 'Post not found'}, status=404)
+        if post.author_id != request.user.id:
+            return Response({'error': 'Not allowed'}, status=403)
+            
+        content = (request.data.get('content') or '').strip()
+        if content:
+            post.content = content
+            post.save()
+        return Response(_serialize_feed_post(post, request, request.user), status=200)
+        
+    def patch(self, request, pk):
+        if not request.user.is_staff:
+            return Response({'error': 'Not allowed'}, status=403)
+        try:
+            post = FeedPost.objects.get(pk=pk)
+        except FeedPost.DoesNotExist:
+            return Response({'error': 'Post not found'}, status=404)
+            
+        if 'is_hidden' in request.data:
+            post.is_hidden = request.data['is_hidden']
+            post.save()
+        return Response({'status': 'updated', 'is_hidden': post.is_hidden}, status=200)
 
     def delete(self, request, pk):
         try:
@@ -534,4 +579,79 @@ class FeedCommentDetailView(APIView):
             return Response({'error': 'Not allowed'}, status=403)
         comment.delete()
         return Response({'status': 'deleted'}, status=200)
+
+class FeedPostReportView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        try:
+            post = FeedPost.objects.get(pk=pk)
+        except FeedPost.DoesNotExist:
+            return Response({'error': 'Post not found'}, status=404)
+            
+        reason = (request.data.get('reason') or '').strip()
+        if not reason:
+            return Response({'error': 'Reason is required.'}, status=400)
+            
+        FeedPostReport.objects.create(post=post, reporter=request.user, reason=reason)
+        return Response({'status': 'Report submitted successfully.'}, status=201)
+
+class AdminReportListView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        if not request.user.is_staff:
+            return Response({'error': 'Not allowed'}, status=403)
+            
+        reports = FeedPostReport.objects.filter(is_resolved=False).select_related('post', 'post__author', 'reporter').order_by('created_at')
+        results = []
+        for r in reports:
+            results.append({
+                'id': r.id,
+                'post_id': r.post.id,
+                'post_content': r.post.content,
+                'reporter_email': r.reporter.email,
+                'reporter_id': r.reporter.id,
+                'author_email': r.post.author.email,
+                'author_id': r.post.author.id,
+                'reason': r.reason,
+                'created_at': r.created_at.isoformat(),
+            })
+        return Response(results)
+
+class AdminReportActionView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        if not request.user.is_staff:
+            return Response({'error': 'Not allowed'}, status=403)
+            
+        try:
+            report = FeedPostReport.objects.get(pk=pk)
+        except FeedPostReport.DoesNotExist:
+            return Response({'error': 'Report not found'}, status=404)
+            
+        action = request.data.get('action')
+        if action == 'hide_post':
+            report.post.is_hidden = True
+            report.post.save()
+            report.is_resolved = True
+            report.save()
+            return Response({'status': 'Post hidden and report resolved.'})
+        elif action == 'delete_post':
+            report.post.delete() # Cascadely deletes the report
+            return Response({'status': 'Post deleted and report resolved.'})
+        elif action == 'ban_user':
+            author = report.post.author
+            author.is_active = False
+            author.save()
+            report.is_resolved = True
+            report.save()
+            return Response({'status': 'User banned and report resolved.'})
+        elif action == 'dismiss':
+            report.is_resolved = True
+            report.save()
+            return Response({'status': 'Report dismissed.'})
+            
+        return Response({'error': 'Invalid action'}, status=400)
 

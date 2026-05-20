@@ -145,12 +145,8 @@ class FeedPost(models.Model):
     """Community feed post — text and optional image, by any authenticated user."""
     author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='feed_posts')
     content = models.TextField()
-    image = models.ImageField(
-        upload_to='feed/',
-        blank=True,
-        null=True,
-        validators=[validate_image_file],
-    )
+    is_anonymous = models.BooleanField(default=False)
+    is_hidden = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -159,6 +155,29 @@ class FeedPost(models.Model):
 
     def __str__(self):
         return f"{self.author.email}: {self.content[:50]}"
+
+
+class FeedPostImage(models.Model):
+    post = models.ForeignKey(FeedPost, on_delete=models.CASCADE, related_name='images')
+    image = models.ImageField(
+        upload_to='feed/',
+        validators=[validate_image_file],
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class FeedPostReport(models.Model):
+    post = models.ForeignKey(FeedPost, on_delete=models.CASCADE, related_name='reports')
+    reporter = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='feed_reports')
+    reason = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    is_resolved = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Report by {self.reporter.email} on Post {self.post.id}"
 
 
 class FeedLike(models.Model):
