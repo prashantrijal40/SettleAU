@@ -61,6 +61,19 @@ if os.environ.get('ALLOWED_HOSTS'):
     _raw_hosts = [h.strip() for h in os.environ.get('ALLOWED_HOSTS').split(',')]
     if not DEBUG:
         _raw_hosts = [h for h in _raw_hosts if h != '*']
+        
+        # Dynamically add the container's private IP to ALLOWED_HOSTS
+        # This is required for AWS ECS ALB health checks which use the IP directly
+        try:
+            import socket
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            # UDP connect() doesn't send packets, just queries the routing table
+            s.connect(("8.8.8.8", 80))
+            _raw_hosts.append(s.getsockname()[0])
+            s.close()
+        except Exception:
+            pass
+
     ALLOWED_HOSTS = _raw_hosts
 else:
     # Default safe production hosts
