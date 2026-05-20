@@ -7,8 +7,22 @@ Security middleware for SettleAU.
 """
 import logging
 import time
+from django.http import HttpResponse
 
 logger = logging.getLogger('core.security')
+
+class HealthCheckMiddleware:
+    """
+    Bypasses ALLOWED_HOSTS for ALB health checks.
+    ALB health checks often hit the container IP directly without a valid Host header.
+    """
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path == '/':
+            return HttpResponse("OK", status=200)
+        return self.get_response(request)
 
 
 class SecurityHeadersMiddleware:
