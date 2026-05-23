@@ -1,7 +1,9 @@
 import json
+from django.utils import timezone
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 from .models import RoomMessage
+from .link_preview import extract_first_url, fetch_preview
 import re
 
 def slugify(text):
@@ -9,6 +11,46 @@ def slugify(text):
     text = re.sub(r'[^\w\s-]', '', text)
     text = re.sub(r'[-\s]+', '-', text).strip('-')
     return text
+
+
+def _sender_picture_url(msg):
+    """Return absolute URL string for the sender's profile picture, or None.
+    Note: WebSocket consumer doesn't have access to `request.build_absolute_uri`,
+    so we return the storage URL as-is. With MEDIA_URL set to a full URL (S3 in prod)
+    this is already absolute; for local dev the frontend prepends the API host.
+    """
+    if not (msg.sender and msg.sender.profile_picture):
+        return None
+    try:
+        return msg.sender.profile_picture.url
+    except (ValueError, AttributeError):
+        return None
+
+
+def _serialize_message(msg):
+    return {
+        'id': msg.id,
+        'message': msg.message,
+        'sender': msg.sender_name,
+        'sender_id': msg.sender.id if msg.sender else None,
+        'sender_picture': _sender_picture_url(msg),
+        'attachment': '',
+        'timestamp': msg.timestamp.isoformat(),
+        'is_edited': msg.is_edited,
+        'is_deleted': msg.is_deleted,
+        'likes_count': 0,
+        'liked_by_users': [],
+        'delivered_at': msg.delivered_at.isoformat() if msg.delivered_at else None,
+        'read_at': msg.read_at.isoformat() if msg.read_at else None,
+        'link_preview': {
+            'url': msg.link_url,
+            'title': msg.link_title,
+            'description': msg.link_description,
+            'image': msg.link_image,
+            'site_name': msg.link_site_name,
+        } if msg.link_url else None,
+    }
+
 
 class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -112,7 +154,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             if action == 'send_message':
                 message = text_data_json.get('message', '')
                 sender = text_data_json.get('sender', 'Anonymous')
-                
+
                 # Save message to DB and get details
                 saved_msg = await self.save_message(self.room_name, sender, message, sender_user_id)
                 if saved_msg:
@@ -120,22 +162,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
                         self.room_group_name,
                         {
                             'type': 'chat_message',
-                            'id': saved_msg['id'],
-                            'message': saved_msg['message'],
-                            'sender': saved_msg['sender'],
-                            'sender_id': saved_msg['sender_id'],
-                            'attachment': '',
-                            'timestamp': saved_msg['timestamp'],
-                            'is_edited': saved_msg['is_edited'],
-                            'is_deleted': saved_msg['is_deleted'],
-                            'likes_count': saved_msg['likes_count'],
-                            'liked_by_users': saved_msg['liked_by_users']
+                            **saved_msg,
                         }
                     )
             elif action == 'edit_message':
                 message_id = text_data_json.get('message_id')
                 new_message = text_data_json.get('message', '')
-                
+
                 success, result = await self.update_message(message_id, new_message, sender_user_id)
                 if success:
                     await self.channel_layer.group_send(
@@ -143,14 +176,15 @@ class ChatConsumer(AsyncWebsocketConsumer):
                         {
                             'type': 'message_edited',
                             'id': message_id,
-                            'message': result
+                            'message': result.get('message'),
+                            'link_preview': result.get('link_preview'),
                         }
                     )
                 else:
                     await self.send(text_data=json.dumps({'error': result}))
             elif action == 'delete_message':
                 message_id = text_data_json.get('message_id')
-                
+
                 success, result = await self.delete_message_db(message_id, sender_user_id)
                 if success:
                     await self.channel_layer.group_send(
@@ -181,6 +215,52 @@ class ChatConsumer(AsyncWebsocketConsumer):
                     )
                 else:
                     await self.send(text_data=json.dumps({'error': result}))
+            elif action == 'typing':
+                if not sender_user_id:
+                    return
+                is_typing = bool(text_data_json.get('is_typing', True))
+                # Broadcast to everyone in the room; clients filter their own echo by sender_id
+                await self.channel_layer.group_send(
+                    self.room_group_name,
+                    {
+                        'type': 'typing_indicator',
+                        'sender_id': sender_user_id,
+                        'sender': text_data_json.get('sender', ''),
+                        'is_typing': is_typing,
+                    }
+                )
+            elif action == 'mark_delivered':
+                if not sender_user_id:
+                    return
+                ids = text_data_json.get('message_ids') or []
+                updated = await self.mark_delivered(ids, sender_user_id)
+                if updated:
+                    await self.channel_layer.group_send(
+                        self.room_group_name,
+                        {
+                            'type': 'message_receipt',
+                            'state': 'delivered',
+                            'message_ids': [r['id'] for r in updated],
+                            'timestamp': updated[0]['timestamp'],
+                            'by_user_id': sender_user_id,
+                        }
+                    )
+            elif action == 'mark_read':
+                if not sender_user_id:
+                    return
+                ids = text_data_json.get('message_ids') or []
+                updated = await self.mark_read(ids, sender_user_id)
+                if updated:
+                    await self.channel_layer.group_send(
+                        self.room_group_name,
+                        {
+                            'type': 'message_receipt',
+                            'state': 'read',
+                            'message_ids': [r['id'] for r in updated],
+                            'timestamp': updated[0]['timestamp'],
+                            'by_user_id': sender_user_id,
+                        }
+                    )
         except Exception as e:
             print(f"Error in receive: {e}")
 
@@ -198,6 +278,25 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 sender_name=sender,
                 message=message
             )
+
+            # 1b. Attempt link preview extraction (fail-safe)
+            url = extract_first_url(message)
+            if url:
+                try:
+                    preview = fetch_preview(url)
+                except Exception as e:
+                    preview = {}
+                    print(f"Link preview fetch error: {e}")
+                if preview:
+                    msg.link_url = preview.get('url', '')
+                    msg.link_title = preview.get('title', '')
+                    msg.link_description = preview.get('description', '')
+                    msg.link_image = preview.get('image', '')
+                    msg.link_site_name = preview.get('site_name', '')
+                    msg.save(update_fields=[
+                        'link_url', 'link_title', 'link_description',
+                        'link_image', 'link_site_name',
+                    ])
 
             # 2. Notification logic (wrapped in try-except to be safe)
             try:
@@ -280,17 +379,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             except Exception as e:
                 print(f"Error in notification logic: {e}")
 
-            return {
-                'id': msg.id,
-                'message': msg.message,
-                'sender': msg.sender_name,
-                'sender_id': msg.sender.id if msg.sender else None,
-                'timestamp': msg.timestamp.isoformat(),
-                'is_edited': msg.is_edited,
-                'is_deleted': msg.is_deleted,
-                'likes_count': 0,
-                'liked_by_users': []
-            }
+            return _serialize_message(msg)
         except Exception as e:
             print(f"Error saving message: {e}")
             return None
@@ -302,8 +391,35 @@ class ChatConsumer(AsyncWebsocketConsumer):
             if msg.sender_id == user_id:
                 msg.message = new_content
                 msg.is_edited = True
+                # Re-extract preview on edit
+                url = extract_first_url(new_content)
+                if url:
+                    try:
+                        preview = fetch_preview(url)
+                    except Exception:
+                        preview = {}
+                    msg.link_url = preview.get('url', '') if preview else ''
+                    msg.link_title = preview.get('title', '') if preview else ''
+                    msg.link_description = preview.get('description', '') if preview else ''
+                    msg.link_image = preview.get('image', '') if preview else ''
+                    msg.link_site_name = preview.get('site_name', '') if preview else ''
+                else:
+                    msg.link_url = ''
+                    msg.link_title = ''
+                    msg.link_description = ''
+                    msg.link_image = ''
+                    msg.link_site_name = ''
                 msg.save()
-                return True, msg.message
+                return True, {
+                    'message': msg.message,
+                    'link_preview': {
+                        'url': msg.link_url,
+                        'title': msg.link_title,
+                        'description': msg.link_description,
+                        'image': msg.link_image,
+                        'site_name': msg.link_site_name,
+                    } if msg.link_url else None,
+                }
             return False, "Permission denied"
         except RoomMessage.DoesNotExist:
             return False, "Message not found"
@@ -330,12 +446,12 @@ class ChatConsumer(AsyncWebsocketConsumer):
             User = get_user_model()
             user = User.objects.get(id=user_id)
             msg = RoomMessage.objects.get(id=message_id)
-            
+
             if msg.liked_by.filter(id=user_id).exists():
                 msg.liked_by.remove(user)
             else:
                 msg.liked_by.add(user)
-            
+
             return True, {
                 'likes_count': msg.liked_by.count(),
                 'liked_by_users': list(msg.liked_by.values_list('id', flat=True))
@@ -343,29 +459,56 @@ class ChatConsumer(AsyncWebsocketConsumer):
         except Exception as e:
             return False, str(e)
 
+    @database_sync_to_async
+    def mark_delivered(self, message_ids, by_user_id):
+        """Mark messages NOT sent by this user as delivered (idempotent)."""
+        if not message_ids:
+            return []
+        now = timezone.now()
+        qs = RoomMessage.objects.filter(
+            id__in=message_ids,
+            room_name=self.room_name,
+            delivered_at__isnull=True,
+        ).exclude(sender_id=by_user_id)
+        ids = list(qs.values_list('id', flat=True))
+        if not ids:
+            return []
+        qs.update(delivered_at=now)
+        return [{'id': i, 'timestamp': now.isoformat()} for i in ids]
+
+    @database_sync_to_async
+    def mark_read(self, message_ids, by_user_id):
+        """Mark messages NOT sent by this user as read (also sets delivered_at if unset)."""
+        if not message_ids:
+            return []
+        now = timezone.now()
+        qs = RoomMessage.objects.filter(
+            id__in=message_ids,
+            room_name=self.room_name,
+            read_at__isnull=True,
+        ).exclude(sender_id=by_user_id)
+        ids = list(qs.values_list('id', flat=True))
+        if not ids:
+            return []
+        # Update read_at, and also delivered_at for any rows where it was null
+        qs.update(read_at=now)
+        RoomMessage.objects.filter(id__in=ids, delivered_at__isnull=True).update(delivered_at=now)
+        return [{'id': i, 'timestamp': now.isoformat()} for i in ids]
+
     # Receive message from room group
     async def chat_message(self, event):
-        # Forward everything from group event to websocket client
-        await self.send(text_data=json.dumps({
-            'type': 'chat_message',
-            'id': event.get('id'),
-            'message': event.get('message', ''),
-            'sender': event.get('sender', ''),
-            'sender_id': event.get('sender_id'),
-            'attachment': event.get('attachment', ''),
-            'timestamp': event.get('timestamp', ''),
-            'is_edited': event.get('is_edited', False),
-            'is_deleted': event.get('is_deleted', False),
-            'likes_count': event.get('likes_count', 0),
-            'liked_by_users': event.get('liked_by_users', [])
-        }))
+        # Strip the channels routing key before forwarding to the client
+        payload = {k: v for k, v in event.items() if k != 'type'}
+        payload['type'] = 'chat_message'
+        await self.send(text_data=json.dumps(payload))
 
     async def message_edited(self, event):
         await self.send(text_data=json.dumps({
             'type': 'message_edited',
             'id': event['id'],
             'message': event['message'],
-            'is_edited': True
+            'is_edited': True,
+            'link_preview': event.get('link_preview'),
         }))
 
     async def message_deleted(self, event):
@@ -381,6 +524,24 @@ class ChatConsumer(AsyncWebsocketConsumer):
             'likes_count': event['likes_count'],
             'liked_by_users': event['liked_by_users']
         }))
+
+    async def typing_indicator(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'typing_indicator',
+            'sender_id': event.get('sender_id'),
+            'sender': event.get('sender', ''),
+            'is_typing': bool(event.get('is_typing', True)),
+        }))
+
+    async def message_receipt(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'message_receipt',
+            'state': event.get('state'),
+            'message_ids': event.get('message_ids', []),
+            'timestamp': event.get('timestamp'),
+            'by_user_id': event.get('by_user_id'),
+        }))
+
 
 class NotificationConsumer(AsyncWebsocketConsumer):
     async def connect(self):

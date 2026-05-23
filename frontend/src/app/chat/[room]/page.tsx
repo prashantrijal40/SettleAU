@@ -2,9 +2,36 @@
 import { Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
-import { ChevronLeft, Send, MoreVertical, MessageSquare, ExternalLink, Trash2, Flag, Paperclip, Smile, X, Loader2, Heart, Edit2, Trash, MoreHorizontal } from 'lucide-react';
+import { ChevronLeft, Send, MoreVertical, MessageSquare, ExternalLink, Trash2, Flag, Paperclip, Smile, X, Loader2, Heart, Edit2, Trash, MoreHorizontal, Check, CheckCheck, User as UserIcon, Lock } from 'lucide-react';
 import { useConfirm } from '../../../context/ConfirmContext';
 import EmojiPicker from 'emoji-picker-react';
+
+type LinkPreview = {
+    url: string;
+    title?: string;
+    description?: string;
+    image?: string;
+    site_name?: string;
+};
+
+type ChatMessage = {
+    id?: number;
+    sender: string;
+    sender_id?: number;
+    sender_picture?: string | null;
+    message: string;
+    timestamp?: string;
+    attachment?: string;
+    is_edited?: boolean;
+    is_deleted?: boolean;
+    likes_count?: number;
+    liked_by_users?: number[];
+    delivered_at?: string | null;
+    read_at?: string | null;
+    link_preview?: LinkPreview | null;
+};
+
+const GROUPING_WINDOW_MS = 2 * 60 * 1000; // 2 minutes
 
 const getAvatarGradient = (name: string) => {
     const colors = [
@@ -86,23 +113,18 @@ function ChatRoom() {
     const fromParam = searchParams.get('from');
     const { showConfirm } = useConfirm();
 
-    const [messages, setMessages] = useState<{
-        id?: number;
-        sender: string;
-        sender_id?: number;
-        message: string;
-        timestamp?: string;
-        attachment?: string;
-        is_edited?: boolean;
-        is_deleted?: boolean;
-        likes_count?: number;
-        liked_by_users?: number[];
-    }[]>([]);
+    const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [input, setInput] = useState('');
+    const [typingUser, setTypingUser] = useState<{ id: number; name: string } | null>(null);
+    const typingClearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const lastTypingSent = useRef<number>(0);
+    const typingStopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const isWindowFocused = useRef<boolean>(typeof document !== 'undefined' ? document.visibilityState === 'visible' : true);
     const [roomTitle, setRoomTitle] = useState(titleFromSlug);
     const [isTitleLoading, setIsTitleLoading] = useState(!titleFromSlug);
     const [mySenderName, setMySenderName] = useState('User');
     const [myUserId, setMyUserId] = useState<number | null>(null);
+    const [myProfilePicture, setMyProfilePicture] = useState<string | null>(null);
     const [isProfileLoading, setIsProfileLoading] = useState(true);
     const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
     const [editingText, setEditingText] = useState('');
@@ -289,20 +311,42 @@ function ChatRoom() {
                 setActionMessage(`Error: ${data.error}`);
                 if (data.error === 'Authentication required') router.push('/login');
             } else if (data.type === 'message_edited') {
-                setMessages(prev => prev.map(m => m.id === data.id ? { ...m, message: data.message, is_edited: true } : m));
+                setMessages(prev => prev.map(m => m.id === data.id ? { ...m, message: data.message, is_edited: true, link_preview: data.link_preview ?? null } : m));
             } else if (data.type === 'message_deleted') {
                 setMessages(prev => prev.filter(m => m.id !== data.id));
             } else if (data.type === 'message_liked') {
                 setMessages(prev => prev.map(m => m.id === data.id ? { ...m, likes_count: data.likes_count, liked_by_users: data.liked_by_users } : m));
+            } else if (data.type === 'typing_indicator') {
+                // Ignore my own echo
+                if (myUserId && data.sender_id === myUserId) return;
+                if (data.is_typing) {
+                    setTypingUser({ id: data.sender_id, name: data.sender || 'Someone' });
+                    if (typingClearTimer.current) clearTimeout(typingClearTimer.current);
+                    typingClearTimer.current = setTimeout(() => setTypingUser(null), 5000);
+                } else {
+                    setTypingUser(null);
+                    if (typingClearTimer.current) clearTimeout(typingClearTimer.current);
+                }
+            } else if (data.type === 'message_receipt') {
+                const ids: number[] = data.message_ids || [];
+                const state: 'delivered' | 'read' = data.state;
+                const ts: string = data.timestamp;
+                setMessages(prev => prev.map(m => {
+                    if (!m.id || !ids.includes(m.id)) return m;
+                    if (state === 'delivered') {
+                        return { ...m, delivered_at: m.delivered_at || ts };
+                    }
+                    return { ...m, delivered_at: m.delivered_at || ts, read_at: m.read_at || ts };
+                }));
             } else {
                 const msgData = data.type === 'chat_message' ? data : data;
                 if (msgData.message || msgData.attachment) {
                     setMessages(prev => {
-                        const exists = prev.some(m => 
+                        const exists = prev.some(m =>
                             (m.id && m.id === msgData.id) ||
                             (!m.id && m.message === msgData.message && m.sender === msgData.sender)
                         );
-                        
+
                         if (exists) {
                             return prev.map(m =>
                                 ((m.id && m.id === msgData.id) || (!m.id && m.message === msgData.message && m.sender === msgData.sender))
@@ -313,6 +357,20 @@ function ChatRoom() {
                         return [...prev, { ...msgData, timestamp: msgData.timestamp || new Date().toISOString() }];
                     });
                     markChatVisited(roomName);
+
+                    // Acknowledge delivery / read for messages from the other party
+                    if (msgData.id && msgData.sender_id && myUserId && msgData.sender_id !== myUserId) {
+                        try {
+                            const action = isWindowFocused.current ? 'mark_read' : 'mark_delivered';
+                            ws.current?.send(JSON.stringify({ action, message_ids: [msgData.id] }));
+                        } catch {}
+                    }
+
+                    // The other party sent something — they aren't typing anymore
+                    if (msgData.sender_id && myUserId && msgData.sender_id !== myUserId) {
+                        setTypingUser(null);
+                        if (typingClearTimer.current) clearTimeout(typingClearTimer.current);
+                    }
                 }
             }
         };
@@ -365,6 +423,7 @@ function ChatRoom() {
                 .then(res => {
                     setMySenderName(res.data.display_name);
                     setMyUserId(res.data.id);
+                    setMyProfilePicture(res.data.profile_picture || null);
                     setIsProfileLoading(false);
                 })
                 .catch(err => {
@@ -423,6 +482,41 @@ function ChatRoom() {
         };
     }, [connectWebSocket, isProfileLoading]);
 
+    // Track whether the chat window is focused, so we can mark messages as read.
+    useEffect(() => {
+        const onVisibility = () => {
+            isWindowFocused.current = document.visibilityState === 'visible' && document.hasFocus();
+            if (isWindowFocused.current) flushReadReceipts();
+        };
+        const onFocus = () => { isWindowFocused.current = true; flushReadReceipts(); };
+        const onBlur = () => { isWindowFocused.current = false; };
+        document.addEventListener('visibilitychange', onVisibility);
+        window.addEventListener('focus', onFocus);
+        window.addEventListener('blur', onBlur);
+        return () => {
+            document.removeEventListener('visibilitychange', onVisibility);
+            window.removeEventListener('focus', onFocus);
+            window.removeEventListener('blur', onBlur);
+        };
+        // flushReadReceipts is stable via useCallback below
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [myUserId]);
+
+    const flushReadReceipts = useCallback(() => {
+        if (!myUserId || !ws.current || ws.current.readyState !== WebSocket.OPEN) return;
+        const unreadIds = messages
+            .filter(m => m.id && m.sender_id && m.sender_id !== myUserId && !m.read_at)
+            .map(m => m.id as number);
+        if (unreadIds.length === 0) return;
+        ws.current.send(JSON.stringify({ action: 'mark_read', message_ids: unreadIds }));
+    }, [messages, myUserId]);
+
+    // Whenever the message list changes and the window is focused, send read receipts.
+    useEffect(() => {
+        if (!isWindowFocused.current) return;
+        flushReadReceipts();
+    }, [flushReadReceipts]);
+
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
             setAttachment(e.target.files[0]);
@@ -467,6 +561,32 @@ function ChatRoom() {
         }
     };
 
+    const sendTypingSignal = useCallback((isTyping: boolean) => {
+        if (!ws.current || ws.current.readyState !== WebSocket.OPEN) return;
+        try {
+            ws.current.send(JSON.stringify({
+                action: 'typing',
+                is_typing: isTyping,
+                sender: mySenderName,
+            }));
+        } catch {}
+    }, [mySenderName]);
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setInput(e.target.value);
+        // Throttle "typing: true" pings to one every ~3s, and queue a "typing: false" after 4s of inactivity.
+        const now = Date.now();
+        if (now - lastTypingSent.current > 3000) {
+            sendTypingSignal(true);
+            lastTypingSent.current = now;
+        }
+        if (typingStopTimer.current) clearTimeout(typingStopTimer.current);
+        typingStopTimer.current = setTimeout(() => {
+            sendTypingSignal(false);
+            lastTypingSent.current = 0;
+        }, 4000);
+    };
+
     const sendMessage = async (e: React.FormEvent) => {
         e.preventDefault();
         
@@ -508,6 +628,10 @@ function ChatRoom() {
             setMessages(prev => [...prev, { message: input, sender: mySenderName }]);
             setInput('');
             markChatVisited(roomName);
+            // Stop the typing indicator on the other side
+            if (typingStopTimer.current) clearTimeout(typingStopTimer.current);
+            sendTypingSignal(false);
+            lastTypingSent.current = 0;
         } else {
             console.warn("Cannot send: Socket state is", ws.current?.readyState);
             if (ws.current?.readyState !== WebSocket.CONNECTING) {
@@ -661,9 +785,23 @@ function ChatRoom() {
                             const showSeparator = idx === 0 || (msg.timestamp && messages[idx - 1].timestamp && formatSeparatorDate(msg.timestamp) !== formatSeparatorDate(messages[idx - 1].timestamp));
                             const separatorDate = msg.timestamp ? formatSeparatorDate(msg.timestamp) : 'Today';
                             const avatarGrad = getAvatarGradient(msg.sender);
+                            // Picture from the server, falling back to my local picture when the
+                            // message is an optimistic update of my own send (server hasn't echoed back yet).
+                            const pictureUrl = msg.sender_picture || (isMe ? myProfilePicture : null);
+
+                            // Smart grouping: collapse avatar/name when the previous bubble
+                            // is from the same sender within GROUPING_WINDOW_MS (2 min).
+                            const prev = idx > 0 ? messages[idx - 1] : null;
+                            const sameSenderAsPrev = !!prev && !showSeparator && (
+                                (prev.sender_id && msg.sender_id && prev.sender_id === msg.sender_id) ||
+                                (!prev.sender_id && !msg.sender_id && prev.sender === msg.sender)
+                            );
+                            const withinWindow = !!(prev && prev.timestamp && msg.timestamp &&
+                                (new Date(msg.timestamp).getTime() - new Date(prev.timestamp).getTime()) < GROUPING_WINDOW_MS);
+                            const isGroupedWithPrev = sameSenderAsPrev && withinWindow;
 
                             return (
-                                <div key={idx} className="flex flex-col">
+                                <div key={msg.id ?? `tmp-${idx}`} className={`flex flex-col ${isGroupedWithPrev ? '-mt-3 md:-mt-4' : ''}`}>
                                     {showSeparator && (
                                         <div className="flex items-center justify-center my-6">
                                             <div className="h-[1px] bg-gray-100 dark:bg-slate-800/85 flex-1" />
@@ -675,11 +813,26 @@ function ChatRoom() {
                                     )}
                                     <div className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}>
                                         <div className={`flex max-w-[90%] md:max-w-[70%] ${isMe ? 'flex-row-reverse' : 'flex-row'} items-end gap-2 md:gap-3 relative group`}>
-                                            
-                                            {/* Avatar */}
-                                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-[10px] font-black shrink-0 shadow-md bg-gradient-to-br ${avatarGrad}`}>
-                                                {getInitials(msg.sender)}
-                                            </div>
+
+                                            {/* Avatar — hidden but spaced when grouped, so bubbles align */}
+                                            {isGroupedWithPrev ? (
+                                                <div className="w-8 h-8 shrink-0" aria-hidden="true" />
+                                            ) : pictureUrl ? (
+                                                <img
+                                                    src={pictureUrl}
+                                                    alt={msg.sender}
+                                                    onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                                                    className="w-8 h-8 rounded-xl object-cover shrink-0 shadow-md bg-gray-100 dark:bg-slate-800"
+                                                />
+                                            ) : (
+                                                <div
+                                                    className={`relative w-8 h-8 rounded-xl flex items-center justify-center text-[10px] font-black shrink-0 shadow-md bg-gradient-to-br ${avatarGrad}`}
+                                                    title={msg.sender}
+                                                >
+                                                    <UserIcon className="absolute inset-0 m-auto w-5 h-5 text-white/30" strokeWidth={2.5} aria-hidden="true" />
+                                                    <span className="relative">{getInitials(msg.sender)}</span>
+                                                </div>
+                                            )}
 
                                             {/* Hover Action / Three-Dot Trigger */}
                                             {msg.id && (
@@ -786,20 +939,60 @@ function ChatRoom() {
                                                     /* Text / Image Bubble */
                                                     <div className={`px-4 py-2.5 md:px-5 md:py-3 rounded-2xl shadow-sm font-medium leading-relaxed text-sm md:text-base break-words relative ${
                                                         isMe
-                                                        ? 'bg-gradient-to-br from-indigo-600 via-indigo-500 to-violet-500 text-white rounded-tr-none'
-                                                        : 'bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/80 text-gray-800 dark:text-slate-100 rounded-tl-none'
+                                                        ? `bg-gradient-to-br from-indigo-600 via-indigo-500 to-violet-500 text-white ${isGroupedWithPrev ? '' : 'rounded-tr-none'}`
+                                                        : `bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/80 text-gray-800 dark:text-slate-100 ${isGroupedWithPrev ? '' : 'rounded-tl-none'}`
                                                     }`}>
                                                         {msg.attachment && (
                                                             <a href={msg.attachment} target="_blank" rel="noopener noreferrer">
-                                                                <img 
-                                                                    src={msg.attachment} 
-                                                                    alt="Attachment" 
-                                                                    className="max-w-[200px] sm:max-w-[300px] rounded-lg mb-2 cursor-zoom-in hover:opacity-90 transition-opacity border border-white/20" 
+                                                                <img
+                                                                    src={msg.attachment}
+                                                                    alt="Attachment"
+                                                                    className="max-w-[200px] sm:max-w-[300px] rounded-lg mb-2 cursor-zoom-in hover:opacity-90 transition-opacity border border-white/20"
                                                                 />
                                                             </a>
                                                         )}
                                                         <span>{msg.message}</span>
-                                                        
+
+                                                        {msg.link_preview && msg.link_preview.url && (
+                                                            <a
+                                                                href={msg.link_preview.url}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className={`mt-2.5 block overflow-hidden rounded-xl border transition-all hover:opacity-95 ${
+                                                                    isMe
+                                                                    ? 'bg-white/10 border-white/20 hover:bg-white/15'
+                                                                    : 'bg-slate-50 dark:bg-slate-950/40 border-gray-150 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-950/60'
+                                                                }`}
+                                                            >
+                                                                {msg.link_preview.image && (
+                                                                    <img
+                                                                        src={msg.link_preview.image}
+                                                                        alt=""
+                                                                        loading="lazy"
+                                                                        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                                                                        className="w-full h-32 sm:h-40 object-cover"
+                                                                    />
+                                                                )}
+                                                                <div className="px-3 py-2">
+                                                                    {msg.link_preview.site_name && (
+                                                                        <div className={`text-[10px] font-black uppercase tracking-wider truncate ${isMe ? 'text-white/70' : 'text-gray-400 dark:text-slate-500'}`}>
+                                                                            {msg.link_preview.site_name}
+                                                                        </div>
+                                                                    )}
+                                                                    {msg.link_preview.title && (
+                                                                        <div className={`text-xs sm:text-sm font-bold leading-tight line-clamp-2 ${isMe ? 'text-white' : 'text-gray-900 dark:text-slate-100'}`}>
+                                                                            {msg.link_preview.title}
+                                                                        </div>
+                                                                    )}
+                                                                    {msg.link_preview.description && (
+                                                                        <div className={`mt-1 text-[11px] sm:text-xs font-medium leading-snug line-clamp-2 ${isMe ? 'text-white/80' : 'text-gray-500 dark:text-slate-400'}`}>
+                                                                            {msg.link_preview.description}
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            </a>
+                                                        )}
+
                                                         {/* Likes Badge Overlay */}
                                                         {msg.likes_count && msg.likes_count > 0 ? (
                                                             <button
@@ -817,15 +1010,23 @@ function ChatRoom() {
                                                         ) : null}
                                                     </div>
                                                 )}
-                                                
-                                                {/* Message Info footer */}
-                                                <div className="flex items-center gap-1.5 mt-1">
-                                                    <span className="text-[9px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-tighter">
-                                                        {isMe ? 'You' : msg.sender}
-                                                    </span>
+
+                                                {/* Message Info footer — hidden while grouped, revealed on hover for a clean stream */}
+                                                <div
+                                                    className={`flex items-center gap-1.5 mt-1 transition-all ${
+                                                        isGroupedWithPrev ? 'h-0 opacity-0 group-hover:h-auto group-hover:opacity-100 group-hover:mt-1' : ''
+                                                    }`}
+                                                >
+                                                    {!isGroupedWithPrev && (
+                                                        <span className="text-[9px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-tighter">
+                                                            {isMe ? 'You' : msg.sender}
+                                                        </span>
+                                                    )}
                                                     {msg.timestamp && (
                                                         <>
-                                                            <span className="text-[9px] text-gray-300 dark:text-slate-700 font-bold">&bull;</span>
+                                                            {!isGroupedWithPrev && (
+                                                                <span className="text-[9px] text-gray-300 dark:text-slate-700 font-bold">&bull;</span>
+                                                            )}
                                                             <span className="text-[9px] font-semibold text-gray-400 dark:text-slate-500">
                                                                 {formatMessageTime(msg.timestamp)}
                                                             </span>
@@ -839,6 +1040,21 @@ function ChatRoom() {
                                                             </span>
                                                         </>
                                                     )}
+                                                    {/* Delivery ticks — only on messages I sent */}
+                                                    {isMe && msg.id && (
+                                                        <span
+                                                            className="ml-0.5 inline-flex items-center"
+                                                            title={msg.read_at ? `Read ${formatMessageTime(msg.read_at)}` : msg.delivered_at ? `Delivered ${formatMessageTime(msg.delivered_at)}` : 'Sent'}
+                                                        >
+                                                            {msg.read_at ? (
+                                                                <CheckCheck className="w-3 h-3 text-sky-500 dark:text-sky-400" />
+                                                            ) : msg.delivered_at ? (
+                                                                <CheckCheck className="w-3 h-3 text-gray-400 dark:text-slate-500" />
+                                                            ) : (
+                                                                <Check className="w-3 h-3 text-gray-400 dark:text-slate-500" />
+                                                            )}
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>
@@ -848,6 +1064,25 @@ function ChatRoom() {
                         })
                     )}
                     <div ref={bottomRef} />
+                </div>
+
+                {/* Typing indicator */}
+                <div
+                    className={`px-4 md:px-6 transition-all duration-200 overflow-hidden ${
+                        typingUser ? 'h-6 opacity-100 pt-1' : 'h-0 opacity-0'
+                    }`}
+                    aria-live="polite"
+                >
+                    {typingUser && (
+                        <div className="flex items-center gap-2 text-[11px] font-semibold text-gray-500 dark:text-slate-400">
+                            <span className="inline-flex items-end gap-0.5" aria-hidden="true">
+                                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce [animation-delay:-0.3s]" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce [animation-delay:-0.15s]" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce" />
+                            </span>
+                            <span className="truncate">{typingUser.name} is typing…</span>
+                        </div>
+                    )}
                 </div>
 
                 {/* Modern Input Area */}
@@ -885,11 +1120,11 @@ function ChatRoom() {
                             <Paperclip className="w-5 h-5" />
                         </button>
                         <div className="relative flex-1 flex items-center bg-gray-50/80 dark:bg-slate-950/40 border border-gray-100 dark:border-slate-800/50 rounded-2xl focus-within:ring-4 focus-within:ring-indigo-500/10 focus-within:border-indigo-500/50 focus-within:bg-white dark:focus-within:bg-slate-950 transition-all">
-                            <input 
-                                type="text" 
+                            <input
+                                type="text"
                                 value={input}
-                                onChange={e => setInput(e.target.value)}
-                                className="w-full py-3.5 pl-4 pr-24 bg-transparent border-none text-gray-900 dark:text-slate-100 font-bold placeholder-gray-400 dark:placeholder-slate-500 transition-all outline-none text-sm md:text-base" 
+                                onChange={handleInputChange}
+                                className="w-full py-3.5 pl-4 pr-24 bg-transparent border-none text-gray-900 dark:text-slate-100 font-bold placeholder-gray-400 dark:placeholder-slate-500 transition-all outline-none text-sm md:text-base"
                                 placeholder="Type a message..."
                             />
                             <div className="absolute right-2 flex items-center gap-1.5">
@@ -924,8 +1159,9 @@ function ChatRoom() {
                             </div>
                         </div>
                     </form>
-                    <p className="text-center text-[8px] md:text-[9px] text-gray-400 dark:text-slate-500 font-bold uppercase tracking-widest mt-3 md:mt-4 opacity-50">
-                        Encrypted Real-time Messaging &bull; SettleAU
+                    <p className="flex items-center justify-center gap-1.5 text-[8px] md:text-[9px] text-gray-400 dark:text-slate-500 font-bold uppercase tracking-widest mt-3 md:mt-4 opacity-50">
+                        <Lock className="w-2.5 h-2.5 md:w-3 md:h-3" strokeWidth={2.5} aria-hidden="true" />
+                        <span>Encrypted Real-time Messaging &bull; SettleAU</span>
                     </p>
                 </div>
             </div>

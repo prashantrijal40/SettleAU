@@ -34,7 +34,14 @@ class CustomUser(AbstractUser):
     
     is_verified = models.BooleanField(default=False)
     is_contact_email_verified = models.BooleanField(default=False)
-    
+
+    profile_picture = models.ImageField(
+        upload_to='profile_pics/',
+        blank=True,
+        null=True,
+        validators=[validate_image_file],
+    )
+
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
 
@@ -125,6 +132,17 @@ class RoomMessage(models.Model):
     is_edited = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
     liked_by = models.ManyToManyField(CustomUser, related_name='liked_room_messages', blank=True)
+
+    # Delivery state (1-on-1 chats: single counterparty)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    # Cached Open Graph metadata for the first URL in the message
+    link_url = models.URLField(max_length=2048, blank=True, default="")
+    link_title = models.CharField(max_length=512, blank=True, default="")
+    link_description = models.TextField(blank=True, default="")
+    link_image = models.URLField(max_length=2048, blank=True, default="")
+    link_site_name = models.CharField(max_length=255, blank=True, default="")
 
     class Meta:
         ordering = ['timestamp']

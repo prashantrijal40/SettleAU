@@ -62,47 +62,56 @@ class RoomHistoryView(APIView):
             return None, Response({'error': 'You do not have permission to view this chat'}, status=403)
         return technical_name, None
 
+    def _sender_picture(self, msg, request):
+        if not (msg.sender and msg.sender.profile_picture):
+            return None
+        try:
+            url = msg.sender.profile_picture.url
+        except (ValueError, AttributeError):
+            return None
+        if request and url and not url.startswith('http'):
+            return request.build_absolute_uri(url)
+        return url
+
+    def _serialize_history(self, msg, request):
+        return {
+            'id': msg.id,
+            'sender': msg.sender_name,
+            'sender_id': msg.sender.id if msg.sender else None,
+            'sender_picture': self._sender_picture(msg, request),
+            'message': msg.message,
+            'attachment': request.build_absolute_uri(msg.attachment.url) if msg.attachment else "",
+            'timestamp': msg.timestamp.isoformat(),
+            'is_edited': msg.is_edited,
+            'is_deleted': msg.is_deleted,
+            'likes_count': msg.liked_by.count(),
+            'liked_by_users': list(msg.liked_by.values_list('id', flat=True)),
+            'delivered_at': msg.delivered_at.isoformat() if msg.delivered_at else None,
+            'read_at': msg.read_at.isoformat() if msg.read_at else None,
+            'link_preview': {
+                'url': msg.link_url,
+                'title': msg.link_title,
+                'description': msg.link_description,
+                'image': msg.link_image,
+                'site_name': msg.link_site_name,
+            } if msg.link_url else None,
+        }
+
     def get(self, request, room_name):
         # 1. Staff bypass
         if request.user.is_staff:
-            messages = RoomMessage.objects.filter(room_name__contains=room_name).order_by('timestamp')
-            return Response([
-                {
-                    'id': msg.id,
-                    'sender': msg.sender_name,
-                    'sender_id': msg.sender.id if msg.sender else None,
-                    'message': msg.message,
-                    'attachment': request.build_absolute_uri(msg.attachment.url) if msg.attachment else "",
-                    'timestamp': msg.timestamp.isoformat(),
-                    'is_edited': msg.is_edited,
-                    'is_deleted': msg.is_deleted,
-                    'likes_count': msg.liked_by.count(),
-                    'liked_by_users': list(msg.liked_by.values_list('id', flat=True))
-                } for msg in messages
-            ])
+            messages = RoomMessage.objects.select_related('sender').filter(room_name__contains=room_name).order_by('timestamp')
+            return Response([self._serialize_history(msg, request) for msg in messages])
 
         technical_name, err = self._resolve_room(request, room_name)
         if err is not None:
             return err
 
-        messages = RoomMessage.objects.filter(
+        messages = RoomMessage.objects.select_related('sender').filter(
             models.Q(room_name=room_name) | models.Q(room_name=technical_name)
         ).order_by('timestamp')
 
-        return Response([
-            {
-                'id': msg.id,
-                'sender': msg.sender_name,
-                'sender_id': msg.sender.id if msg.sender else None,
-                'message': msg.message,
-                'attachment': request.build_absolute_uri(msg.attachment.url) if msg.attachment else "",
-                'timestamp': msg.timestamp.isoformat(),
-                'is_edited': msg.is_edited,
-                'is_deleted': msg.is_deleted,
-                'likes_count': msg.liked_by.count(),
-                'liked_by_users': list(msg.liked_by.values_list('id', flat=True))
-            } for msg in messages
-        ])
+        return Response([self._serialize_history(msg, request) for msg in messages])
 
     def delete(self, request, room_name):
         if request.user.is_staff:
@@ -123,16 +132,14 @@ class RoomMessageUploadView(APIView):
     def post(self, request, room_name):
         from asgiref.sync import async_to_sync
         from channels.layers import get_channel_layer
-        
-        # Verify access to the room (similar logic to RoomHistoryView but simpler or we just trust the room_name format)
-        # Ideally, we verify user access to the room.
-        
+        from .link_preview import extract_first_url, fetch_preview
+
         message_text = request.data.get('message', '')
         attachment = request.FILES.get('attachment')
-        
+
         if not attachment and not message_text.strip():
             return Response({'error': 'Message or attachment required'}, status=400)
-            
+
         msg = RoomMessage.objects.create(
             room_name=room_name,
             sender=request.user,
@@ -140,42 +147,69 @@ class RoomMessageUploadView(APIView):
             message=message_text,
             attachment=attachment
         )
-        
+
+        # Attempt link preview
+        url = extract_first_url(message_text)
+        if url:
+            try:
+                preview = fetch_preview(url)
+            except Exception:
+                preview = {}
+            if preview:
+                msg.link_url = preview.get('url', '')
+                msg.link_title = preview.get('title', '')
+                msg.link_description = preview.get('description', '')
+                msg.link_image = preview.get('image', '')
+                msg.link_site_name = preview.get('site_name', '')
+                msg.save(update_fields=[
+                    'link_url', 'link_title', 'link_description',
+                    'link_image', 'link_site_name',
+                ])
+
         # Broadcast
         channel_layer = get_channel_layer()
         attachment_url = ""
         if msg.attachment:
             attachment_url = request.build_absolute_uri(msg.attachment.url)
 
-        async_to_sync(channel_layer.group_send)(
-            f'chat_{room_name}',
-            {
-                'type': 'chat_message',
-                'id': msg.id,
-                'message': msg.message,
-                'sender': msg.sender_name,
-                'sender_id': request.user.id,
-                'attachment': attachment_url,
-                'timestamp': msg.timestamp.isoformat(),
-                'is_edited': False,
-                'is_deleted': False,
-                'likes_count': 0,
-                'liked_by_users': []
-            }
-        )
-        
-        return Response({
+        link_preview = {
+            'url': msg.link_url,
+            'title': msg.link_title,
+            'description': msg.link_description,
+            'image': msg.link_image,
+            'site_name': msg.link_site_name,
+        } if msg.link_url else None
+
+        sender_picture = None
+        if request.user.profile_picture:
+            try:
+                sender_picture = request.build_absolute_uri(request.user.profile_picture.url)
+            except (ValueError, AttributeError):
+                sender_picture = None
+
+        payload = {
             'id': msg.id,
             'message': msg.message,
             'sender': msg.sender_name,
             'sender_id': request.user.id,
+            'sender_picture': sender_picture,
             'attachment': attachment_url,
             'timestamp': msg.timestamp.isoformat(),
             'is_edited': False,
             'is_deleted': False,
             'likes_count': 0,
-            'liked_by_users': []
-        }, status=201)
+            'liked_by_users': [],
+            'delivered_at': None,
+            'read_at': None,
+            'link_preview': link_preview,
+        }
+
+        async_to_sync(channel_layer.group_send)(
+            f'chat_{room_name}',
+            {'type': 'chat_message', **payload},
+        )
+
+        return Response(payload, status=201)
 
 class MyChatsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -298,6 +332,17 @@ from django.template.loader import render_to_string
 class ProfileView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    def _absolute_profile_picture(self, request, user):
+        if not user.profile_picture:
+            return None
+        try:
+            url = user.profile_picture.url
+        except (ValueError, AttributeError):
+            return None
+        if request and url and not url.startswith('http'):
+            return request.build_absolute_uri(url)
+        return url
+
     def get(self, request):
         user = request.user
         return Response({
@@ -313,13 +358,14 @@ class ProfileView(APIView):
             'show_email': user.show_email,
             'show_phone': user.show_phone,
             'is_contact_email_verified': user.is_contact_email_verified,
-            'is_staff': user.is_staff
+            'is_staff': user.is_staff,
+            'profile_picture': self._absolute_profile_picture(request, user),
         })
 
     def put(self, request):
         user = request.user
         old_contact_email = user.contact_email
-        
+
         user.first_name = request.data.get('first_name', user.first_name)
         user.last_name = request.data.get('last_name', user.last_name)
         user.display_name = request.data.get('display_name', user.display_name)
@@ -329,17 +375,37 @@ class ProfileView(APIView):
         user.company_name = request.data.get('company_name', user.company_name)
         user.show_email = request.data.get('show_email', user.show_email)
         user.show_phone = request.data.get('show_phone', user.show_phone)
-        
+
+        # Profile picture: accept upload (multipart) or explicit clear ("remove": "true")
+        if 'profile_picture' in request.FILES:
+            if user.profile_picture:
+                try:
+                    user.profile_picture.delete(save=False)
+                except Exception:
+                    pass
+            user.profile_picture = request.FILES['profile_picture']
+        elif str(request.data.get('remove_profile_picture', '')).lower() == 'true':
+            if user.profile_picture:
+                try:
+                    user.profile_picture.delete(save=False)
+                except Exception:
+                    pass
+            user.profile_picture = None
+
         print(f"Profile update request for {user.email}: {request.data}")
-        
+
         # If contact email changed or is unverified, send/resend email
         if user.contact_email and (user.contact_email != old_contact_email or not user.is_contact_email_verified):
             if user.contact_email != old_contact_email:
                 user.is_contact_email_verified = False
             self.send_verification_email(user)
-            
+
         user.save()
-        return Response({'status': 'Profile updated', 'is_contact_email_verified': user.is_contact_email_verified})
+        return Response({
+            'status': 'Profile updated',
+            'is_contact_email_verified': user.is_contact_email_verified,
+            'profile_picture': self._absolute_profile_picture(request, user),
+        })
 
     def send_verification_email(self, user):
         token = default_token_generator.make_token(user)

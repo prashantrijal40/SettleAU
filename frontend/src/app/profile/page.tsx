@@ -45,8 +45,13 @@ function ProfileDashboardContent() {
     const { profile: swrProfile, profileLoading, profileError, isLoggedIn } = useProfile();
     const [profile, setProfile] = useState<UserProfile>({} as UserProfile);
     const [, setDataLoading] = useState(true);
+    const [mounted, setMounted] = useState(false);
 
-    const loading = profileLoading;
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    const loading = !mounted || profileLoading;
 
     const router = useRouter();
 
