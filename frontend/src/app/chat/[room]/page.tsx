@@ -148,11 +148,15 @@ function ChatRoom() {
 
     // Close message action menu when clicking outside
     useEffect(() => {
-        const handleDocumentClick = () => {
+        const handleClickOutside = (event: MouseEvent) => {
+            const target = event.target as HTMLElement;
+            if (target && target.closest('.message-actions-container')) {
+                return;
+            }
             setActiveMenuMessageId(null);
         };
-        document.addEventListener('click', handleDocumentClick);
-        return () => document.removeEventListener('click', handleDocumentClick);
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
     useEffect(() => {
@@ -679,10 +683,9 @@ function ChatRoom() {
 
                                             {/* Hover Action / Three-Dot Trigger */}
                                             {msg.id && (
-                                                <div className="relative self-center shrink-0">
+                                                <div className="relative self-center shrink-0 message-actions-container">
                                                     <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
+                                                        onClick={() => {
                                                             setActiveMenuMessageId(prev => prev === msg.id ? null : msg.id!);
                                                         }}
                                                         className="p-1.5 text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-all opacity-0 group-hover:opacity-100 max-md:opacity-70 focus:opacity-100 shrink-0 cursor-pointer"
