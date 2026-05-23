@@ -834,74 +834,77 @@ function ChatRoom() {
                                                 </div>
                                             )}
 
-                                            {/* Hover Action / Three-Dot Trigger */}
-                                            {msg.id && (
-                                                <div className="relative self-center shrink-0 message-actions-container">
-                                                    <button
-                                                        onClick={() => {
-                                                            setActiveMenuMessageId(prev => prev === msg.id ? null : msg.id!);
-                                                        }}
-                                                        className="p-1.5 text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-all opacity-0 group-hover:opacity-100 max-md:opacity-70 focus:opacity-100 shrink-0 cursor-pointer"
-                                                        title="Message Actions"
-                                                    >
-                                                        <MoreHorizontal className="w-4 h-4" />
-                                                    </button>
-                                                    
-                                                    {/* Dropdown Menu */}
-                                                    {activeMenuMessageId === msg.id && (
-                                                        <div
-                                                            className={`absolute bottom-full mb-1 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl shadow-xl py-1 z-30 min-w-[120px] ${
-                                                                isMe ? 'left-0' : 'right-0'
-                                                            }`}
-                                                            onClick={(e) => e.stopPropagation()}
+                                            {/* Bubble */}
+                                            <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} relative`}>
+                                                
+                                                {/* Hover Action / Three-Dot Trigger */}
+                                                {msg.id && (
+                                                    <div className={`absolute top-1/2 -translate-y-1/2 message-actions-container z-20 ${
+                                                        isMe ? 'right-full mr-2' : 'left-full ml-2'
+                                                    }`}>
+                                                        <button
+                                                            onClick={() => {
+                                                                setActiveMenuMessageId(prev => prev === msg.id ? null : msg.id!);
+                                                            }}
+                                                            className="p-1.5 text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-all opacity-0 group-hover:opacity-100 max-md:opacity-70 focus:opacity-100 shrink-0 cursor-pointer"
+                                                            title="Message Actions"
                                                         >
-                                                            {/* Like Option */}
-                                                            <button
-                                                                onClick={() => {
-                                                                    handleLikeMessage(msg.id!);
-                                                                    setActiveMenuMessageId(null);
-                                                                }}
-                                                                className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors cursor-pointer text-left"
+                                                            <MoreHorizontal className="w-4 h-4" />
+                                                        </button>
+                                                        
+                                                        {/* Dropdown Menu */}
+                                                        {activeMenuMessageId === msg.id && (
+                                                            <div
+                                                                className={`absolute bottom-full mb-1 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl shadow-xl py-1 z-30 min-w-[120px] ${
+                                                                    isMe ? 'left-0' : 'right-0'
+                                                                }`}
+                                                                onClick={(e) => e.stopPropagation()}
                                                             >
-                                                                <Heart className={`w-3.5 h-3.5 ${msg.liked_by_users?.includes(myUserId || 0) ? 'text-rose-500 fill-rose-500' : 'text-gray-400'}`} />
-                                                                {msg.liked_by_users?.includes(myUserId || 0) ? 'Unlike' : 'Like'}
-                                                            </button>
-
-                                                            {/* Edit Option */}
-                                                            {isMe && (
+                                                                {/* Like Option */}
                                                                 <button
                                                                     onClick={() => {
-                                                                        setEditingMessageId(msg.id!);
-                                                                        setEditingText(msg.message);
+                                                                        handleLikeMessage(msg.id!);
                                                                         setActiveMenuMessageId(null);
                                                                     }}
                                                                     className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors cursor-pointer text-left"
                                                                 >
-                                                                    <Edit2 className="w-3.5 h-3.5 text-indigo-500" />
-                                                                    Edit
+                                                                    <Heart className={`w-3.5 h-3.5 ${msg.liked_by_users?.includes(myUserId || 0) ? 'text-rose-500 fill-rose-500' : 'text-gray-400'}`} />
+                                                                    {msg.liked_by_users?.includes(myUserId || 0) ? 'Unlike' : 'Like'}
                                                                 </button>
-                                                            )}
 
-                                                            {/* Delete Option */}
-                                                            {isMe && (
-                                                                <button
-                                                                    onClick={() => {
-                                                                        setActiveMenuMessageId(null);
-                                                                        handleDeleteMessage(msg.id!);
-                                                                    }}
-                                                                    className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer text-left"
-                                                                >
-                                                                    <Trash className="w-3.5 h-3.5" />
-                                                                    Delete
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )}
+                                                                {/* Edit Option */}
+                                                                {isMe && (
+                                                                    <button
+                                                                        onClick={() => {
+                                                                            setEditingMessageId(msg.id!);
+                                                                            setEditingText(msg.message);
+                                                                            setActiveMenuMessageId(null);
+                                                                        }}
+                                                                        className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors cursor-pointer text-left"
+                                                                    >
+                                                                        <Edit2 className="w-3.5 h-3.5 text-indigo-500" />
+                                                                        Edit
+                                                                    </button>
+                                                                )}
 
-                                            {/* Bubble */}
-                                            <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} relative`}>
+                                                                {/* Delete Option */}
+                                                                {isMe && (
+                                                                    <button
+                                                                        onClick={() => {
+                                                                            setActiveMenuMessageId(null);
+                                                                            handleDeleteMessage(msg.id!);
+                                                                        }}
+                                                                        className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer text-left"
+                                                                    >
+                                                                        <Trash className="w-3.5 h-3.5" />
+                                                                        Delete
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
+
                                                 {editingMessageId === msg.id ? (
                                                     /* Inline Editing Form */
                                                     <div className="flex flex-col gap-2 p-2 bg-white dark:bg-slate-900 border border-indigo-500/50 dark:border-indigo-500/40 rounded-2xl shadow-md min-w-[200px]">
@@ -937,7 +940,11 @@ function ChatRoom() {
                                                     </div>
                                                 ) : (
                                                     /* Text / Image Bubble */
-                                                    <div className={`px-4 py-2.5 md:px-5 md:py-3 rounded-2xl shadow-sm font-medium leading-relaxed text-sm md:text-base break-words relative ${
+                                                    <div className={`px-4 rounded-2xl shadow-sm font-medium leading-relaxed text-sm md:text-base break-words relative ${
+                                                        msg.likes_count && msg.likes_count > 0
+                                                        ? 'pt-2.5 pb-4.5 md:pt-3 md:pb-5'
+                                                        : 'py-2.5 md:py-3'
+                                                    } ${
                                                         isMe
                                                         ? `bg-gradient-to-br from-indigo-600 via-indigo-500 to-violet-500 text-white ${isGroupedWithPrev ? '' : 'rounded-tr-none'}`
                                                         : `bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/80 text-gray-800 dark:text-slate-100 ${isGroupedWithPrev ? '' : 'rounded-tl-none'}`
@@ -997,7 +1004,7 @@ function ChatRoom() {
                                                         {msg.likes_count && msg.likes_count > 0 ? (
                                                             <button
                                                                 onClick={() => handleLikeMessage(msg.id!)}
-                                                                className={`absolute -bottom-2 flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[9px] font-black shadow-sm transition-all scale-95 active:scale-90 z-10 ${
+                                                                className={`absolute bottom-[-10px] flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[9px] font-black shadow-sm transition-all scale-95 active:scale-90 z-10 ${
                                                                     isMe ? 'left-3' : 'right-3'
                                                                 } ${
                                                                     msg.liked_by_users?.includes(myUserId || 0)
