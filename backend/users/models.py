@@ -117,10 +117,14 @@ class Message(models.Model):
 
 class RoomMessage(models.Model):
     room_name = models.CharField(max_length=255, db_index=True)
+    sender = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='room_messages')
     sender_name = models.CharField(max_length=255)
     message = models.TextField(blank=True, default="")
     attachment = models.ImageField(upload_to='chat_attachments/', blank=True, null=True, validators=[validate_image_file])
     timestamp = models.DateTimeField(auto_now_add=True)
+    is_edited = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
+    liked_by = models.ManyToManyField(CustomUser, related_name='liked_room_messages', blank=True)
 
     class Meta:
         ordering = ['timestamp']

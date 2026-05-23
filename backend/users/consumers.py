@@ -103,33 +103,101 @@ class ChatConsumer(AsyncWebsocketConsumer):
     async def receive(self, text_data):
         try:
             text_data_json = json.loads(text_data)
-            message = text_data_json['message']
-            sender = text_data_json.get('sender', 'Anonymous')
+            action = text_data_json.get('action', 'send_message')
 
-            # Get the authenticated user's ID for secure notification routing
+            # Get the authenticated user's ID
             user = self.scope.get('user')
             sender_user_id = user.id if user and user.is_authenticated else None
 
-            # Send message to room group IMMEDIATELY for real-time feel
-            await self.channel_layer.group_send(
-                self.room_group_name,
-                {
-                    'type': 'chat_message',
-                    'message': message,
-                    'sender': sender
-                }
-            )
+            if action == 'send_message':
+                message = text_data_json.get('message', '')
+                sender = text_data_json.get('sender', 'Anonymous')
+                
+                # Save message to DB and get details
+                saved_msg = await self.save_message(self.room_name, sender, message, sender_user_id)
+                if saved_msg:
+                    await self.channel_layer.group_send(
+                        self.room_group_name,
+                        {
+                            'type': 'chat_message',
+                            'id': saved_msg['id'],
+                            'message': saved_msg['message'],
+                            'sender': saved_msg['sender'],
+                            'sender_id': saved_msg['sender_id'],
+                            'attachment': '',
+                            'timestamp': saved_msg['timestamp'],
+                            'is_edited': saved_msg['is_edited'],
+                            'is_deleted': saved_msg['is_deleted'],
+                            'likes_count': saved_msg['likes_count'],
+                            'liked_by_users': saved_msg['liked_by_users']
+                        }
+                    )
+            elif action == 'edit_message':
+                message_id = text_data_json.get('message_id')
+                new_message = text_data_json.get('message', '')
+                
+                success, result = await self.update_message(message_id, new_message, sender_user_id)
+                if success:
+                    await self.channel_layer.group_send(
+                        self.room_group_name,
+                        {
+                            'type': 'message_edited',
+                            'id': message_id,
+                            'message': result
+                        }
+                    )
+                else:
+                    await self.send(text_data=json.dumps({'error': result}))
+            elif action == 'delete_message':
+                message_id = text_data_json.get('message_id')
+                
+                success, result = await self.delete_message_db(message_id, sender_user_id)
+                if success:
+                    await self.channel_layer.group_send(
+                        self.room_group_name,
+                        {
+                            'type': 'message_deleted',
+                            'id': message_id
+                        }
+                    )
+                else:
+                    await self.send(text_data=json.dumps({'error': result}))
+            elif action == 'like_message':
+                message_id = text_data_json.get('message_id')
+                if not sender_user_id:
+                    await self.send(text_data=json.dumps({'error': 'Authentication required'}))
+                    return
 
-            # Save message to DB in background
-            await self.save_message(self.room_name, sender, message, sender_user_id)
+                success, result = await self.toggle_like_message(message_id, sender_user_id)
+                if success:
+                    await self.channel_layer.group_send(
+                        self.room_group_name,
+                        {
+                            'type': 'message_liked',
+                            'id': message_id,
+                            'likes_count': result['likes_count'],
+                            'liked_by_users': result['liked_by_users']
+                        }
+                    )
+                else:
+                    await self.send(text_data=json.dumps({'error': result}))
         except Exception as e:
             print(f"Error in receive: {e}")
 
     @database_sync_to_async
     def save_message(self, room_name, sender, message, sender_user_id=None):
         try:
+            from django.contrib.auth import get_user_model
+            User = get_user_model()
+            sender_user = User.objects.filter(id=sender_user_id).first() if sender_user_id else None
+
             # 1. Save to DB
-            RoomMessage.objects.create(room_name=room_name, sender_name=sender, message=message)
+            msg = RoomMessage.objects.create(
+                room_name=room_name,
+                sender=sender_user,
+                sender_name=sender,
+                message=message
+            )
 
             # 2. Notification logic (wrapped in try-except to be safe)
             try:
@@ -211,22 +279,107 @@ class ChatConsumer(AsyncWebsocketConsumer):
                                 pass
             except Exception as e:
                 print(f"Error in notification logic: {e}")
+
+            return {
+                'id': msg.id,
+                'message': msg.message,
+                'sender': msg.sender_name,
+                'sender_id': msg.sender.id if msg.sender else None,
+                'timestamp': msg.timestamp.isoformat(),
+                'is_edited': msg.is_edited,
+                'is_deleted': msg.is_deleted,
+                'likes_count': 0,
+                'liked_by_users': []
+            }
         except Exception as e:
             print(f"Error saving message: {e}")
+            return None
+
+    @database_sync_to_async
+    def update_message(self, message_id, new_content, user_id):
+        try:
+            msg = RoomMessage.objects.get(id=message_id)
+            if msg.sender_id == user_id:
+                msg.message = new_content
+                msg.is_edited = True
+                msg.save()
+                return True, msg.message
+            return False, "Permission denied"
+        except RoomMessage.DoesNotExist:
+            return False, "Message not found"
+        except Exception as e:
+            return False, str(e)
+
+    @database_sync_to_async
+    def delete_message_db(self, message_id, user_id):
+        try:
+            msg = RoomMessage.objects.get(id=message_id)
+            if msg.sender_id == user_id:
+                msg.delete()
+                return True, None
+            return False, "Permission denied"
+        except RoomMessage.DoesNotExist:
+            return False, "Message not found"
+        except Exception as e:
+            return False, str(e)
+
+    @database_sync_to_async
+    def toggle_like_message(self, message_id, user_id):
+        try:
+            from django.contrib.auth import get_user_model
+            User = get_user_model()
+            user = User.objects.get(id=user_id)
+            msg = RoomMessage.objects.get(id=message_id)
+            
+            if msg.liked_by.filter(id=user_id).exists():
+                msg.liked_by.remove(user)
+            else:
+                msg.liked_by.add(user)
+            
+            return True, {
+                'likes_count': msg.liked_by.count(),
+                'liked_by_users': list(msg.liked_by.values_list('id', flat=True))
+            }
+        except Exception as e:
+            return False, str(e)
 
     # Receive message from room group
     async def chat_message(self, event):
-        message = event.get('message', '')
-        sender = event.get('sender', '')
-        attachment = event.get('attachment', '')
-        timestamp = event.get('timestamp', '')
-
-        # Send message to WebSocket
+        # Forward everything from group event to websocket client
         await self.send(text_data=json.dumps({
-            'message': message,
-            'sender': sender,
-            'attachment': attachment,
-            'timestamp': timestamp
+            'type': 'chat_message',
+            'id': event.get('id'),
+            'message': event.get('message', ''),
+            'sender': event.get('sender', ''),
+            'sender_id': event.get('sender_id'),
+            'attachment': event.get('attachment', ''),
+            'timestamp': event.get('timestamp', ''),
+            'is_edited': event.get('is_edited', False),
+            'is_deleted': event.get('is_deleted', False),
+            'likes_count': event.get('likes_count', 0),
+            'liked_by_users': event.get('liked_by_users', [])
+        }))
+
+    async def message_edited(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'message_edited',
+            'id': event['id'],
+            'message': event['message'],
+            'is_edited': True
+        }))
+
+    async def message_deleted(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'message_deleted',
+            'id': event['id']
+        }))
+
+    async def message_liked(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'message_liked',
+            'id': event['id'],
+            'likes_count': event['likes_count'],
+            'liked_by_users': event['liked_by_users']
         }))
 
 class NotificationConsumer(AsyncWebsocketConsumer):

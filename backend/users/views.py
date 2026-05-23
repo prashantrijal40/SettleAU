@@ -68,10 +68,16 @@ class RoomHistoryView(APIView):
             messages = RoomMessage.objects.filter(room_name__contains=room_name).order_by('timestamp')
             return Response([
                 {
+                    'id': msg.id,
                     'sender': msg.sender_name,
+                    'sender_id': msg.sender.id if msg.sender else None,
                     'message': msg.message,
                     'attachment': request.build_absolute_uri(msg.attachment.url) if msg.attachment else "",
-                    'timestamp': msg.timestamp.isoformat()
+                    'timestamp': msg.timestamp.isoformat(),
+                    'is_edited': msg.is_edited,
+                    'is_deleted': msg.is_deleted,
+                    'likes_count': msg.liked_by.count(),
+                    'liked_by_users': list(msg.liked_by.values_list('id', flat=True))
                 } for msg in messages
             ])
 
@@ -85,10 +91,16 @@ class RoomHistoryView(APIView):
 
         return Response([
             {
+                'id': msg.id,
                 'sender': msg.sender_name,
+                'sender_id': msg.sender.id if msg.sender else None,
                 'message': msg.message,
                 'attachment': request.build_absolute_uri(msg.attachment.url) if msg.attachment else "",
-                'timestamp': msg.timestamp.isoformat()
+                'timestamp': msg.timestamp.isoformat(),
+                'is_edited': msg.is_edited,
+                'is_deleted': msg.is_deleted,
+                'likes_count': msg.liked_by.count(),
+                'liked_by_users': list(msg.liked_by.values_list('id', flat=True))
             } for msg in messages
         ])
 
@@ -123,6 +135,7 @@ class RoomMessageUploadView(APIView):
             
         msg = RoomMessage.objects.create(
             room_name=room_name,
+            sender=request.user,
             sender_name=request.user.display_name or f"User {request.user.id}",
             message=message_text,
             attachment=attachment
@@ -138,10 +151,16 @@ class RoomMessageUploadView(APIView):
             f'chat_{room_name}',
             {
                 'type': 'chat_message',
+                'id': msg.id,
                 'message': msg.message,
                 'sender': msg.sender_name,
+                'sender_id': request.user.id,
                 'attachment': attachment_url,
-                'timestamp': msg.timestamp.isoformat()
+                'timestamp': msg.timestamp.isoformat(),
+                'is_edited': False,
+                'is_deleted': False,
+                'likes_count': 0,
+                'liked_by_users': []
             }
         )
         
@@ -149,8 +168,13 @@ class RoomMessageUploadView(APIView):
             'id': msg.id,
             'message': msg.message,
             'sender': msg.sender_name,
+            'sender_id': request.user.id,
             'attachment': attachment_url,
-            'timestamp': msg.timestamp.isoformat()
+            'timestamp': msg.timestamp.isoformat(),
+            'is_edited': False,
+            'is_deleted': False,
+            'likes_count': 0,
+            'liked_by_users': []
         }, status=201)
 
 class MyChatsView(APIView):

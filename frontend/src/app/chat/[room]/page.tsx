@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
-import { ChevronLeft, Send, MoreVertical, MessageSquare, ExternalLink, Trash2, Flag, Paperclip, Smile, X, Loader2 } from 'lucide-react';
+import { ChevronLeft, Send, MoreVertical, MessageSquare, ExternalLink, Trash2, Flag, Paperclip, Smile, X, Loader2, Heart, Edit2, Trash, MoreHorizontal } from 'lucide-react';
 import { useConfirm } from '../../../context/ConfirmContext';
 import EmojiPicker from 'emoji-picker-react';
 
@@ -86,12 +86,27 @@ function ChatRoom() {
     const fromParam = searchParams.get('from');
     const { showConfirm } = useConfirm();
 
-    const [messages, setMessages] = useState<{sender: string, message: string, timestamp?: string, attachment?: string}[]>([]);
+    const [messages, setMessages] = useState<{
+        id?: number;
+        sender: string;
+        sender_id?: number;
+        message: string;
+        timestamp?: string;
+        attachment?: string;
+        is_edited?: boolean;
+        is_deleted?: boolean;
+        likes_count?: number;
+        liked_by_users?: number[];
+    }[]>([]);
     const [input, setInput] = useState('');
     const [roomTitle, setRoomTitle] = useState(titleFromSlug);
     const [isTitleLoading, setIsTitleLoading] = useState(!titleFromSlug);
     const [mySenderName, setMySenderName] = useState('User');
+    const [myUserId, setMyUserId] = useState<number | null>(null);
     const [isProfileLoading, setIsProfileLoading] = useState(true);
+    const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
+    const [editingText, setEditingText] = useState('');
+    const [activeMenuMessageId, setActiveMenuMessageId] = useState<number | null>(null);
     const [isConnected, setIsConnected] = useState(false);
     const [isConnecting, setIsConnecting] = useState(true);
     const [actionMessage, setActionMessage] = useState('');
@@ -129,6 +144,15 @@ function ChatRoom() {
         };
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    // Close message action menu when clicking outside
+    useEffect(() => {
+        const handleDocumentClick = () => {
+            setActiveMenuMessageId(null);
+        };
+        document.addEventListener('click', handleDocumentClick);
+        return () => document.removeEventListener('click', handleDocumentClick);
     }, []);
 
     useEffect(() => {
@@ -260,25 +284,32 @@ function ChatRoom() {
                 console.error("Chat error:", data.error);
                 setActionMessage(`Error: ${data.error}`);
                 if (data.error === 'Authentication required') router.push('/login');
-            } else if (data.message || data.attachment) {
-                setMessages(prev => {
-                    const exists = prev.some(m => 
-                        m.message === data.message && 
-                        m.sender === data.sender && 
-                        (!m.timestamp || m.timestamp === data.timestamp)
-                    );
-                    
-                    if (exists) {
-                        return prev.map(m =>
-                            (m.message === data.message && m.sender === data.sender && !m.timestamp)
-                            ? { ...m, timestamp: data.timestamp || new Date().toISOString() }
-                            : m
+            } else if (data.type === 'message_edited') {
+                setMessages(prev => prev.map(m => m.id === data.id ? { ...m, message: data.message, is_edited: true } : m));
+            } else if (data.type === 'message_deleted') {
+                setMessages(prev => prev.filter(m => m.id !== data.id));
+            } else if (data.type === 'message_liked') {
+                setMessages(prev => prev.map(m => m.id === data.id ? { ...m, likes_count: data.likes_count, liked_by_users: data.liked_by_users } : m));
+            } else {
+                const msgData = data.type === 'chat_message' ? data : data;
+                if (msgData.message || msgData.attachment) {
+                    setMessages(prev => {
+                        const exists = prev.some(m => 
+                            (m.id && m.id === msgData.id) ||
+                            (!m.id && m.message === msgData.message && m.sender === msgData.sender)
                         );
-                    }
-                    return [...prev, { ...data, timestamp: data.timestamp || new Date().toISOString() }];
-                });
-                // User is actively viewing — mark this chat as read
-                markChatVisited(roomName);
+                        
+                        if (exists) {
+                            return prev.map(m =>
+                                ((m.id && m.id === msgData.id) || (!m.id && m.message === msgData.message && m.sender === msgData.sender))
+                                ? { ...m, ...msgData }
+                                : m
+                            );
+                        }
+                        return [...prev, { ...msgData, timestamp: msgData.timestamp || new Date().toISOString() }];
+                    });
+                    markChatVisited(roomName);
+                }
             }
         };
 
@@ -329,12 +360,14 @@ function ChatRoom() {
             axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, { headers: { Authorization: `Bearer ${token}` } })
                 .then(res => {
                     setMySenderName(res.data.display_name);
+                    setMyUserId(res.data.id);
                     setIsProfileLoading(false);
                 })
                 .catch(err => {
                     try {
                         const payload = JSON.parse(atob(token.split('.')[1]));
                         setMySenderName(`User ${payload.user_id}`);
+                        setMyUserId(payload.user_id);
                     } catch (e) {}
                     setIsProfileLoading(false);
                 });
@@ -392,6 +425,44 @@ function ChatRoom() {
         }
     };
 
+    const handleLikeMessage = (msgId: number) => {
+        if (ws.current && ws.current.readyState === WebSocket.OPEN) {
+            ws.current.send(JSON.stringify({
+                action: 'like_message',
+                message_id: msgId
+            }));
+        }
+    };
+
+    const handleEditMessage = (msgId: number, text: string) => {
+        if (!text.trim()) return;
+        if (ws.current && ws.current.readyState === WebSocket.OPEN) {
+            ws.current.send(JSON.stringify({
+                action: 'edit_message',
+                message_id: msgId,
+                message: text.trim()
+            }));
+            setEditingMessageId(null);
+            setEditingText('');
+        }
+    };
+
+    const handleDeleteMessage = async (msgId: number) => {
+        if (!(await showConfirm({
+            title: 'Delete Message',
+            message: 'Are you sure you want to delete this message? This cannot be undone.',
+            confirmText: 'Delete',
+            type: 'danger'
+        }))) return;
+
+        if (ws.current && ws.current.readyState === WebSocket.OPEN) {
+            ws.current.send(JSON.stringify({
+                action: 'delete_message',
+                message_id: msgId
+            }));
+        }
+    };
+
     const sendMessage = async (e: React.FormEvent) => {
         e.preventDefault();
         
@@ -425,11 +496,12 @@ function ChatRoom() {
             }
         } else if (ws.current && ws.current.readyState === WebSocket.OPEN) {
             const newMessage = {
+                'action': 'send_message',
                 'message': input,
                 'sender': mySenderName
             };
             ws.current.send(JSON.stringify(newMessage));
-            setMessages(prev => [...prev, newMessage]);
+            setMessages(prev => [...prev, { message: input, sender: mySenderName }]);
             setInput('');
             markChatVisited(roomName);
         } else {
@@ -581,7 +653,7 @@ function ChatRoom() {
                         </div>
                     ) : (
                         messages.map((msg, idx) => {
-                            const isMe = msg.sender === mySenderName;
+                            const isMe = msg.sender_id === myUserId || msg.sender === mySenderName;
                             const showSeparator = idx === 0 || (msg.timestamp && messages[idx - 1].timestamp && formatSeparatorDate(msg.timestamp) !== formatSeparatorDate(messages[idx - 1].timestamp));
                             const separatorDate = msg.timestamp ? formatSeparatorDate(msg.timestamp) : 'Today';
                             const avatarGrad = getAvatarGradient(msg.sender);
@@ -598,31 +670,152 @@ function ChatRoom() {
                                         </div>
                                     )}
                                     <div className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}>
-                                        <div className={`flex max-w-[90%] md:max-w-[70%] ${isMe ? 'flex-row-reverse' : 'flex-row'} items-end gap-2 md:gap-3`}>
+                                        <div className={`flex max-w-[90%] md:max-w-[70%] ${isMe ? 'flex-row-reverse' : 'flex-row'} items-end gap-2 md:gap-3 relative group`}>
                                             
                                             {/* Avatar */}
                                             <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-[10px] font-black shrink-0 shadow-md bg-gradient-to-br ${avatarGrad}`}>
                                                 {getInitials(msg.sender)}
                                             </div>
 
-                                            {/* Bubble */}
-                                            <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                                                <div className={`px-4 py-2.5 md:px-5 md:py-3 rounded-2xl shadow-sm font-medium leading-relaxed text-sm md:text-base break-words ${
-                                                    isMe
-                                                    ? 'bg-gradient-to-br from-indigo-600 via-indigo-500 to-violet-500 text-white rounded-tr-none'
-                                                    : 'bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/80 text-gray-800 dark:text-slate-100 rounded-tl-none'
-                                                }`}>
-                                                    {msg.attachment && (
-                                                        <a href={msg.attachment} target="_blank" rel="noopener noreferrer">
-                                                            <img 
-                                                                src={msg.attachment} 
-                                                                alt="Attachment" 
-                                                                className="max-w-[200px] sm:max-w-[300px] rounded-lg mb-2 cursor-zoom-in hover:opacity-90 transition-opacity border border-white/20" 
-                                                            />
-                                                        </a>
+                                            {/* Hover Action / Three-Dot Trigger */}
+                                            {msg.id && (
+                                                <div className="relative self-center shrink-0">
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setActiveMenuMessageId(prev => prev === msg.id ? null : msg.id!);
+                                                        }}
+                                                        className="p-1.5 text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-all opacity-0 group-hover:opacity-100 max-md:opacity-70 focus:opacity-100 shrink-0 cursor-pointer"
+                                                        title="Message Actions"
+                                                    >
+                                                        <MoreHorizontal className="w-4 h-4" />
+                                                    </button>
+                                                    
+                                                    {/* Dropdown Menu */}
+                                                    {activeMenuMessageId === msg.id && (
+                                                        <div
+                                                            className={`absolute bottom-full mb-1 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl shadow-xl py-1 z-30 min-w-[120px] ${
+                                                                isMe ? 'left-0' : 'right-0'
+                                                            }`}
+                                                            onClick={(e) => e.stopPropagation()}
+                                                        >
+                                                            {/* Like Option */}
+                                                            <button
+                                                                onClick={() => {
+                                                                    handleLikeMessage(msg.id!);
+                                                                    setActiveMenuMessageId(null);
+                                                                }}
+                                                                className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors cursor-pointer text-left"
+                                                            >
+                                                                <Heart className={`w-3.5 h-3.5 ${msg.liked_by_users?.includes(myUserId || 0) ? 'text-rose-500 fill-rose-500' : 'text-gray-400'}`} />
+                                                                {msg.liked_by_users?.includes(myUserId || 0) ? 'Unlike' : 'Like'}
+                                                            </button>
+
+                                                            {/* Edit Option */}
+                                                            {isMe && (
+                                                                <button
+                                                                    onClick={() => {
+                                                                        setEditingMessageId(msg.id!);
+                                                                        setEditingText(msg.message);
+                                                                        setActiveMenuMessageId(null);
+                                                                    }}
+                                                                    className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors cursor-pointer text-left"
+                                                                >
+                                                                    <Edit2 className="w-3.5 h-3.5 text-indigo-500" />
+                                                                    Edit
+                                                                </button>
+                                                            )}
+
+                                                            {/* Delete Option */}
+                                                            {isMe && (
+                                                                <button
+                                                                    onClick={() => {
+                                                                        setActiveMenuMessageId(null);
+                                                                        handleDeleteMessage(msg.id!);
+                                                                    }}
+                                                                    className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer text-left"
+                                                                >
+                                                                    <Trash className="w-3.5 h-3.5" />
+                                                                    Delete
+                                                                </button>
+                                                            )}
+                                                        </div>
                                                     )}
-                                                    {msg.message}
                                                 </div>
+                                            )}
+
+                                            {/* Bubble */}
+                                            <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} relative`}>
+                                                {editingMessageId === msg.id ? (
+                                                    /* Inline Editing Form */
+                                                    <div className="flex flex-col gap-2 p-2 bg-white dark:bg-slate-900 border border-indigo-500/50 dark:border-indigo-500/40 rounded-2xl shadow-md min-w-[200px]">
+                                                        <textarea
+                                                            value={editingText}
+                                                            onChange={e => setEditingText(e.target.value)}
+                                                            className="w-full p-2 bg-slate-50 dark:bg-slate-950 border border-gray-250 dark:border-slate-800 rounded-xl text-sm outline-none focus:border-indigo-500 text-gray-800 dark:text-slate-100 font-medium resize-none"
+                                                            rows={2}
+                                                            onKeyDown={e => {
+                                                                if (e.key === 'Enter' && !e.shiftKey) {
+                                                                    e.preventDefault();
+                                                                    handleEditMessage(msg.id!, editingText);
+                                                                } else if (e.key === 'Escape') {
+                                                                    setEditingMessageId(null);
+                                                                }
+                                                            }}
+                                                            autoFocus
+                                                        />
+                                                        <div className="flex justify-end gap-1.5">
+                                                            <button
+                                                                onClick={() => setEditingMessageId(null)}
+                                                                className="px-2.5 py-1 text-xs font-semibold text-gray-500 hover:bg-gray-50 dark:hover:bg-slate-800 rounded-lg transition-all"
+                                                            >
+                                                                Cancel
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleEditMessage(msg.id!, editingText)}
+                                                                className="px-2.5 py-1 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-all shadow-sm"
+                                                            >
+                                                                Save
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    /* Text / Image Bubble */
+                                                    <div className={`px-4 py-2.5 md:px-5 md:py-3 rounded-2xl shadow-sm font-medium leading-relaxed text-sm md:text-base break-words relative ${
+                                                        isMe
+                                                        ? 'bg-gradient-to-br from-indigo-600 via-indigo-500 to-violet-500 text-white rounded-tr-none'
+                                                        : 'bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/80 text-gray-800 dark:text-slate-100 rounded-tl-none'
+                                                    }`}>
+                                                        {msg.attachment && (
+                                                            <a href={msg.attachment} target="_blank" rel="noopener noreferrer">
+                                                                <img 
+                                                                    src={msg.attachment} 
+                                                                    alt="Attachment" 
+                                                                    className="max-w-[200px] sm:max-w-[300px] rounded-lg mb-2 cursor-zoom-in hover:opacity-90 transition-opacity border border-white/20" 
+                                                                />
+                                                            </a>
+                                                        )}
+                                                        <span>{msg.message}</span>
+                                                        
+                                                        {/* Likes Badge Overlay */}
+                                                        {msg.likes_count && msg.likes_count > 0 ? (
+                                                            <button
+                                                                onClick={() => handleLikeMessage(msg.id!)}
+                                                                className={`absolute -bottom-2 flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[9px] font-black shadow-sm transition-all scale-95 active:scale-90 z-10 ${
+                                                                    isMe ? 'left-3' : 'right-3'
+                                                                } ${
+                                                                    msg.liked_by_users?.includes(myUserId || 0)
+                                                                    ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-900/40'
+                                                                    : 'bg-white dark:bg-slate-800 text-gray-500 dark:text-slate-400 border-gray-100 dark:border-slate-700'
+                                                                }`}
+                                                            >
+                                                                ❤️ {msg.likes_count}
+                                                            </button>
+                                                        ) : null}
+                                                    </div>
+                                                )}
+                                                
+                                                {/* Message Info footer */}
                                                 <div className="flex items-center gap-1.5 mt-1">
                                                     <span className="text-[9px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-tighter">
                                                         {isMe ? 'You' : msg.sender}
@@ -632,6 +825,14 @@ function ChatRoom() {
                                                             <span className="text-[9px] text-gray-300 dark:text-slate-700 font-bold">&bull;</span>
                                                             <span className="text-[9px] font-semibold text-gray-400 dark:text-slate-500">
                                                                 {formatMessageTime(msg.timestamp)}
+                                                            </span>
+                                                        </>
+                                                    )}
+                                                    {msg.is_edited && (
+                                                        <>
+                                                            <span className="text-[9px] text-gray-300 dark:text-slate-700 font-bold">&bull;</span>
+                                                            <span className="text-[9px] font-bold text-indigo-500 dark:text-indigo-400 italic">
+                                                                Edited
                                                             </span>
                                                         </>
                                                     )}

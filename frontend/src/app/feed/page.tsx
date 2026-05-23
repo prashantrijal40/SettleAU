@@ -87,6 +87,8 @@ export default function FeedPage() {
     const { posts: swrPosts, feedLoading, mutateFeed } = useFeed();
     const [posts, setPosts] = useState<Post[]>([]);
     const loading = feedLoading;
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => setMounted(true), []);
     const accessChecked = !profileLoading;
     const [composer, setComposer] = useState('');
     const [composerImages, setComposerImages] = useState<File[]>([]);
@@ -314,7 +316,7 @@ export default function FeedPage() {
         }
     };
 
-    if (!accessChecked) {
+    if (!mounted || !accessChecked) {
         return (
             <div className="min-h-[60vh] flex items-center justify-center text-gray-400 dark:text-slate-500">
                 <Loader2 className="w-6 h-6 animate-spin" />
