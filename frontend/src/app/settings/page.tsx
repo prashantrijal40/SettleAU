@@ -8,9 +8,11 @@ import {
     UserCircle, ChevronLeft, Settings as SettingsIcon, Shield
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
+import { useProfile } from '../../hooks/useProfile';
 
 export default function SettingsPage() {
     const router = useRouter();
+    const { profile: swrProfile, profileLoading, isLoggedIn, mutateProfile } = useProfile();
     const [loading, setLoading] = useState(true);
     const [profile, setProfile] = useState<any>({});
     const [formData, setFormData] = useState({
@@ -35,36 +37,31 @@ export default function SettingsPage() {
     const [pwdShowConfirm, setPwdShowConfirm] = useState(false);
     const [pwdLoading, setPwdLoading] = useState(false);
 
+    // Auth redirect
     useEffect(() => {
-        const token = localStorage.getItem('access_token');
-        if (!token) {
+        if (!profileLoading && !isLoggedIn) {
             router.push('/login');
-            return;
         }
-        axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, { headers: { Authorization: `Bearer ${token}` } })
-            .then(res => {
-                setProfile(res.data);
-                setFormData({
-                    first_name: res.data.first_name || '',
-                    last_name: res.data.last_name || '',
-                    display_name: res.data.display_name || '',
-                    location: res.data.location || '',
-                    phone_number: res.data.phone_number || '',
-                    contact_email: res.data.contact_email || '',
-                    company_name: res.data.company_name || '',
-                    show_email: res.data.show_email || false,
-                    show_phone: res.data.show_phone || false
-                });
-                setLoading(false);
-            })
-            .catch(err => {
-                if (err.response?.status === 401) {
-                    localStorage.removeItem('access_token');
-                    router.push('/login');
-                }
-                setLoading(false);
+    }, [profileLoading, isLoggedIn, router]);
+
+    // Sync SWR profile to local state and form data
+    useEffect(() => {
+        if (swrProfile) {
+            setProfile(swrProfile);
+            setFormData({
+                first_name: swrProfile.first_name || '',
+                last_name: swrProfile.last_name || '',
+                display_name: swrProfile.display_name || '',
+                location: swrProfile.location || '',
+                phone_number: swrProfile.phone_number || '',
+                contact_email: swrProfile.contact_email || '',
+                company_name: swrProfile.company_name || '',
+                show_email: swrProfile.show_email || false,
+                show_phone: swrProfile.show_phone || false
             });
-    }, [router]);
+            setLoading(false);
+        }
+    }, [swrProfile]);
 
     // Legacy statusMessage effect removed
 
@@ -75,11 +72,14 @@ export default function SettingsPage() {
             const res = await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, formData, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            setProfile({
+            const updatedProfile = {
                 ...profile,
                 ...formData,
                 is_contact_email_verified: res.data.is_contact_email_verified
-            });
+            };
+            setProfile(updatedProfile);
+            // Update the global SWR cache so AuthNav and other pages reflect changes instantly
+            mutateProfile(updatedProfile, false);
             let successText = "Profile updated successfully!";
             if (formData.contact_email && !res.data.is_contact_email_verified) {
                 successText += " A verification link has been sent to your new email.";

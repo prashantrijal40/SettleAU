@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useScrollLock } from '../hooks/useScrollLock';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { PlusCircle, Menu, X, Home as HomeIcon, ChevronRight, Store, Newspaper, MessageCircle } from 'lucide-react';
 import AuthNav from './AuthNav';
 import InstallPWA from './InstallPWA';
@@ -31,6 +31,7 @@ function BrandLogo() {
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
 
   // Close the mobile menu automatically when the route changes
   useEffect(() => {
@@ -44,7 +45,7 @@ export default function Navbar() {
     <>
       <header className="fixed top-0 left-0 right-0 z-[9999] w-full">
         <nav className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md shadow-sm border-b border-gray-200 dark:border-slate-800 transition-all duration-300 h-16 md:h-20 flex items-center w-full">
-        <div className="max-w-6xl mx-auto px-4 w-full flex justify-between items-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex justify-between items-center">
           {/* Left: mobile menu toggle + logo */}
           <div className="flex items-center gap-2">
             <button
@@ -61,17 +62,26 @@ export default function Navbar() {
           </div>
 
           {/* Desktop Menu */}
-          <div className="hidden md:flex space-x-6 font-semibold text-sm items-center">
-            <Link href="/" className={`transition-colors ${pathname === '/' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>Home</Link>
-            <Link href="/feed" className={`transition-colors ${pathname === '/feed' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>Feed</Link>
-            <Link href="/marketplace" className={`transition-colors ${pathname === '/marketplace' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>Marketplace</Link>
-            <Link href="/messages" className={`transition-colors flex items-center gap-1 ${pathname === '/messages' ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}>
+          <div className="hidden md:flex space-x-2 font-semibold text-sm items-center">
+            <Link href="/" className={`px-3.5 py-2 rounded-full font-bold transition-all duration-300 ${pathname === '/' ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-gray-50 dark:hover:bg-slate-800/40'}`}>Home</Link>
+            <Link href="/feed" className={`px-3.5 py-2 rounded-full font-bold transition-all duration-300 ${pathname === '/feed' ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-gray-50 dark:hover:bg-slate-800/40'}`}>Feed</Link>
+            <Link href="/marketplace" className={`px-3.5 py-2 rounded-full font-bold transition-all duration-300 ${pathname === '/marketplace' ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-gray-50 dark:hover:bg-slate-800/40'}`}>Marketplace</Link>
+            <Link 
+              href="/messages" 
+              onClick={(e) => {
+                if (pathname === '/messages') {
+                  e.preventDefault();
+                  router.back();
+                }
+              }}
+              className={`px-3.5 py-2 rounded-full font-bold transition-all duration-300 flex items-center gap-1.5 ${pathname === '/messages' ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-gray-50 dark:hover:bg-slate-800/40'}`}
+            >
               <MessageCircle className="w-4 h-4" /> Messages
             </Link>
-            <div className="flex items-center gap-4 border-l border-gray-200 dark:border-slate-700 pl-6">
+            <div className="flex items-center gap-4 border-l border-gray-200 dark:border-slate-700 pl-4 ml-2">
               <ThemeToggle />
               <InstallPWA />
-              <Link href="/post" className="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-full transition-all shadow-md shadow-emerald-500/30 font-bold flex items-center hover:-translate-y-0.5">
+              <Link href="/post" className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white px-5 py-2.5 rounded-full transition-all shadow-md shadow-emerald-500/20 hover:shadow-emerald-500/30 font-bold flex items-center hover:-translate-y-0.5">
                 <PlusCircle className="w-4 h-4 mr-1.5" /> Post Ad
               </Link>
               <AuthNav />
@@ -83,6 +93,12 @@ export default function Navbar() {
             <ThemeToggle />
             <Link
               href="/messages"
+              onClick={(e) => {
+                if (pathname === '/messages') {
+                  e.preventDefault();
+                  router.back();
+                }
+              }}
               aria-label="Messages"
               className={`relative transition p-2 rounded-xl border shadow-sm ${pathname === '/messages' ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-500 dark:text-slate-400 hover:text-indigo-600 bg-gray-50 dark:bg-slate-950 border-gray-100 dark:border-slate-800'}`}
             >
@@ -98,7 +114,7 @@ export default function Navbar() {
 
       {/* Mobile Menu Overlay — sits below the navbar so the logo never re-renders */}
       <div
-        className={`md:hidden fixed top-16 inset-x-0 bottom-0 bg-white dark:bg-slate-950 z-[9998] transition-opacity duration-200 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        className={`md:hidden fixed top-16 inset-x-0 bottom-0 bg-white/92 dark:bg-slate-950/92 backdrop-blur-lg z-[9998] transition-all duration-300 ease-out transform ${isOpen ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4 pointer-events-none'}`}
         aria-hidden={!isOpen}
       >
         <div className="flex flex-col h-full">
@@ -116,24 +132,58 @@ export default function Navbar() {
             <nav className="space-y-1.5">
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-slate-500 px-2 mb-2">Browse</p>
               {[
-                { href: '/', label: 'Home', icon: HomeIcon },
-                { href: '/feed', label: 'Feed', icon: Newspaper },
-                { href: '/marketplace', label: 'Marketplace', icon: Store },
-                { href: '/messages', label: 'Messages', icon: MessageCircle },
-              ].map(({ href, label, icon: Icon }) => {
+                { 
+                  href: '/', 
+                  label: 'Home', 
+                  icon: HomeIcon, 
+                  activeBg: 'bg-indigo-50/70 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300',
+                  iconActive: 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300',
+                  iconInactive: 'bg-indigo-50/50 dark:bg-indigo-950/20 text-indigo-500 dark:text-indigo-400 group-hover:bg-indigo-100/70 dark:group-hover:bg-indigo-900/40'
+                },
+                { 
+                  href: '/feed', 
+                  label: 'Feed', 
+                  icon: Newspaper, 
+                  activeBg: 'bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300',
+                  iconActive: 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300',
+                  iconInactive: 'bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-500 dark:text-emerald-400 group-hover:bg-emerald-100/70 dark:group-hover:bg-emerald-900/40'
+                },
+                { 
+                  href: '/marketplace', 
+                  label: 'Marketplace', 
+                  icon: Store, 
+                  activeBg: 'bg-amber-50/70 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300',
+                  iconActive: 'bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-300',
+                  iconInactive: 'bg-amber-50/50 dark:bg-amber-950/20 text-amber-500 dark:text-amber-400 group-hover:bg-amber-100/70 dark:group-hover:bg-amber-900/40'
+                },
+                { 
+                  href: '/messages', 
+                  label: 'Messages', 
+                  icon: MessageCircle, 
+                  activeBg: 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-350',
+                  iconActive: 'bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-300',
+                  iconInactive: 'bg-rose-50/50 dark:bg-rose-950/20 text-rose-500 dark:text-rose-400 group-hover:bg-rose-100/70 dark:group-hover:bg-rose-900/40'
+                },
+              ].map(({ href, label, icon: Icon, activeBg, iconActive, iconInactive }) => {
                 const active = pathname === href;
                 return (
                   <Link
                     key={href}
                     href={href}
-                    onClick={() => setIsOpen(false)}
-                    className={`group flex items-center gap-3 px-4 py-3.5 rounded-2xl font-bold text-base transition-all ${active ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300' : 'text-gray-800 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-900 active:bg-gray-100 dark:active:bg-slate-800'}`}
+                    onClick={(e) => {
+                      setIsOpen(false);
+                      if (pathname === href) {
+                        e.preventDefault();
+                        router.back();
+                      }
+                    }}
+                    className={`group flex items-center gap-3.5 px-4 py-3 rounded-2xl font-bold text-base transition-all ${active ? activeBg : 'text-gray-800 dark:text-slate-200 hover:bg-gray-50/60 dark:hover:bg-slate-900/35 active:bg-gray-100/80 dark:active:bg-slate-800/50'}`}
                   >
-                    <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${active ? 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300' : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400'}`}>
-                      <Icon className="w-[18px] h-[18px]" />
+                    <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-all ${active ? iconActive : iconInactive}`}>
+                      <Icon className="w-5 h-5" />
                     </span>
                     <span className="flex-1">{label}</span>
-                    <ChevronRight className={`w-4 h-4 ${active ? 'text-indigo-500 dark:text-indigo-300' : 'text-gray-300 dark:text-slate-600'} group-active:translate-x-0.5 transition-transform`} />
+                    <ChevronRight className={`w-4 h-4 transition-all ${active ? 'text-slate-500 dark:text-slate-450 translate-x-0.5' : 'text-gray-300 dark:text-slate-650 group-hover:text-slate-500 dark:group-hover:text-slate-450 group-hover:translate-x-0.5'}`} />
                   </Link>
                 );
               })}

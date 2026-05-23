@@ -2,10 +2,12 @@
 import { useState } from 'react';
 import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare } from 'lucide-react';
 import axios from 'axios';
+import { useToast } from '../../context/ToastContext';
 
 export default function ContactPage() {
     const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
     const [submitted, setSubmitted] = useState(false);
+    const { showToast } = useToast();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -18,7 +20,7 @@ export default function ContactPage() {
             }
         } catch (err) {
             console.error("Error sending message:", err);
-            alert("Failed to send message. Please try again later.");
+            showToast("Failed to send message. Please try again later.", "error");
         }
     };
 
@@ -38,7 +40,7 @@ export default function ContactPage() {
                 </div>
             </section>
 
-            <section className="max-w-6xl mx-auto px-6 py-12 md:py-20">
+            <section className="max-w-7xl mx-auto px-6 py-12 md:py-20">
                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-10 md:gap-12">
                     {/* Contact Info Cards */}
                     <div className="lg:col-span-2 space-y-4 md:space-y-6">

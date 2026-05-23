@@ -87,7 +87,7 @@ function LoginForm() {
             <div className="absolute top-10 right-10 w-72 h-72 bg-indigo-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '2s' }}></div>
             <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '4s' }}></div>
 
-            <div className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40 relative z-10">
+            <div className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40 dark:border-slate-800 relative z-10">
                 <div className="text-center mb-8">
                     <h1 className="text-4xl font-black text-indigo-900 dark:text-indigo-300 mb-2">Welcome Back</h1>
                     <p className="text-gray-500 dark:text-slate-400 font-medium">Sign in to continue to SettleAU</p>

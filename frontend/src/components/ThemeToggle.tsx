@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from 'react';
-import { Sun, Moon, Sparkles } from 'lucide-react';
+import { Sun, Moon } from 'lucide-react';
 
 export default function ThemeToggle({ variant = 'icon' }: { variant?: 'icon' | 'pill' }) {
   const [isDark, setIsDark] = useState(false);
@@ -84,11 +84,6 @@ export default function ThemeToggle({ variant = 'icon' }: { variant?: 'icon' | '
         {/* Moon - Rotates in and grows in dark mode */}
         <Moon className={`absolute inset-0 w-5 h-5 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
           isDark ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 rotate-[120deg]'
-        }`} />
-        
-        {/* Decorative sparkles for dark mode */}
-        <Sparkles className={`absolute -top-1 -right-1 w-2.5 h-2.5 text-amber-300 transition-all duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-          isDark ? 'opacity-100 scale-100 rotate-12 delay-100' : 'opacity-0 scale-0 -rotate-45'
         }`} />
       </div>
     </button>

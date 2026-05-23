@@ -8,6 +8,7 @@ import {
     UploadCloud, Image as ImageIcon, Briefcase, Home, MapPin, DollarSign, List, FileText,
     CheckCircle2, X, Loader2, ChevronLeft, ChevronRight, Trash2, FilePlus2, Pencil
 } from 'lucide-react';
+import { useConfirm } from '../../context/ConfirmContext';
 import 'react-quill-new/dist/quill.snow.css';
 
 const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
@@ -62,7 +63,7 @@ const writeDrafts = (drafts: Draft[]) => {
     if (typeof window === 'undefined') return;
     try {
         localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
-    } catch {}
+    } catch { }
 };
 
 const draftHasContent = (d: Draft): boolean => {
@@ -173,42 +174,44 @@ function PostChooser({ onPick }: { onPick: (type: DraftType) => void }) {
                                 return (
                                     <div
                                         key={d.id}
-                                        className="flex items-center gap-3 md:gap-4 p-3.5 md:p-4 rounded-2xl border border-gray-100 dark:border-slate-800 hover:shadow-md transition-all bg-gray-50/70 dark:bg-slate-950/40"
+                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-3.5 md:p-4 rounded-2xl border border-gray-100 dark:border-slate-800 hover:shadow-md transition-all bg-gray-50/70 dark:bg-slate-950/40"
                                     >
-                                        <span className={`w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                                            isJob
+                                        <div className="flex items-center gap-3 md:gap-4 min-w-0 flex-1">
+                                            <span className={`w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center shrink-0 ${isJob
                                                 ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-300'
                                                 : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
-                                        }`}>
-                                            {isJob ? <Briefcase className="w-5 h-5" /> : <Home className="w-5 h-5" />}
-                                        </span>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-center gap-2 mb-0.5 min-w-0">
-                                                <span className={`text-[9px] md:text-[10px] uppercase tracking-widest font-black px-1.5 py-0.5 rounded-md shrink-0 ${
-                                                    isJob ? 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'
-                                                          : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                                                }`}>{isJob ? 'Job' : 'Room'}</span>
-                                                <h4 className="text-sm md:text-base font-black text-gray-900 dark:text-slate-100 truncate">
-                                                    {d.title || <span className="italic text-gray-400 dark:text-slate-500 font-bold">Untitled draft</span>}
-                                                </h4>
+                                                }`}>
+                                                {isJob ? <Briefcase className="w-5 h-5" /> : <Home className="w-5 h-5" />}
+                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-center gap-2 mb-0.5 min-w-0">
+                                                    <span className={`text-[9px] md:text-[10px] uppercase tracking-widest font-black px-1.5 py-0.5 rounded-md shrink-0 ${isJob ? 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'
+                                                        : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                                                        }`}>{isJob ? 'Job' : 'Room'}</span>
+                                                    <h4 className="text-sm md:text-base font-black text-gray-900 dark:text-slate-100 truncate">
+                                                        {d.title || <span className="italic text-gray-400 dark:text-slate-500 font-bold">Untitled draft</span>}
+                                                    </h4>
+                                                </div>
+                                                <p className="text-[11px] md:text-xs text-gray-500 dark:text-slate-400 font-medium">
+                                                    Last edited {new Date(d.updatedAt).toLocaleString()}
+                                                </p>
                                             </div>
-                                            <p className="text-[11px] md:text-xs text-gray-500 dark:text-slate-400 font-medium">
-                                                Last edited {new Date(d.updatedAt).toLocaleString()}
-                                            </p>
                                         </div>
-                                        <Link
-                                            href={`/post?type=${d.type}&draft=${d.id}`}
-                                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors"
-                                        >
-                                            <Pencil className="w-3.5 h-3.5" /> Resume
-                                        </Link>
-                                        <button
-                                            onClick={() => handleDeleteDraft(d.id)}
-                                            title="Delete draft"
-                                            className="inline-flex items-center justify-center p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
-                                        >
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
+                                        <div className="flex items-center justify-end gap-2 shrink-0 sm:w-auto w-full border-t border-gray-100 dark:border-slate-800/60 pt-3 sm:pt-0 sm:border-t-0">
+                                            <Link
+                                                href={`/post?type=${d.type}&draft=${d.id}`}
+                                                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors flex-1 sm:flex-initial"
+                                            >
+                                                <Pencil className="w-3.5 h-3.5" /> Resume
+                                            </Link>
+                                            <button
+                                                onClick={() => handleDeleteDraft(d.id)}
+                                                title="Delete draft"
+                                                className="inline-flex items-center justify-center p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </div>
                                     </div>
                                 );
                             })}
@@ -229,6 +232,26 @@ function PostAdContent() {
     const isEdit = !!editId;
     const hasType = editType === 'job' || editType === 'room';
 
+    const [checkingAuth, setCheckingAuth] = useState(true);
+
+    useEffect(() => {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            const currentUrl = window.location.pathname + window.location.search;
+            router.push(`/login?redirect=${encodeURIComponent(currentUrl)}`);
+        } else {
+            setCheckingAuth(false);
+        }
+    }, [router]);
+
+    if (checkingAuth) {
+        return (
+            <div className="min-h-screen flex flex-col items-center justify-center text-indigo-600 dark:text-indigo-300 font-bold bg-gray-50 dark:bg-slate-950">
+                <Loader2 className="w-10 h-10 animate-spin mb-4" /> Verifying Authentication...
+            </div>
+        );
+    }
+
     if (!isEdit && !hasType) {
         return <PostChooser onPick={(type) => router.push(`/post?type=${type}`)} />;
     }
@@ -248,6 +271,7 @@ function PostForm({ editId, editType, draftId, isEdit }: {
     isEdit: boolean;
 }) {
     const router = useRouter();
+    const { showConfirm } = useConfirm();
     const adCategory: DraftType = editType;
     const [message, setMessage] = useState('');
     const [description, setDescription] = useState('');
@@ -270,6 +294,28 @@ function PostForm({ editId, editType, draftId, isEdit }: {
     const [submitting, setSubmitting] = useState(false);
 
     const formRef = useRef<HTMLFormElement>(null);
+
+    // Color definitions based on listing category
+    const isJob = adCategory === 'job';
+    const accentText = isJob ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-600 dark:text-emerald-400';
+    const accentHeading = isJob ? 'text-indigo-900 dark:text-indigo-300' : 'text-emerald-900 dark:text-emerald-300';
+    const accentBg = isJob ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/30' : 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/30';
+    const accentRing = isJob ? 'focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500' : 'focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500';
+    const accentFocusWithin = isJob ? 'focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500' : 'focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500';
+    const accentHoverBorder = isJob ? 'hover:border-indigo-400' : 'hover:border-emerald-400';
+    const accentUploadText = isJob ? 'text-indigo-600' : 'text-emerald-600';
+    const accentHoverIcon = isJob ? 'group-hover:text-indigo-500' : 'group-hover:text-emerald-500';
+    const accentBadge = isJob
+        ? 'bg-indigo-100 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800/30'
+        : 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-200 dark:border-emerald-800/30';
+    const blurOrbColor = isJob
+        ? 'bg-indigo-50 dark:bg-indigo-900/20'
+        : 'bg-emerald-50 dark:bg-emerald-900/20';
+
+    // Premium Input/Select/Textarea Styling Classes
+    const inputFieldClass = `w-full p-3.5 md:p-4 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700/80 rounded-xl focus:outline-none ${accentRing} transition-all font-medium text-sm md:text-base text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 shadow-sm`;
+    const selectFieldClass = `w-full p-3.5 md:p-4 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700/80 rounded-xl focus:outline-none ${accentRing} transition-all font-medium text-sm md:text-base text-gray-700 dark:text-slate-300 shadow-sm`;
+    const textareaFieldClass = `w-full p-3.5 md:p-4 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700/80 rounded-xl focus:outline-none ${accentRing} transition-all font-medium text-sm md:text-base text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 shadow-sm`;
 
     // Load existing draft when ?draft=ID is present
     useEffect(() => {
@@ -332,10 +378,22 @@ function PostForm({ editId, editType, draftId, isEdit }: {
             })
             .catch(err => {
                 console.error(err);
-                setMessage('Error loading listing data');
+                const status = err.response?.status;
+                const detail = err.response?.data?.detail || '';
+                if (status === 401 || detail.includes('token') || detail.includes('Token')) {
+                    localStorage.removeItem('access_token');
+                    localStorage.removeItem('refresh_token');
+                    setMessage('Session expired. Redirecting to login...');
+                    setTimeout(() => {
+                        const currentUrl = window.location.pathname + window.location.search;
+                        router.push(`/login?redirect=${encodeURIComponent(currentUrl)}`);
+                    }, 1500);
+                } else {
+                    setMessage('Error loading listing data');
+                }
                 setLoading(false);
             });
-    }, [isEdit, editId, editType]);
+    }, [isEdit, editId, editType, router]);
 
     const buildDraft = useCallback((): Draft => ({
         id: activeDraftId || `${Date.now()}`,
@@ -492,16 +550,23 @@ function PostForm({ editId, editType, draftId, isEdit }: {
             }
             setTimeout(() => router.push('/profile'), 1500);
         } catch (err: any) {
-            setMessage(err.response?.data?.detail || 'Error saving ad');
+            console.error(err);
+            const status = err.response?.status;
+            const detail = err.response?.data?.detail || 'Error saving ad';
+            if (status === 401 || detail.includes('token') || detail.includes('Token')) {
+                localStorage.removeItem('access_token');
+                localStorage.removeItem('refresh_token');
+                setMessage('Session expired. Redirecting to login...');
+                setTimeout(() => {
+                    const currentUrl = window.location.pathname + window.location.search;
+                    router.push(`/login?redirect=${encodeURIComponent(currentUrl)}`);
+                }, 1500);
+            } else {
+                setMessage(detail);
+            }
             setSubmitting(false);
         }
     };
-
-    if (loading) return (
-        <div className="min-h-screen flex flex-col items-center justify-center text-indigo-600 dark:text-indigo-300 font-bold bg-gray-50 dark:bg-slate-950">
-            <Loader2 className="w-10 h-10 animate-spin mb-4" /> Loading Listing Details...
-        </div>
-    );
 
     return (
         <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 dark:from-slate-950 dark:to-slate-900 py-6 md:py-12 px-4 text-gray-900 dark:text-slate-100 font-sans">
@@ -509,21 +574,17 @@ function PostForm({ editId, editType, draftId, isEdit }: {
                 <div className="flex items-center justify-between mb-4 md:mb-6">
                     <button
                         onClick={handleBack}
-                        className="inline-flex items-center gap-2 text-sm font-bold text-gray-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors"
+                        className={`inline-flex items-center gap-2 text-sm font-bold text-gray-500 dark:text-slate-400 hover:${accentText} transition-colors cursor-pointer`}
                     >
                         <ChevronLeft className="w-4 h-4" /> Back
                     </button>
-                    <span className={`text-[10px] md:text-xs uppercase tracking-widest font-black px-2.5 py-1 rounded-full ${
-                        adCategory === 'job'
-                            ? 'bg-indigo-100 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
-                            : 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                    }`}>
+                    <span className={`text-[10px] md:text-xs uppercase tracking-widest px-2.5 py-1 rounded-full ${accentBadge}`}>
                         {adCategory === 'job' ? 'Job listing' : 'Room listing'}
                     </span>
                 </div>
 
                 <div className="text-center mb-6 md:mb-10">
-                    <h1 className="text-2xl md:text-4xl font-black text-indigo-900 dark:text-indigo-300 mb-3 md:mb-4 tracking-tight">
+                    <h1 className={`text-2xl md:text-4xl font-black ${accentHeading} mb-3 md:mb-4 tracking-tight`}>
                         {isEdit ? 'Edit Your Listing' : (adCategory === 'job' ? 'Create a Job Listing' : 'Create a Room Listing')}
                     </h1>
                     <p className="text-gray-500 dark:text-slate-400 text-sm md:text-lg max-w-2xl mx-auto">
@@ -531,13 +592,15 @@ function PostForm({ editId, editType, draftId, isEdit }: {
                     </p>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 p-5 sm:p-8 md:p-10 rounded-2xl md:rounded-3xl shadow-xl border border-gray-100 dark:border-slate-800 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50 dark:bg-indigo-900/20 rounded-full blur-3xl -z-10 opacity-50 transform translate-x-1/2 -translate-y-1/2"></div>
+                <div className="bg-white dark:bg-slate-900 p-4 sm:p-8 rounded-2xl md:rounded-3xl shadow-xl border border-gray-100 dark:border-slate-800/80 relative overflow-hidden">
+                    <div className={`absolute top-0 right-0 w-64 h-64 ${blurOrbColor} rounded-full blur-3xl -z-10 opacity-50 transform translate-x-1/2 -translate-y-1/2`}></div>
 
                     <form ref={formRef} onSubmit={handleSubmit} className="space-y-6 md:space-y-8">
-                        <div className="space-y-4 md:space-y-6">
-                            <h2 className="text-lg md:text-xl font-bold text-gray-800 dark:text-slate-200 border-b border-gray-100 dark:border-slate-800 pb-3 flex items-center">
-                                <FileText className="w-5 h-5 mr-2 text-indigo-500" /> Basic Information
+
+                        {/* Panel 1: Basic Information */}
+                        <div className="bg-gray-50/50 dark:bg-slate-950/20 border border-gray-100 dark:border-slate-800/60 rounded-2xl p-5 md:p-6 space-y-4 md:space-y-6 shadow-sm hover:shadow-md transition-shadow">
+                            <h2 className="text-lg md:text-xl font-bold text-gray-800 dark:text-slate-200 pb-3 border-b border-gray-100 dark:border-slate-800/80 flex items-center">
+                                <FileText className={`w-5 h-5 mr-2 ${accentText}`} /> Basic Information
                             </h2>
 
                             <div>
@@ -547,45 +610,48 @@ function PostForm({ editId, editType, draftId, isEdit }: {
                                     onChange={e => setTitle(e.target.value)}
                                     required
                                     placeholder={adCategory === 'job' ? "e.g. Senior Frontend Developer" : "e.g. Spacious Studio Apartment"}
-                                    className="w-full p-3.5 md:p-4 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all font-medium text-sm md:text-base"
+                                    className={inputFieldClass}
                                 />
                             </div>
 
                             <div>
                                 <label className="block text-xs md:text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Description</label>
-                                <div className="bg-gray-50 dark:bg-slate-950 rounded-xl border border-gray-200 dark:border-slate-700 overflow-hidden">
-                                    <ReactQuill theme="snow" value={description} onChange={setDescription} className="h-48 md:h-64 border-none mb-10 md:mb-12" />
+                                <div className={`bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-700/80 overflow-hidden transition-all duration-200 ${accentFocusWithin}`}>
+                                    <ReactQuill theme="snow" value={description} onChange={setDescription} className="h-48 md:h-64 border-none" />
                                 </div>
                             </div>
 
                             <div>
                                 <label className="block text-xs md:text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Location</label>
                                 <div className="relative">
-                                    <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-4 h-4 md:w-5 md:h-5" />
+                                    <MapPin className={`absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-4 h-4 md:w-5 md:h-5`} />
                                     <input
                                         value={location}
                                         onChange={e => setLocation(e.target.value)}
                                         required
                                         placeholder="City, Suburb, or exact address"
-                                        className="w-full p-3.5 pl-11 md:p-4 md:pl-12 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all font-medium text-sm md:text-base"
+                                        className={`${inputFieldClass} pl-11 md:pl-12`}
                                     />
                                 </div>
                             </div>
                         </div>
 
-                        <div className="space-y-4 md:space-y-6 pt-4 md:pt-6">
-                            <h2 className="text-lg md:text-xl font-bold text-gray-800 dark:text-slate-200 border-b border-gray-100 dark:border-slate-800 pb-3 flex items-center">
-                                <ImageIcon className="w-5 h-5 mr-2 text-indigo-500" /> Media & Images
+                        {/* Panel 2: Media & Images */}
+                        <div className="bg-gray-50/50 dark:bg-slate-950/20 border border-gray-100 dark:border-slate-800/60 rounded-2xl p-5 md:p-6 space-y-4 md:space-y-6 shadow-sm hover:shadow-md transition-shadow">
+                            <h2 className="text-lg md:text-xl font-bold text-gray-800 dark:text-slate-200 pb-3 border-b border-gray-100 dark:border-slate-800/80 flex items-center">
+                                <ImageIcon className={`w-5 h-5 mr-2 ${accentText}`} /> Media & Images
                             </h2>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-8">
                                 <div>
                                     <label className="block text-xs md:text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Cover Image</label>
                                     {!coverPreview ? (
-                                        <label className="flex flex-col items-center justify-center w-full h-40 md:h-48 border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-2xl cursor-pointer bg-gray-50 dark:bg-slate-950 hover:bg-gray-100 dark:hover:bg-slate-800 hover:border-indigo-400 transition-all group">
+                                        <label className={`flex flex-col items-center justify-center w-full h-40 md:h-48 border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-2xl cursor-pointer bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800/80 transition-all group ${accentHoverBorder}`}>
                                             <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                                <UploadCloud className="w-8 h-8 md:w-10 md:h-10 text-gray-400 dark:text-slate-500 group-hover:text-indigo-500 mb-2 md:mb-3 transition-colors" />
-                                                <p className="mb-1 text-xs md:text-sm text-gray-500 dark:text-slate-400 font-medium"><span className="font-bold text-indigo-600">Click to upload</span></p>
+                                                <UploadCloud className={`w-8 h-8 md:w-10 md:h-10 text-gray-400 dark:text-slate-500 ${accentHoverIcon} mb-2 md:mb-3 transition-colors`} />
+                                                <p className="mb-1 text-xs md:text-sm text-gray-500 dark:text-slate-400 font-medium">
+                                                    <span className={`font-bold ${accentText}`}>Click to upload</span>
+                                                </p>
                                             </div>
                                             <input type="file" accept="image/*" className="hidden" onChange={handleCoverSelect} />
                                         </label>
@@ -603,10 +669,12 @@ function PostForm({ editId, editType, draftId, isEdit }: {
 
                                 <div>
                                     <label className="block text-xs md:text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Gallery Images</label>
-                                    <label className="flex flex-col items-center justify-center w-full h-40 md:h-48 border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-2xl cursor-pointer bg-gray-50 dark:bg-slate-950 hover:bg-gray-100 dark:hover:bg-slate-800 hover:border-indigo-400 transition-all group">
+                                    <label className={`flex flex-col items-center justify-center w-full h-40 md:h-48 border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-2xl cursor-pointer bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800/80 transition-all group ${accentHoverBorder}`}>
                                         <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
-                                            <ImageIcon className="w-8 h-8 md:w-10 md:h-10 text-gray-400 dark:text-slate-500 group-hover:text-indigo-500 mb-2 md:mb-3 transition-colors" />
-                                            <p className="mb-1 text-xs md:text-sm text-gray-500 dark:text-slate-400 font-medium"><span className="font-bold text-indigo-600">Click to add</span></p>
+                                            <ImageIcon className={`w-8 h-8 md:w-10 md:h-10 text-gray-400 dark:text-slate-500 ${accentHoverIcon} mb-2 md:mb-3 transition-colors`} />
+                                            <p className="mb-1 text-xs md:text-sm text-gray-500 dark:text-slate-400 font-medium">
+                                                <span className={`font-bold ${accentText}`}>Click to add</span>
+                                            </p>
                                         </div>
                                         <input type="file" multiple accept="image/*" className="hidden" onChange={handleGallerySelect} />
                                     </label>
@@ -634,9 +702,10 @@ function PostForm({ editId, editType, draftId, isEdit }: {
                             )}
                         </div>
 
-                        <div className="space-y-6 pt-6">
-                            <h2 className="text-xl font-bold text-gray-800 dark:text-slate-200 border-b border-gray-100 dark:border-slate-800 pb-3 flex items-center">
-                                <List className="w-5 h-5 mr-2 text-indigo-500" /> Specific Details
+                        {/* Panel 3: Specific Details */}
+                        <div className="bg-gray-50/50 dark:bg-slate-950/20 border border-gray-100 dark:border-slate-800/60 rounded-2xl p-5 md:p-6 space-y-4 md:space-y-6 shadow-sm hover:shadow-md transition-shadow">
+                            <h2 className="text-lg md:text-xl font-bold text-gray-800 dark:text-slate-200 pb-3 border-b border-gray-100 dark:border-slate-800/80 flex items-center">
+                                <List className={`w-5 h-5 mr-2 ${accentText}`} /> Specific Details
                             </h2>
 
                             {adCategory === 'job' ? (
@@ -645,19 +714,19 @@ function PostForm({ editId, editType, draftId, isEdit }: {
                                         <div>
                                             <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Salary Range</label>
                                             <div className="relative">
-                                                <DollarSign className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
+                                                <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
                                                 <input
                                                     value={salaryRange}
                                                     onChange={e => setSalaryRange(e.target.value)}
                                                     required
                                                     placeholder="$50k - $70k or $25/hr"
-                                                    className="w-full p-4 pl-12 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all font-medium"
+                                                    className={`${inputFieldClass} pl-12 md:pl-12`}
                                                 />
                                             </div>
                                         </div>
                                         <div>
                                             <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Job Type</label>
-                                            <select value={jobType} onChange={e => setJobType(e.target.value)} className="w-full p-4 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all font-medium text-gray-700 dark:text-slate-300">
+                                            <select value={jobType} onChange={e => setJobType(e.target.value)} className={selectFieldClass}>
                                                 <option value="FT">Full-time</option>
                                                 <option value="PT">Part-time</option>
                                                 <option value="CT">Contract</option>
@@ -667,7 +736,14 @@ function PostForm({ editId, editType, draftId, isEdit }: {
                                     </div>
                                     <div>
                                         <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Key Requirements</label>
-                                        <textarea value={requirements} onChange={e => setRequirements(e.target.value)} required placeholder="Main skills required..." className="w-full p-4 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all font-medium" rows={4} />
+                                        <textarea
+                                            value={requirements}
+                                            onChange={e => setRequirements(e.target.value)}
+                                            required
+                                            placeholder="Main skills required..."
+                                            className={textareaFieldClass}
+                                            rows={4}
+                                        />
                                     </div>
                                 </>
                             ) : (
@@ -684,13 +760,13 @@ function PostForm({ editId, editType, draftId, isEdit }: {
                                                     step="0.01"
                                                     required
                                                     placeholder="e.g. 250"
-                                                    className="w-full p-4 pl-12 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all font-medium"
+                                                    className={`${inputFieldClass} pl-12 md:pl-12`}
                                                 />
                                             </div>
                                         </div>
                                         <div>
                                             <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Room Type</label>
-                                            <select value={roomType} onChange={e => setRoomType(e.target.value)} className="w-full p-4 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all font-medium text-gray-700 dark:text-slate-300">
+                                            <select value={roomType} onChange={e => setRoomType(e.target.value)} className={selectFieldClass}>
                                                 <option value="ST">Studio</option>
                                                 <option value="SH">Shared Room</option>
                                                 <option value="PR">Private Room</option>
@@ -699,17 +775,24 @@ function PostForm({ editId, editType, draftId, isEdit }: {
                                     </div>
                                     <div>
                                         <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Included Amenities</label>
-                                        <input value={amenities} onChange={e => setAmenities(e.target.value)} placeholder="e.g. WiFi, Parking" required className="w-full p-4 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all font-medium" />
+                                        <input
+                                            value={amenities}
+                                            onChange={e => setAmenities(e.target.value)}
+                                            placeholder="e.g. WiFi, Parking"
+                                            required
+                                            className={inputFieldClass}
+                                        />
                                     </div>
                                 </>
                             )}
                         </div>
 
+                        {/* Submit and Action Buttons */}
                         <div className="pt-6 flex flex-col gap-3">
                             <button
                                 type="submit"
                                 disabled={submitting}
-                                className={`w-full text-white font-black py-5 px-6 rounded-2xl transition-all duration-300 shadow-xl hover:shadow-2xl hover:-translate-y-1 flex items-center justify-center text-lg disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 ${adCategory === 'job' ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/30' : 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/30'}`}
+                                className={`w-full text-white font-black py-5 px-6 rounded-2xl transition-all duration-300 shadow-xl hover:shadow-2xl hover:-translate-y-1 flex items-center justify-center text-lg disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 ${accentBg} cursor-pointer`}
                             >
                                 {submitting
                                     ? <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> {isEdit ? 'Updating…' : 'Publishing…'}</>
@@ -728,14 +811,14 @@ function PostForm({ editId, editType, draftId, isEdit }: {
                                                 setMessage('Add some content first.');
                                             }
                                         }}
-                                        className="w-full bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-800 dark:text-slate-100 font-black py-3.5 px-6 rounded-2xl transition-all flex items-center justify-center text-sm"
+                                        className="w-full bg-white dark:bg-slate-900 border-2 border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-200 hover:border-gray-300 dark:hover:border-slate-600 hover:bg-gray-50 dark:hover:bg-slate-800/80 font-bold py-3.5 px-6 rounded-2xl transition-all flex items-center justify-center text-sm cursor-pointer shadow-sm"
                                     >
                                         <FilePlus2 className="w-4 h-4 mr-2" /> Save as Draft
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handleCancel}
-                                        className="w-full bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800 font-black py-3.5 px-6 rounded-2xl transition-all flex items-center justify-center text-sm"
+                                        className="w-full bg-transparent text-gray-500 dark:text-slate-400 hover:text-red-800 dark:hover:text-red-600 hover:bg-gray-100 dark:hover:bg-slate-800/50 font-bold py-3.5 px-6 rounded-2xl transition-all flex items-center justify-center text-sm cursor-pointer"
                                     >
                                         <X className="w-4 h-4 mr-2" /> Cancel
                                     </button>
@@ -746,7 +829,7 @@ function PostForm({ editId, editType, draftId, isEdit }: {
                                 <button
                                     type="button"
                                     onClick={() => router.push('/profile')}
-                                    className="w-full bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800 font-black py-3.5 px-6 rounded-2xl transition-all flex items-center justify-center text-sm"
+                                    className="w-full bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800 font-black py-3.5 px-6 rounded-2xl transition-all flex items-center justify-center text-sm cursor-pointer"
                                 >
                                     <X className="w-4 h-4 mr-2" /> Cancel
                                 </button>

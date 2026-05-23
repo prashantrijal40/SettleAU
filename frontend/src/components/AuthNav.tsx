@@ -2,8 +2,10 @@
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { useProfile } from '../hooks/useProfile';
+import { useNotifications } from '../hooks/useNotifications';
 import { useRouter, usePathname } from 'next/navigation';
-import { UserCircle, Bell, Settings as SettingsIcon, FileText, CheckCircle2, Briefcase, Home, Sparkles } from 'lucide-react';
+import { UserCircle, Bell, Settings as SettingsIcon, FileText, CheckCircle2, Briefcase, Home, Sparkles, LogOut, ChevronDown } from 'lucide-react';
 import axios from 'axios';
 
 const getNotificationMetadata = (msg: string) => {
@@ -73,14 +75,37 @@ const getRelativeTime = (dateStr: string) => {
 export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell-only' | 'menu-only' }) {
     const router = useRouter();
     const pathname = usePathname();
-    const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const { profile, isLoggedIn, mutateProfile } = useProfile();
+    const [mounted, setMounted] = useState(false);
+    const showLoggedInUI = mounted && isLoggedIn;
+    const { notifications: swrNotifications, mutateNotifications } = useNotifications();
     const [notifications, setNotifications] = useState<any[]>([]);
     const [showNotifications, setShowNotifications] = useState(false);
     const [userId, setUserId] = useState<number | null>(null);
+    const [showUserDropdown, setShowUserDropdown] = useState(false);
     const dropdownRef = useRef<HTMLDivElement | null>(null);
+    const userDropdownRef = useRef<HTMLDivElement | null>(null);
 
     useScrollLock(showNotifications);
     const socketRef = useRef<WebSocket | null>(null);
+
+    // Sync SWR profile data to userId for WebSocket
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    useEffect(() => {
+        if (profile?.id) {
+            setUserId(profile.id);
+        }
+    }, [profile]);
+
+    // Sync SWR notifications to local state (so WebSocket pushes can also update it)
+    useEffect(() => {
+        if (swrNotifications) {
+            setNotifications(swrNotifications);
+        }
+    }, [swrNotifications]);
 
     useEffect(() => {
         if (!showNotifications) return;
@@ -96,24 +121,21 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, [showNotifications]);
-
+ 
     useEffect(() => {
-        const token = localStorage.getItem('access_token');
-        setIsLoggedIn(!!token);
-        if (token) {
-            // Fetch Profile to get User ID
-            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, { headers: { Authorization: `Bearer ${token}` } })
-                .then(res => {
-                    setUserId(res.data.id);
-                })
-                .catch(err => console.error("Profile fetch error:", err));
-
-            // Fetch Notifications
-            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/notifications/`, { headers: { Authorization: `Bearer ${token}` } })
-                .then(res => setNotifications(res.data))
-                .catch(err => console.error("Notif fetch error:", err));
-        }
-    }, [pathname]);
+        if (!showUserDropdown) return;
+ 
+        const handleClickOutside = (event: MouseEvent) => {
+            if (userDropdownRef.current && !userDropdownRef.current.contains(event.target as Node)) {
+                setShowUserDropdown(false);
+            }
+        };
+ 
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [showUserDropdown]);
 
     // WebSocket for Real-time Notifications
     useEffect(() => {
@@ -154,7 +176,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
     const handleLogout = () => {
         localStorage.removeItem('access_token');
         localStorage.removeItem('refresh_token');
-        setIsLoggedIn(false);
+        mutateProfile(undefined, false);
         window.location.href = '/';
     };
 
@@ -257,7 +279,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
         );
     };
 
-    if (isLoggedIn) {
+    if (showLoggedInUI) {
         if (variant === 'bell-only') {
             return (
                 <div className="relative" ref={dropdownRef}>
@@ -282,14 +304,54 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
 
         if (variant === 'menu-only') {
             return (
-                <div className="flex flex-col gap-3 w-full">
-                    <Link href="/profile" className="flex items-center justify-center gap-3 bg-indigo-600 text-white font-black px-6 py-4 rounded-2xl shadow-lg shadow-indigo-500/20 active:scale-95 transition-all text-lg">
-                        <UserCircle className="w-6 h-6" /> Profile
-                    </Link>
-                    <Link href="/settings" className="flex items-center justify-center gap-3 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-100 border border-gray-200 dark:border-slate-700 font-black px-6 py-4 rounded-2xl active:scale-95 transition-all text-lg">
-                        <SettingsIcon className="w-6 h-6" /> Settings
-                    </Link>
-                    <button onClick={handleLogout} className="text-gray-400 dark:text-slate-500 hover:text-rose-600 transition-colors font-bold py-2 text-sm uppercase tracking-widest">Logout from Account</button>
+                <div className="flex flex-col gap-4 w-full">
+                    {/* User profile card header */}
+                    <div className="flex items-center gap-3 pb-3.5 border-b border-gray-200/65 dark:border-slate-800/80">
+                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white text-base font-black shadow-md shadow-indigo-500/10 shrink-0">
+                            {profile?.first_name ? profile.first_name[0].toUpperCase() : <UserCircle className="w-6 h-6" />}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-sm font-black text-gray-900 dark:text-slate-100 truncate">
+                                {profile?.display_name || `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || 'User Account'}
+                            </p>
+                            {profile?.email && (
+                                <p className="text-xs text-gray-400 dark:text-slate-500 truncate mt-0.5 font-medium">
+                                    {profile.email}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Quick actions row/grid */}
+                    <div className="grid grid-cols-2 gap-3.5">
+                        <Link 
+                            href="/profile" 
+                            className="flex flex-col items-center justify-center gap-2 bg-white dark:bg-slate-800/40 hover:bg-indigo-50/55 dark:hover:bg-slate-850/60 text-gray-700 dark:text-slate-200 border border-gray-200/80 dark:border-slate-800 font-bold p-3.5 rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] text-xs shadow-sm hover:shadow-indigo-500/5 dark:hover:shadow-none"
+                        >
+                            <span className="p-2 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-lg">
+                                <UserCircle className="w-5 h-5" />
+                            </span>
+                            Profile Dashboard
+                        </Link>
+                        <Link 
+                            href="/settings" 
+                            className="flex flex-col items-center justify-center gap-2 bg-white dark:bg-slate-800/40 hover:bg-indigo-50/55 dark:hover:bg-slate-850/60 text-gray-700 dark:text-slate-200 border border-gray-200/80 dark:border-slate-800 font-bold p-3.5 rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] text-xs shadow-sm hover:shadow-indigo-500/5 dark:hover:shadow-none"
+                        >
+                            <span className="p-2 bg-slate-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400 rounded-lg">
+                                <SettingsIcon className="w-5 h-5" />
+                            </span>
+                            Settings
+                        </Link>
+                    </div>
+
+                    {/* Logout Button */}
+                    <button 
+                        onClick={handleLogout} 
+                        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-rose-600 hover:text-rose-700 bg-rose-50/50 hover:bg-rose-50 dark:bg-rose-950/10 dark:hover:bg-rose-950/20 border border-rose-100/40 dark:border-rose-950/30 transition-all font-extrabold text-xs uppercase tracking-wider active:scale-[0.98]"
+                    >
+                        <LogOut className="w-4 h-4" />
+                        Logout
+                    </button>
                 </div>
             );
         }
@@ -299,8 +361,11 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                 <div className="flex items-center justify-between md:justify-start gap-4">
                     <div className="relative" ref={dropdownRef}>
                         <button 
-                            onClick={() => setShowNotifications(!showNotifications)}
-                            className={`relative transition p-2 md:p-1 rounded-lg md:rounded-none border shadow-sm md:shadow-none ${showNotifications ? 'bg-indigo-600 md:bg-indigo-100 text-white md:text-indigo-600 border-indigo-600 md:border-0' : 'text-gray-500 dark:text-slate-400 hover:text-indigo-600 bg-white dark:bg-slate-900 md:bg-transparent border-gray-100 dark:border-slate-800 md:border-0'}`}
+                            onClick={() => {
+                                setShowNotifications(!showNotifications);
+                                setShowUserDropdown(false);
+                            }}
+                            className={`relative transition p-2 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800/60 ${showNotifications ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300' : 'text-gray-500 dark:text-slate-400 hover:text-indigo-655'}`}
                         >
                             <Bell className="w-5 h-5 md:w-6 md:h-6" />
                             {notifications.length > 0 && (
@@ -314,17 +379,91 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                         </button>
                         {showNotifications && renderNotificationsDropdown(true)}
                     </div>
-                    <Link href="/profile" className="flex-1 md:flex-none flex items-center justify-center md:justify-start bg-indigo-600 md:bg-transparent text-white md:text-indigo-600 hover:text-indigo-800 transition font-bold md:font-medium px-4 py-2.5 md:p-0 rounded-xl md:rounded-none shadow-md md:shadow-none">
-                        <UserCircle className="w-5 h-5 md:w-6 md:h-6 mr-2 md:mr-1" /> Profile
-                    </Link>
+
+                    <div className="relative" ref={userDropdownRef}>
+                        <button
+                            onClick={() => {
+                                setShowUserDropdown(!showUserDropdown);
+                                setShowNotifications(false);
+                            }}
+                            className="flex items-center gap-1.5 p-1 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800/60 transition-all duration-200"
+                        >
+                            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white text-xs font-black shadow-sm">
+                                {profile?.first_name ? profile.first_name[0].toUpperCase() : <UserCircle className="w-5 h-5" />}
+                            </div>
+                            <ChevronDown className="w-4 h-4 text-gray-500 dark:text-slate-450" />
+                        </button>
+                        
+                        {showUserDropdown && (
+                            <div className="absolute right-0 mt-3 w-64 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl ring-1 ring-gray-100 dark:ring-slate-800 border border-gray-100 dark:border-slate-850 p-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-200">
+                                {/* Header / Info */}
+                                <div className="px-3 py-3 border-b border-gray-100 dark:border-slate-800/60">
+                                    <p className="text-xs text-gray-400 dark:text-slate-500 font-bold uppercase tracking-wider">Account</p>
+                                    <p className="text-sm font-black text-gray-900 dark:text-slate-100 truncate mt-0.5">
+                                        {profile?.display_name || `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || 'User'}
+                                    </p>
+                                    {profile?.email && (
+                                        <p className="text-xs text-gray-500 dark:text-slate-400 truncate mt-0.5">
+                                            {profile.email}
+                                        </p>
+                                    )}
+                                </div>
+
+                                {/* Links */}
+                                <div className="py-1.5 space-y-0.5">
+                                    <Link
+                                        href="/profile"
+                                        onClick={() => setShowUserDropdown(false)}
+                                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-bold text-gray-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/40 hover:text-indigo-600 dark:hover:text-indigo-350 transition-all"
+                                    >
+                                        <UserCircle className="w-4 h-4 text-gray-450" />
+                                        Profile Dashboard
+                                    </Link>
+                                    <Link
+                                        href="/settings"
+                                        onClick={() => setShowUserDropdown(false)}
+                                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-bold text-gray-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/40 hover:text-indigo-600 dark:hover:text-indigo-350 transition-all"
+                                    >
+                                        <SettingsIcon className="w-4 h-4 text-gray-450" />
+                                        Settings
+                                    </Link>
+                                </div>
+
+                                {/* Divider & Logout */}
+                                <div className="border-t border-gray-100 dark:border-slate-800/60 pt-1.5 mt-1.5">
+                                    <button
+                                        onClick={() => {
+                                            setShowUserDropdown(false);
+                                            handleLogout();
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all text-left"
+                                    >
+                                        <LogOut className="w-4 h-4" />
+                                        Logout
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
                 </div>
-                <button onClick={handleLogout} className="text-gray-500 dark:text-slate-400 hover:text-rose-600 transition text-sm font-bold md:font-medium py-2 md:py-0 border border-gray-200 dark:border-slate-700 md:border-0 rounded-xl md:rounded-none">Logout</button>
             </div>
         );
     }
 
-    if (!isLoggedIn) {
+    if (!showLoggedInUI) {
         if (variant === 'bell-only') return null;
+        if (variant === 'menu-only') {
+            return (
+                <div className="flex flex-col gap-3 w-full">
+                    <Link href="/login" className="border border-indigo-100 dark:border-slate-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 px-5 py-3.5 rounded-xl font-bold transition-all text-center active:scale-[0.98] text-sm">
+                        Login to Account
+                    </Link>
+                    <Link href="/register" className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white px-5 py-3.5 rounded-xl font-bold transition-all shadow-md shadow-indigo-500/10 active:scale-[0.98] text-center text-sm">
+                        Create Free Account
+                    </Link>
+                </div>
+            );
+        }
         return (
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto">
                 <Link href="/login" className="text-indigo-600 hover:text-indigo-800 transition-colors font-bold px-4 py-3 sm:py-2 rounded-xl sm:rounded-full hover:bg-indigo-50 border border-indigo-100 sm:border-transparent text-center">Login</Link>

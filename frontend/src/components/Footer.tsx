@@ -6,7 +6,7 @@ export default function Footer() {
     return (
         <footer className="bg-gray-900 dark:bg-slate-950 text-gray-300 mt-auto">
             {/* Main Footer */}
-            <div className="max-w-6xl mx-auto px-6 py-16">
+            <div className="max-w-7xl mx-auto px-6 py-16">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
                     {/* Brand Column */}
                     <div className="lg:col-span-1">
@@ -77,7 +77,7 @@ export default function Footer() {
 
             {/* Bottom Bar */}
             <div className="border-t border-gray-800">
-                <div className="max-w-6xl mx-auto px-6 py-5 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div className="max-w-7xl mx-auto px-6 py-5 flex flex-col sm:flex-row justify-between items-center gap-4">
                     <p className="text-gray-500 text-sm font-medium">
                         © 2026 SettleAU™ Digital. All Rights Reserved.
                     </p>

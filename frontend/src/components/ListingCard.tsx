@@ -3,23 +3,25 @@ import Link from 'next/link';
 import { useState } from 'react';
 import axios from 'axios';
 import Image from 'next/image';
+import { useToast } from '../context/ToastContext';
 
-export default function ListingCard({ 
-    listing, 
-    isOwner = false, 
-    showButton = true, 
+export default function ListingCard({
+    listing,
+    isOwner = false,
+    showButton = true,
     showSaveButton = true,
     from
-}: { 
-    listing: any, 
-    isOwner?: boolean, 
-    showButton?: boolean, 
+}: {
+    listing: any,
+    isOwner?: boolean,
+    showButton?: boolean,
     showSaveButton?: boolean,
     from?: string
 }) {
     const isJob = listing.type === 'job';
     const slugOrId = listing.slug || listing.id;
-    
+    const { showToast } = useToast();
+
     // Build detail link with 'from' parameter if provided
     let detailLink = isOwner ? `/listing/${isJob ? 'job' : 'room'}/${slugOrId}/applications` : `/listing/${isJob ? 'job' : 'room'}/${slugOrId}`;
     if (from) {
@@ -36,10 +38,10 @@ export default function ListingCard({
     };
 
     const handleSave = async (e: React.MouseEvent) => {
-        e.preventDefault(); 
+        e.preventDefault();
         const token = localStorage.getItem('access_token');
         if (!token) {
-            alert('Please login to save listings!');
+            showToast('Please login to save listings!', 'warning');
             return;
         }
         try {
@@ -51,7 +53,7 @@ export default function ListingCard({
             console.error('Error saving', error);
         }
     };
-    
+
     const jobTypeMap: Record<string, string> = { FT: 'Full-time', PT: 'Part-time', CT: 'Contract', CS: 'Casual' };
     const roomTypeMap: Record<string, string> = { ST: 'Studio', SH: 'Shared', PR: 'Private Room' };
 
@@ -81,7 +83,7 @@ export default function ListingCard({
         return text.replace(/[\s\u00A0]+/g, ' ').trim();
     };
     const plainDesc = listing.description ? stripHtml(listing.description) : "";
-    
+
     // Handle Absolute vs Relative URL for images
     const placeholderImg = isJob ? '/placeholder-job-v2.png' : '/placeholder-room-v2.png';
     const getFullUrl = (url: string) => {
@@ -101,10 +103,10 @@ export default function ListingCard({
     const imgSrc = listing.cover_image ? getFullUrl(listing.cover_image) : placeholderImg;
 
     return (
-        <Link href={detailLink} onClick={handleLinkClick} className="bg-white dark:bg-slate-900 shadow-sm hover:shadow-2xl dark:shadow-black/50 transition-all duration-300 flex flex-col h-full border border-gray-100 dark:border-slate-800 cursor-pointer overflow-hidden group">
+        <Link href={detailLink} onClick={handleLinkClick} className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm hover:shadow-2xl dark:shadow-black/50 transition-all duration-300 flex flex-col h-full border border-gray-100 dark:border-slate-800 cursor-pointer overflow-hidden group">
             <div className="h-52 w-full bg-gray-100 dark:bg-slate-800 relative overflow-hidden">
                 <Image src={imgSrc} alt={listing.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-700" priority={false} />
-                {!listing.is_active && (
+                {!listing.is_active && from !== 'listings' && (
                     <div className="absolute top-4 left-4 z-20 px-3 py-1 bg-rose-600 text-white text-xs font-black rounded-full shadow-lg flex items-center gap-1.5 animate-pulse">
                         <span className="w-1.5 h-1.5 bg-white rounded-full"></span>
                         CLOSED
@@ -138,25 +140,25 @@ export default function ListingCard({
                 <div className="flex flex-wrap gap-2 text-xs font-bold mt-auto">
                     {isJob ? (
                         <>
-                            <span className="flex items-center bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 px-3 py-1.5 rounded-lg border border-blue-100 dark:border-blue-900/50"><Briefcase className="w-3.5 h-3.5 mr-1.5"/> {listing.salary_range}</span>
+                            <span className="flex items-center bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 px-3 py-1.5 rounded-lg border border-blue-100 dark:border-blue-900/50"><Briefcase className="w-3.5 h-3.5 mr-1.5" /> {listing.salary_range}</span>
                             <span className="bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-slate-300 border border-gray-200 dark:border-slate-700 px-3 py-1.5 rounded-lg">{jobTypeMap[listing.job_type] || listing.job_type}</span>
                         </>
                     ) : (
                         <>
-                            <span className="flex items-center bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 rounded-lg border border-emerald-100 dark:border-emerald-900/50"><Home className="w-3.5 h-3.5 mr-1.5"/> ${listing.price_per_week}/wk</span>
+                            <span className="flex items-center bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 rounded-lg border border-emerald-100 dark:border-emerald-900/50"><Home className="w-3.5 h-3.5 mr-1.5" /> ${listing.price_per_week}/wk</span>
                             <span className="bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-slate-300 border border-gray-200 dark:border-slate-700 px-3 py-1.5 rounded-lg">{roomTypeMap[listing.room_type] || listing.room_type}</span>
                         </>
                     )}
                 </div>
-            </div>
 
-            {showButton && (
-                <div className="p-4 bg-gray-50 dark:bg-slate-900/80 border-t border-gray-100 dark:border-slate-800 mt-auto relative overflow-hidden">
-                    <div className={`w-full py-2.5 rounded-xl font-bold transition-all duration-300 text-center text-sm shadow-sm group-hover:shadow-lg relative z-10 ${isOwner ? 'bg-indigo-600 text-white group-hover:bg-indigo-700' : (isJob ? 'bg-blue-600 text-white group-hover:bg-blue-700' : 'bg-emerald-600 text-white group-hover:bg-emerald-700')}`}>
-                        {isOwner ? 'View Applications' : (isJob ? 'View & Apply' : 'View & Message')}
+                {showButton && (
+                    <div className="mt-5 relative overflow-hidden transition-all duration-300">
+                        <div className={`w-full py-2.5 rounded-xl font-bold transition-all duration-300 text-center text-sm shadow-sm group-hover:shadow-lg relative z-10 ${isOwner ? 'bg-indigo-600 text-white group-hover:bg-indigo-700' : (isJob ? 'bg-blue-600 text-white group-hover:bg-blue-700' : 'bg-emerald-600 text-white group-hover:bg-emerald-700')} md:opacity-0 md:translate-y-2 group-hover:md:opacity-100 group-hover:md:translate-y-0`}>
+                            {isOwner ? 'View Applications' : (isJob ? 'View & Apply' : 'View & Message')}
+                        </div>
                     </div>
-                </div>
-            )}
+                )}
+            </div>
         </Link>
     );
 }

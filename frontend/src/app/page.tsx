@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from 'react';
-import axios from 'axios';
 import dynamic from 'next/dynamic';
 import Hero from '../components/Hero';
 import LocationBanner from '../components/LocationBanner';
+import { useListings } from '../hooks/useListings';
 
 const ListingCard = dynamic(() => import('../components/ListingCard'), {
   loading: () => <div className="h-64 bg-gray-100 rounded-2xl animate-pulse"></div>,
@@ -16,9 +16,7 @@ const ListingMap = dynamic(() => import('../components/ListingMap'), {
 });
 
 export default function Home() {
-  const [listings, setListings] = useState<any[]>([]);
   const [filteredListings, setFilteredListings] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
 
   const [currentType, setCurrentType] = useState('job');
   const [currentQuery, setCurrentQuery] = useState('');
@@ -27,6 +25,8 @@ export default function Home() {
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
   const hasHandledInitialScroll = useRef(false);
+
+  const { listings, listingsLoading: loading } = useListings(currentLocation, activeFilter, currentType, locationReady);
 
   useEffect(() => {
     const savedLocation = typeof window !== 'undefined'
@@ -38,40 +38,21 @@ export default function Home() {
     setLocationReady(true);
   }, []);
 
+  // Derive filtered listings from SWR-cached data
   useEffect(() => {
-    if (!locationReady) return;
-    setLoading(true);
-    let url = `${process.env.NEXT_PUBLIC_API_URL}/api/listings/?limit=50`;
-    
-    // Extract the primary location part (e.g., "Darwin") from long strings
-    const searchLocation = currentLocation.includes(',') 
-        ? currentLocation.split(',')[0].trim() 
-        : currentLocation;
-
-    if (searchLocation) url += `&location=${encodeURIComponent(searchLocation)}`;
-    if (activeFilter && activeFilter !== 'ALL') {
-        if (currentType === 'job') url += `&job_type=${activeFilter}`;
-        if (currentType === 'room') url += `&room_type=${activeFilter}`;
+    if (!listings || listings.length === 0) {
+      setFilteredListings([]);
+      return;
     }
-
-    axios.get(url)
-      .then(res => {
-        let filtered = res.data.filter((l: any) => l.type === currentType);
-        if (currentQuery) {
-            filtered = filtered.filter((l: any) => 
-                l.title.toLowerCase().includes(currentQuery.toLowerCase()) || 
-                l.description.toLowerCase().includes(currentQuery.toLowerCase())
-            );
-        }
-        setListings(res.data);
-        setFilteredListings(filtered);
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error(err);
-        setLoading(false);
-      });
-  }, [locationReady, currentType, currentLocation, activeFilter, currentQuery]);
+    let filtered = listings.filter((l: any) => l.type === currentType);
+    if (currentQuery) {
+      filtered = filtered.filter((l: any) =>
+        l.title.toLowerCase().includes(currentQuery.toLowerCase()) ||
+        l.description.toLowerCase().includes(currentQuery.toLowerCase())
+      );
+    }
+    setFilteredListings(filtered);
+  }, [listings, currentType, currentQuery]);
   
   // Restore scroll position only on the FIRST listings load (initial mount or back-nav).
   // Filter/type/location changes refetch listings but should NOT yank the user to the top.
@@ -115,7 +96,7 @@ export default function Home() {
     <>
       <LocationBanner onLocationDetected={handleLocationDetected} />
       <main className="min-h-screen bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-slate-100 font-sans pb-20">
-        <div className="max-w-6xl mx-auto px-4 py-6 md:py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
           <Hero onSearch={handleSearch} initialLocation={currentLocation} />
 
           <div className="flex flex-col lg:flex-row justify-between items-center lg:items-center mb-8 md:mb-10 gap-6 text-center lg:text-left">
@@ -134,9 +115,8 @@ export default function Home() {
                       <button onClick={() => setViewMode('grid')} className={filterBtn(viewMode === 'grid')}>Grid</button>
                       <button onClick={() => setViewMode('map')} className={filterBtn(viewMode === 'map')}>Map</button>
                   </div>
-
-                  <div className="flex bg-gray-100/80 dark:bg-slate-800/80 p-1.5 rounded-2xl md:rounded-full overflow-x-auto no-scrollbar shadow-inner border border-gray-200/50 dark:border-slate-700/50 w-full lg:w-auto justify-center">
-                      <div className="flex gap-1 justify-center">
+                  <div className="flex bg-gray-100/80 dark:bg-slate-800/80 p-1.5 rounded-2xl md:rounded-full overflow-x-auto no-scrollbar shadow-inner border border-gray-200/50 dark:border-slate-700/50 w-full lg:w-auto justify-start md:justify-center">
+                      <div className="flex gap-1 justify-start md:justify-center w-full md:w-auto">
                         <button onClick={() => setActiveFilter('ALL')} className={filterBtn(activeFilter === 'ALL')}>All</button>
                         {currentType === 'job' ? (
                             <>
@@ -163,7 +143,7 @@ export default function Home() {
             viewMode === 'map' ? (
                 <ListingMap listings={filteredListings} />
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
                 {filteredListings.length > 0 ? (
                   filteredListings.map(listing => (
                     <ListingCard key={`${listing.type}-${listing.id}`} listing={listing} />
@@ -173,6 +153,19 @@ export default function Home() {
                     <span className="text-4xl mb-4">🔍</span>
                     <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-slate-100 mb-2">No listings found</h3>
                     <p className="text-sm text-gray-500 dark:text-slate-400">Try adjusting your search filters or location.</p>
+                    <button
+                      onClick={() => {
+                        setCurrentQuery('');
+                        setCurrentLocation('');
+                        setActiveFilter('ALL');
+                        if (typeof window !== 'undefined') {
+                          localStorage.removeItem('user_geolocation');
+                        }
+                      }}
+                      className="mt-6 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-indigo-500/20 active:scale-95 cursor-pointer animate-in fade-in duration-300"
+                    >
+                      Reset all filters
+                    </button>
                   </div>
                 )}
               </div>

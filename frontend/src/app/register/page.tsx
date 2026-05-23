@@ -95,9 +95,9 @@ export default function Register() {
             <div className="absolute top-20 left-10 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '2s' }}></div>
             <div className="absolute -bottom-10 left-1/2 w-80 h-80 bg-cyan-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '4s' }}></div>
 
-            <div className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40 relative z-10">
+            <div className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40 dark:border-slate-800 relative z-10">
                 <div className="text-center mb-8">
-                    <h1 className="text-4xl font-black text-emerald-900 mb-2">Create Account</h1>
+                    <h1 className="text-4xl font-black text-emerald-900 dark:text-emerald-400 mb-2">Create Account</h1>
                     <p className="text-gray-500 dark:text-slate-400 font-medium">Join SettleAU and start exploring</p>
                 </div>
 

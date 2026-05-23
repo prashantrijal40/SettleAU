@@ -1,6 +1,16 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, X } from 'lucide-react';
+
+
+const POPULAR_CITIES = [
+    { display_name: "Sydney, NSW, Australia", name: "Sydney" },
+    { display_name: "Melbourne, VIC, Australia", name: "Melbourne" },
+    { display_name: "Brisbane, QLD, Australia", name: "Brisbane" },
+    { display_name: "Perth, WA, Australia", name: "Perth" },
+    { display_name: "Adelaide, SA, Australia", name: "Adelaide" },
+    { display_name: "Darwin, NT, Australia", name: "Darwin" }
+];
 
 export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (query: string, type: string, location: string) => void, initialLocation?: string }) {
     const [view, setView] = useState('job');
@@ -42,7 +52,10 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
             }, 500); // 500ms debounce
         } else {
             setSuggestions([]);
-            setShowSuggestions(false);
+            // Keep popular presets visible if empty, otherwise close if typing short string
+            if (val.trim() === '') {
+                setShowSuggestions(true);
+            }
         }
     };
 
@@ -55,7 +68,7 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
     };
 
     return (
-        <div className="relative text-white px-6 py-12 sm:p-20 rounded-3xl shadow-2xl mb-12 flex flex-col items-center z-10 isolate">
+        <div className="relative text-white px-6 py-12 sm:p-20 rounded-3xl shadow-2xl mb-12 flex flex-col items-center z-30 isolate">
             {/* Animated Gradient Background */}
             <div className="absolute inset-0 -z-10 bg-gradient-to-br from-indigo-500 via-purple-600 to-blue-500 bg-[length:200%_200%] animate-[gradient_8s_ease_infinite] rounded-3xl" />
             <div className="absolute inset-0 -z-10 bg-black/10 mix-blend-multiply rounded-3xl" />
@@ -83,8 +96,9 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
                 <div className="flex-1 relative">
                     <input
                         type="text"
+                        aria-label="Search jobs or rooms"
                         placeholder="Search titles, skills..."
-                        className="w-full px-4 md:px-5 py-3 md:py-4 text-gray-900 dark:text-slate-100 placeholder-gray-500 dark:placeholder-slate-400 bg-white/90 dark:bg-slate-900/90 focus:bg-white dark:focus:bg-slate-900 focus:outline-none rounded-xl font-medium shadow-sm transition-colors text-sm md:text-base"
+                        className="w-full px-4 md:px-5 py-3 md:py-4 text-gray-900 dark:text-slate-100 placeholder-gray-500 dark:placeholder-slate-400 bg-white/95 dark:bg-slate-900/95 focus:bg-white dark:focus:bg-slate-900 focus:outline-none rounded-xl font-medium shadow-sm transition-colors text-sm md:text-base"
                         value={query}
                         onChange={e => setQuery(e.target.value)}
                     />
@@ -93,20 +107,39 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
                 <div className="relative flex-1 sm:flex-none sm:w-[420px]">
                     <input
                         type="text"
+                        aria-label="Search location"
                         placeholder="Location (e.g. Darwin)..."
-                        className="w-full px-4 md:px-5 py-3 md:py-4 text-gray-900 dark:text-slate-100 placeholder-gray-500 dark:placeholder-slate-400 bg-white/95 dark:bg-slate-900/95 focus:bg-white dark:focus:bg-slate-900 focus:outline-none rounded-xl font-medium shadow-sm transition-colors text-sm md:text-base"
+                        className="w-full pl-4 pr-10 md:pl-5 md:pr-12 py-3 md:py-4 text-gray-900 dark:text-slate-100 placeholder-gray-500 dark:placeholder-slate-400 bg-white/95 dark:bg-slate-900/95 focus:bg-white dark:focus:bg-slate-900 focus:outline-none rounded-xl font-medium shadow-sm transition-colors text-sm md:text-base"
                         value={location}
                         onChange={handleLocationChange}
                         onBlur={() => setTimeout(() => setShowSuggestions(false), 250)}
-                        onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
+                        onFocus={() => setShowSuggestions(true)}
                     />
+                    {location && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setLocation('');
+                                if (typeof window !== 'undefined') {
+                                    localStorage.removeItem('user_geolocation');
+                                }
+                                onSearch(query, view, '');
+                            }}
+                            aria-label="Clear location"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 p-1.5 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-full transition-all"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+                    )}
 
                     {/* Professional Suggestions Dropdown */}
                     {showSuggestions && (
                         <div className="absolute top-full left-0 right-0 lg:-left-10 lg:-right-10 bg-white dark:bg-slate-900 shadow-2xl rounded-2xl mt-3 overflow-hidden z-[100] border border-gray-100 dark:border-slate-800 animate-in fade-in slide-in-from-top-2 duration-200">
                             {/* Header */}
                             <div className="px-5 py-3 bg-gray-50/50 dark:bg-slate-800/60 border-b border-gray-100 dark:border-slate-800">
-                                <span className="text-[10px] md:text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Suggested locations</span>
+                                <span className="text-[10px] md:text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">
+                                    {!location.trim() ? "Popular Cities" : "Suggested Locations"}
+                                </span>
                             </div>
 
                             <div className="max-h-64 md:max-h-80 overflow-y-auto divide-y divide-gray-50 dark:divide-slate-800">
@@ -129,6 +162,29 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
                                                 </p>
                                                 <p className="text-[10px] md:text-xs text-gray-500 dark:text-slate-400 truncate mt-0.5">
                                                     {s.display_name.split(',').slice(1).join(',').trim()}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    ))
+                                ) : !location.trim() ? (
+                                    POPULAR_CITIES.map((c, idx) => (
+                                        <div
+                                            key={idx}
+                                            className="px-5 py-3 md:py-4 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-800 dark:text-slate-200 cursor-pointer transition-all duration-200 flex items-center gap-3 md:gap-4 group"
+                                            onMouseDown={(e) => {
+                                                e.preventDefault();
+                                                selectSuggestion(c.display_name);
+                                            }}
+                                        >
+                                            <div className="bg-gray-100 dark:bg-slate-800 p-2 md:p-2.5 rounded-xl text-gray-500 dark:text-slate-400 group-hover:bg-white dark:group-hover:bg-slate-700 group-hover:shadow-sm transition-all shrink-0">
+                                                <MapPin className="w-4 h-4 md:w-5 md:h-5" />
+                                            </div>
+                                            <div className="flex-1 overflow-hidden">
+                                                <p className="text-xs md:text-sm font-semibold text-gray-900 dark:text-slate-100 truncate">
+                                                    {c.name}
+                                                </p>
+                                                <p className="text-[10px] md:text-xs text-gray-500 dark:text-slate-400 truncate mt-0.5">
+                                                    Popular City, Australia
                                                 </p>
                                             </div>
                                         </div>

@@ -7,6 +7,8 @@ import { UserProfile, Listing, Application, RoomApplication, ReceivedApplication
 import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Briefcase, Home, Eye, BadgeCheck, Clock, Pencil, Lock, Unlock, Layers, FileText, Search, X, Settings, Inbox, Shield, ChevronRight, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
+import { useProfile } from '../../hooks/useProfile';
 
 const ALLOWED_TABS = ['listings', 'applications', 'room-applications', 'received', 'saved', 'reports'] as const;
 type TabId = typeof ALLOWED_TABS[number];
@@ -14,6 +16,7 @@ type TabId = typeof ALLOWED_TABS[number];
 function ProfileDashboardContent() {
     const searchParams = useSearchParams();
     const { showToast } = useToast();
+    const { showConfirm } = useConfirm();
     const initialTab: TabId = (() => {
         const t = searchParams.get('tab');
         return (ALLOWED_TABS as readonly string[]).includes(t || '') ? (t as TabId) : 'listings';
@@ -39,11 +42,27 @@ function ProfileDashboardContent() {
     const [receivedSearch, setReceivedSearch] = useState('');
     const [receivedStatusFilter, setReceivedStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
     const [receivedTypeFilter, setReceivedTypeFilter] = useState<'all' | 'job' | 'room'>('all');
-    const [loading, setLoading] = useState(true);
-    const [, setDataLoading] = useState(true);
+    const { profile: swrProfile, profileLoading, profileError, isLoggedIn } = useProfile();
     const [profile, setProfile] = useState<UserProfile>({} as UserProfile);
+    const [, setDataLoading] = useState(true);
+
+    const loading = profileLoading;
 
     const router = useRouter();
+
+    // Sync SWR profile to local state
+    useEffect(() => {
+        if (swrProfile) {
+            setProfile(swrProfile);
+        }
+    }, [swrProfile]);
+
+    // Auth redirect
+    useEffect(() => {
+        if (!profileLoading && !isLoggedIn) {
+            router.push('/login');
+        }
+    }, [profileLoading, isLoggedIn, router]);
 
     const matchesText = (q: string, ...fields: any[]) => {
         const needle = q.trim().toLowerCase();
@@ -85,7 +104,12 @@ function ProfileDashboardContent() {
     const receivedPendingCount = receivedApps.filter(a => (a.status || '').toLowerCase() === 'pending').length;
 
     const handleWithdrawApplication = async (app: any, kind: 'job' | 'room') => {
-        if (!confirm('Withdraw this application? This cannot be undone.')) return;
+        if (!(await showConfirm({
+            title: 'Withdraw Application',
+            message: 'Withdraw this application? This cannot be undone.',
+            confirmText: 'Withdraw',
+            type: 'danger'
+        }))) return;
         const token = localStorage.getItem('access_token');
         if (!token) return;
         const slugOrId = kind === 'job' ? (app.job_slug || app.job) : (app.room_slug || app.room);
@@ -137,7 +161,12 @@ function ProfileDashboardContent() {
     };
 
     const handleReportAction = async (reportId: number, action: string) => {
-        if (!confirm(`Are you sure you want to perform action: ${action}?`)) return;
+        if (!(await showConfirm({
+            title: 'Confirm Action',
+            message: `Are you sure you want to perform action: ${action}?`,
+            confirmText: 'Confirm',
+            type: 'warning'
+        }))) return;
         try {
             await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/feed/reports/${reportId}/action/`, { action }, { headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` } });
             setReports(prev => prev.filter(r => r.id !== reportId));
@@ -154,36 +183,20 @@ function ProfileDashboardContent() {
         }
     }, [searchParams]);
 
+    // Fetch tab-specific data (not profile — that comes from SWR)
     useEffect(() => {
         const token = localStorage.getItem('access_token');
-        if (!token) {
-            router.push('/login');
-            return;
-        }
+        if (!token) return;
 
         const headers = { Authorization: `Bearer ${token}` };
         const API = process.env.NEXT_PUBLIC_API_URL;
 
-        // 1. Profile is the only blocking call (needed for the welcome banner).
-        axios.get(`${API}/api/profile/`, { headers })
-            .then(profRes => {
-                setProfile(profRes.data);
-                if (profRes.data.is_staff) {
-                    axios.get(`${API}/api/feed/reports/`, { headers })
-                        .then(res => setReports(res.data))
-                        .catch(err => console.error('Failed to fetch reports:', err));
-                }
-                setLoading(false);
-            })
-            .catch(err => {
-                console.error('Profile fetch failed:', err);
-                if (err.response?.status === 401) {
-                    localStorage.removeItem('access_token');
-                    router.push('/login');
-                }
-                setLoading(false);
-                setDataLoading(false);
-            });
+        // Reports (staff only) — depends on profile being loaded
+        if (profile?.is_staff) {
+            axios.get(`${API}/api/feed/reports/`, { headers })
+                .then(res => setReports(res.data))
+                .catch(err => console.error('Failed to fetch reports:', err));
+        }
 
         const fetchTab = (path: string, setter: (data: any) => void) =>
             axios.get(`${API}${path}`, { headers })
@@ -205,7 +218,7 @@ function ProfileDashboardContent() {
         wrap(fetchTab('/api/listings/my-room-applications/', setRoomApplications));
         wrap(fetchTab('/api/listings/saved/', setSavedListings));
         wrap(fetchTab('/api/listings/received-applications/', setReceivedApps));
-    }, [router]);
+    }, [profile?.id, profile?.is_staff]);
 
     // Refetch received applications when its tab activates so newly-received apps appear without a page reload
     useEffect(() => {
@@ -217,10 +230,15 @@ function ProfileDashboardContent() {
             .catch(err => console.error('Failed to refresh received applications:', err));
     }, [activeTab]);
 
-    const handleDelete = (id: string | number, type: string, e: any) => {
+    const handleDelete = async (id: string | number, type: string, e: any) => {
         e.preventDefault();
         e.stopPropagation();
-        if (confirm("Are you sure you want to delete this listing?")) {
+        if (await showConfirm({
+            title: 'Delete Listing',
+            message: 'Are you sure you want to delete this listing?',
+            confirmText: 'Delete',
+            type: 'danger'
+        })) {
             const token = localStorage.getItem('access_token');
             const endpoint = type === 'job' ? 'jobs' : 'rooms';
             axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${id}/`, {
@@ -234,10 +252,15 @@ function ProfileDashboardContent() {
         }
     };
 
-    const handleToggleStatus = (id: string | number, type: string, isActive: boolean) => {
+    const handleToggleStatus = async (id: string | number, type: string, isActive: boolean) => {
         const newStatus = !isActive;
         const action = newStatus ? "Re-open" : "Close";
-        if (confirm(`${action} this listing?`)) {
+        if (await showConfirm({
+            title: 'Update Status',
+            message: `${action} this listing?`,
+            confirmText: action,
+            type: 'info'
+        })) {
             const token = localStorage.getItem('access_token');
             const endpoint = type === 'job' ? 'jobs' : 'rooms';
             axios.patch(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${id}/`, 
@@ -286,7 +309,7 @@ function ProfileDashboardContent() {
 
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-slate-950 py-6 md:py-12 px-4 font-sans">
-            <div className="max-w-6xl mx-auto">
+            <div className="max-w-7xl mx-auto">
                 {/* Welcome Banner */}
                 <div className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl shadow-sm border border-gray-100 dark:border-slate-800 p-6 md:p-8 mb-6 md:mb-10 flex flex-col md:flex-row items-center justify-between gap-6">
                     <div className="flex items-center space-x-4 md:space-x-6">

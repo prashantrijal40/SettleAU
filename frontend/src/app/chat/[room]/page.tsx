@@ -2,7 +2,57 @@
 import { Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
-import { ChevronLeft, Send, MoreVertical, MessageSquare, ExternalLink, Trash2, Flag } from 'lucide-react';
+import { ChevronLeft, Send, MoreVertical, MessageSquare, ExternalLink, Trash2, Flag, Paperclip, Smile } from 'lucide-react';
+import { useConfirm } from '../../../context/ConfirmContext';
+
+const getAvatarGradient = (name: string) => {
+    const colors = [
+        'from-pink-500 to-rose-500 shadow-rose-500/20 text-white dark:shadow-rose-950/30',
+        'from-violet-500 to-indigo-500 shadow-indigo-500/20 text-white dark:shadow-indigo-950/30',
+        'from-blue-500 to-cyan-500 shadow-blue-500/20 text-white dark:shadow-blue-950/30',
+        'from-teal-500 to-emerald-500 shadow-emerald-500/20 text-white dark:shadow-emerald-950/30',
+        'from-amber-500 to-orange-500 shadow-orange-500/20 text-white dark:shadow-orange-950/30',
+        'from-fuchsia-500 to-pink-500 shadow-pink-500/20 text-white dark:shadow-pink-950/30',
+    ];
+    let hash = 0;
+    const cleanName = name || 'User';
+    for (let i = 0; i < cleanName.length; i++) {
+        hash = cleanName.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return colors[Math.abs(hash) % colors.length];
+};
+
+const formatMessageTime = (isoString?: string) => {
+    if (!isoString) return '';
+    try {
+        const date = new Date(isoString);
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch {
+        return '';
+    }
+};
+
+const formatSeparatorDate = (isoString?: string) => {
+    if (!isoString) return '';
+    try {
+        const date = new Date(isoString);
+        const today = new Date();
+        const yesterday = new Date();
+        yesterday.setDate(today.getDate() - 1);
+
+        if (date.toDateString() === today.toDateString()) {
+            return 'Today';
+        } else if (date.toDateString() === yesterday.toDateString()) {
+            return 'Yesterday';
+        } else {
+            return date.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+    } catch {
+        return '';
+    }
+};
+
+
 
 export default function ChatRoomPage() {
     return (
@@ -33,6 +83,7 @@ function ChatRoom() {
         ? rawRoom.split('--')[0].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
         : '';
     const fromParam = searchParams.get('from');
+    const { showConfirm } = useConfirm();
 
     const [messages, setMessages] = useState<{sender: string, message: string, timestamp?: string}[]>([]);
     const [input, setInput] = useState('');
@@ -81,14 +132,19 @@ function ChatRoom() {
 
     const handleDeleteChat = async () => {
         setMenuOpen(false);
-        if (!confirm('Delete this entire conversation? This cannot be undone.')) return;
+        if (!(await showConfirm({
+            title: 'Delete Chat',
+            message: 'Delete this entire conversation? This cannot be undone.',
+            confirmText: 'Delete',
+            type: 'danger'
+        }))) return;
         const token = localStorage.getItem('access_token');
         if (!token) { router.push('/login'); return; }
         try {
             await axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/api/chat/${encodeURIComponent(roomName)}/history/`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            router.push('/profile?tab=messages');
+            router.push('/messages');
         } catch (err: any) {
             console.error('Failed to delete chat:', err);
             const status = err?.response?.status;
@@ -343,25 +399,25 @@ function ChatRoom() {
                     {reportToast}
                 </div>
             )}
-            <div className="w-full max-w-4xl bg-white dark:bg-slate-900 md:rounded-3xl shadow-2xl overflow-hidden flex flex-col flex-1 min-h-0 md:flex-none md:h-[85vh]">
+            <div className="w-full max-w-4xl bg-white/95 dark:bg-slate-900/90 md:rounded-3xl border border-gray-100 dark:border-slate-800/80 shadow-2xl overflow-hidden flex flex-col flex-1 min-h-0 md:flex-none md:h-[85vh]">
                 
                 {/* Modern Header */}
-                <div className="p-4 md:p-6 bg-white dark:bg-slate-900 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
+                <div className="p-4 md:p-6 bg-white/90 dark:bg-slate-900/90 border-b border-gray-100/85 dark:border-slate-800/80 backdrop-blur-md flex items-center justify-between z-10">
                     <div className="flex items-center gap-2 md:gap-4">
                         <button 
                             onClick={() => {
                                 if (fromParam === 'messages') {
-                                    router.push('/profile?tab=messages');
+                                    router.push('/messages');
                                 } else {
                                     router.back();
                                 }
                             }}
-                            className="p-2 md:p-3 bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-xl md:rounded-2xl transition-all active:scale-95"
+                            className="p-2.5 md:p-3 bg-gray-50/80 dark:bg-slate-800/60 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-600 dark:text-slate-300 rounded-xl md:rounded-2xl transition-all active:scale-95 border border-gray-100 dark:border-slate-800/40"
                         >
-                            <ChevronLeft className="w-4 h-4 md:w-5 md:h-5 text-gray-600 dark:text-slate-300" />
+                            <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" />
                         </button>
                         <div className="flex items-center gap-2 md:gap-3">
-                            <div className="w-10 h-10 md:w-12 md:h-12 bg-indigo-600 rounded-xl md:rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-200 dark:shadow-indigo-900/40">
+                            <div className="w-10 h-10 md:w-12 md:h-12 bg-gradient-to-tr from-indigo-500 to-violet-500 rounded-xl md:rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/20 dark:shadow-indigo-950/40 shrink-0">
                                 <MessageSquare className="w-5 h-5 md:w-6 md:h-6 text-white" />
                             </div>
                             <div className="max-w-[150px] xs:max-w-[200px] sm:max-w-none">
@@ -370,9 +426,20 @@ function ChatRoom() {
                                 ) : (
                                     <h2 className="text-base md:text-xl font-black text-gray-900 dark:text-slate-100 leading-tight truncate">{roomTitle || 'Chat'}</h2>
                                 )}
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                    <div className={`w-1.5 h-1.5 md:w-2 md:h-2 shrink-0 ${isConnected ? 'bg-emerald-500 animate-pulse' : (actionMessage.includes('Error') || actionMessage.includes('timed out')) ? 'bg-rose-500' : 'bg-amber-500 animate-bounce'} rounded-full`} />
-                                    <span className={`text-[8px] md:text-[10px] font-black min-w-0 ${isConnected ? 'text-emerald-500' : (actionMessage.includes('Error') || actionMessage.includes('timed out')) ? 'text-rose-500' : 'text-amber-500'} uppercase tracking-widest truncate`}>
+                                <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
+                                    <div className="relative flex h-2 w-2 shrink-0">
+                                        {isConnected && (
+                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                        )}
+                                        <span className={`relative inline-flex rounded-full h-2 w-2 ${
+                                            isConnected ? 'bg-emerald-500' : 
+                                            (actionMessage.includes('Error') || actionMessage.includes('timed out')) ? 'bg-rose-500' : 'bg-amber-500'
+                                        }`} />
+                                    </div>
+                                    <span className={`text-[8px] md:text-[10px] font-bold min-w-0 ${
+                                        isConnected ? 'text-emerald-500' : 
+                                        (actionMessage.includes('Error') || actionMessage.includes('timed out')) ? 'text-rose-500' : 'text-amber-500'
+                                    } uppercase tracking-wider truncate`}>
                                         {actionMessage || (isConnected ? 'Connected' : isConnecting ? 'Connecting...' : 'Disconnected')}
                                     </span>
                                 </div>
@@ -385,9 +452,9 @@ function ChatRoom() {
                             onClick={() => setMenuOpen(o => !o)}
                             aria-haspopup="true"
                             aria-expanded={menuOpen}
-                            className="p-2 md:p-3 bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-xl md:rounded-2xl transition-all"
+                            className="p-2.5 md:p-3 bg-gray-50/80 dark:bg-slate-800/60 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-400 dark:text-slate-500 rounded-xl md:rounded-2xl transition-all border border-gray-100 dark:border-slate-800/40"
                         >
-                            <MoreVertical className="w-4 h-4 md:w-5 md:h-5 text-gray-400 dark:text-slate-500" />
+                            <MoreVertical className="w-4 h-4 md:w-5 md:h-5" />
                         </button>
                         {menuOpen && (
                             <div
@@ -428,69 +495,134 @@ function ChatRoom() {
                 {/* Messages Feed */}
                 <div
                     ref={scrollContainerRef}
-                    className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 md:space-y-6 bg-[#fafafa] dark:bg-slate-950"
+                    className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 md:space-y-6 bg-slate-50/45 dark:bg-slate-950/40"
                 >
                     {isProfileLoading ? (
-                        <div className="h-full flex flex-col items-center justify-center space-y-4 opacity-50">
-                            <div className="w-8 h-8 md:w-10 md:h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                            <p className="text-gray-500 dark:text-slate-400 font-bold uppercase tracking-widest text-[10px]">Syncing your identity...</p>
+                        <div className="h-full flex flex-col justify-center space-y-6 py-4">
+                            {[1, 2, 3, 4].map((i) => {
+                                const isEven = i % 2 === 0;
+                                return (
+                                    <div key={i} className={`flex ${isEven ? 'justify-end' : 'justify-start'} animate-pulse`}>
+                                        <div className={`flex max-w-[70%] ${isEven ? 'flex-row-reverse' : 'flex-row'} items-end gap-3`}>
+                                            <div className="w-8 h-8 rounded-xl bg-gray-200 dark:bg-slate-800 shrink-0" />
+                                            <div className={`flex flex-col ${isEven ? 'items-end' : 'items-start'} gap-1.5`}>
+                                                <div className={`h-10 w-48 bg-gray-200 dark:bg-slate-800 rounded-2xl ${isEven ? 'rounded-tr-sm' : 'rounded-tl-sm'}`} />
+                                                <div className="h-2.5 w-16 bg-gray-200 dark:bg-slate-800 rounded-full" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
                     ) : messages.length === 0 ? (
-                        <div className="h-full flex flex-col items-center justify-center opacity-30 text-gray-400 dark:text-slate-500">
-                            <MessageSquare className="w-16 h-16 md:w-20 md:h-20 mb-4" />
-                            <p className="font-bold text-sm md:text-base">Start a conversation...</p>
+                        <div className="h-full flex flex-col items-center justify-center p-6 text-center">
+                            <div className="relative mb-6">
+                                <div className="absolute inset-0 bg-indigo-500/25 rounded-full blur-3xl animate-pulse" />
+                                <div className="relative w-20 h-20 bg-gradient-to-tr from-indigo-500 to-violet-500 rounded-3xl flex items-center justify-center shadow-xl shadow-indigo-500/30 animate-bounce duration-[2000ms]">
+                                    <MessageSquare className="w-10 h-10 text-white animate-pulse" />
+                                </div>
+                            </div>
+                            <h3 className="text-lg font-black text-gray-900 dark:text-slate-100 mb-2">No messages yet</h3>
+                            <p className="text-sm font-semibold text-gray-500 dark:text-slate-400 max-w-sm leading-relaxed">
+                                Start the conversation below! Say hi to discuss the listing details, ask questions, or negotiate terms.
+                            </p>
                         </div>
                     ) : (
                         messages.map((msg, idx) => {
                             const isMe = msg.sender === mySenderName;
-                            return (
-                                <div key={idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}>
-                                    <div className={`flex max-w-[90%] md:max-w-[70%] ${isMe ? 'flex-row-reverse' : 'flex-row'} items-end gap-2 md:gap-3`}>
-                                        
-                                        {/* Avatar */}
-                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-black text-white shrink-0 shadow-sm ${isMe ? 'bg-indigo-600' : 'bg-gray-400 dark:bg-slate-600'}`}>
-                                            {getInitials(msg.sender)}
-                                        </div>
+                            const showSeparator = idx === 0 || (msg.timestamp && messages[idx - 1].timestamp && formatSeparatorDate(msg.timestamp) !== formatSeparatorDate(messages[idx - 1].timestamp));
+                            const separatorDate = msg.timestamp ? formatSeparatorDate(msg.timestamp) : 'Today';
+                            const avatarGrad = getAvatarGradient(msg.sender);
 
-                                    {/* Bubble */}
-                                    <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                                        <div className={`px-4 py-2.5 md:px-5 md:py-3 rounded-2xl shadow-sm font-medium leading-relaxed text-sm md:text-base break-words ${
-                                            isMe
-                                            ? 'bg-indigo-600 text-white rounded-br-none'
-                                            : 'bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 text-gray-800 dark:text-slate-100 rounded-bl-none'
-                                        }`}>
-                                            {msg.message}
+                            return (
+                                <div key={idx} className="flex flex-col">
+                                    {showSeparator && (
+                                        <div className="flex items-center justify-center my-6">
+                                            <div className="h-[1px] bg-gray-100 dark:bg-slate-800/85 flex-1" />
+                                            <span className="mx-4 px-3 py-1 rounded-full bg-gray-100 dark:bg-slate-800/80 text-[10px] font-black text-gray-500 dark:text-slate-400 uppercase tracking-wider shadow-sm border border-gray-200/20 dark:border-slate-700/30">
+                                                {separatorDate}
+                                            </span>
+                                            <div className="h-[1px] bg-gray-100 dark:bg-slate-800/85 flex-1" />
                                         </div>
-                                        <span className="text-[8px] md:text-[9px] font-black text-gray-400 dark:text-slate-500 mt-1 uppercase tracking-tighter">
-                                            {isMe ? 'Sent by you' : msg.sender}
-                                        </span>
+                                    )}
+                                    <div className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}>
+                                        <div className={`flex max-w-[90%] md:max-w-[70%] ${isMe ? 'flex-row-reverse' : 'flex-row'} items-end gap-2 md:gap-3`}>
+                                            
+                                            {/* Avatar */}
+                                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-[10px] font-black shrink-0 shadow-md bg-gradient-to-br ${avatarGrad}`}>
+                                                {getInitials(msg.sender)}
+                                            </div>
+
+                                            {/* Bubble */}
+                                            <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
+                                                <div className={`px-4 py-2.5 md:px-5 md:py-3 rounded-2xl shadow-sm font-medium leading-relaxed text-sm md:text-base break-words ${
+                                                    isMe
+                                                    ? 'bg-gradient-to-br from-indigo-600 via-indigo-500 to-violet-500 text-white rounded-tr-none'
+                                                    : 'bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/80 text-gray-800 dark:text-slate-100 rounded-tl-none'
+                                                }`}>
+                                                    {msg.message}
+                                                </div>
+                                                <div className="flex items-center gap-1.5 mt-1">
+                                                    <span className="text-[9px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-tighter">
+                                                        {isMe ? 'You' : msg.sender}
+                                                    </span>
+                                                    {msg.timestamp && (
+                                                        <>
+                                                            <span className="text-[9px] text-gray-300 dark:text-slate-700 font-bold">&bull;</span>
+                                                            <span className="text-[9px] font-semibold text-gray-400 dark:text-slate-500">
+                                                                {formatMessageTime(msg.timestamp)}
+                                                            </span>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        );
-                    })
-                )}
+                            );
+                        })
+                    )}
                     <div ref={bottomRef} />
                 </div>
 
                 {/* Modern Input Area */}
-                <div className="p-4 md:p-6 bg-white dark:bg-slate-900 border-t border-gray-100 dark:border-slate-800">
-                    <form onSubmit={sendMessage} className="relative flex items-center gap-2 md:gap-3">
-                        <div className="relative flex-1 group">
+                <div className="p-4 md:p-6 bg-white/90 dark:bg-slate-900/90 border-t border-gray-100/85 dark:border-slate-800/80 backdrop-blur-md">
+                    <form onSubmit={sendMessage} className="flex items-center gap-2 md:gap-3">
+                        <button
+                            type="button"
+                            className="p-3 bg-gray-50/80 dark:bg-slate-800/50 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-400 dark:text-slate-500 rounded-xl transition-all shrink-0 hover:text-gray-600 dark:hover:text-slate-300 active:scale-95 border border-gray-100 dark:border-slate-800/40"
+                            title="Attachments (Coming Soon)"
+                        >
+                            <Paperclip className="w-5 h-5" />
+                        </button>
+                        <div className="relative flex-1 flex items-center bg-gray-50/80 dark:bg-slate-950/40 border border-gray-100 dark:border-slate-800/50 rounded-2xl focus-within:ring-4 focus-within:ring-indigo-500/10 focus-within:border-indigo-500/50 focus-within:bg-white dark:focus-within:bg-slate-950 transition-all">
                             <input 
                                 type="text" 
                                 value={input}
                                 onChange={e => setInput(e.target.value)}
-                                className="w-full p-3.5 md:p-4 pr-12 md:pr-14 bg-gray-50 dark:bg-slate-950 border-none rounded-2xl text-gray-900 dark:text-slate-100 font-bold placeholder-gray-400 dark:placeholder-slate-500 focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none text-sm md:text-base" 
+                                className="w-full py-3.5 pl-4 pr-12 bg-transparent border-none text-gray-900 dark:text-slate-100 font-bold placeholder-gray-400 dark:placeholder-slate-500 transition-all outline-none text-sm md:text-base" 
                                 placeholder="Type a message..."
                             />
-                            <button
-                                type="submit"
-                                disabled={!input.trim() || !isConnected}
-                                className={`absolute right-1.5 top-1.5 bottom-1.5 md:right-2 md:top-2 md:bottom-2 ${isConnected ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-300 dark:bg-slate-700'} disabled:opacity-60 text-white p-2.5 md:p-3 rounded-xl transition-all shadow-lg shadow-indigo-200 dark:shadow-indigo-900/30 flex items-center justify-center group-hover:scale-105 active:scale-95`}
-                            >
-                                <Send className="w-4 h-4 md:w-5 md:h-5" />
-                            </button>
+                            <div className="absolute right-2 flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    className="p-1.5 text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 transition-colors hidden sm:block"
+                                    title="Emoji (Coming Soon)"
+                                >
+                                    <Smile className="w-5 h-5" />
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={!input.trim() || !isConnected}
+                                    className={`p-2.5 rounded-xl transition-all flex items-center justify-center ${
+                                        isConnected && input.trim()
+                                        ? 'bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/20 hover:scale-105 active:scale-95 cursor-pointer'
+                                        : 'bg-gray-200 dark:bg-slate-850 text-gray-400 dark:text-slate-600 cursor-not-allowed opacity-50'
+                                    }`}
+                                >
+                                    <Send className="w-4 h-4 md:w-4.5 md:h-4.5" />
+                                </button>
+                            </div>
                         </div>
                     </form>
                     <p className="text-center text-[8px] md:text-[9px] text-gray-400 dark:text-slate-500 font-bold uppercase tracking-widest mt-3 md:mt-4 opacity-50">

@@ -25,7 +25,7 @@ export default function AboutPage() {
             </section>
 
             {/* Mission Section */}
-            <section className="max-w-6xl mx-auto px-6 py-12 md:py-20">
+            <section className="max-w-7xl mx-auto px-6 py-12 md:py-20">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 md:gap-16 items-center">
                     <div>
                         <p className="text-indigo-600 font-bold text-xs md:text-sm uppercase tracking-widest mb-3">Our Mission</p>
@@ -62,7 +62,7 @@ export default function AboutPage() {
 
             {/* Values */}
             <section className="bg-white dark:bg-slate-900 py-12 md:py-20 border-t border-gray-100 dark:border-slate-800">
-                <div className="max-w-6xl mx-auto px-6">
+                <div className="max-w-7xl mx-auto px-6">
                     <div className="text-center mb-10 md:mb-14">
                         <p className="text-emerald-600 font-bold text-xs md:text-sm uppercase tracking-widest mb-3">Our Values</p>
                         <h2 className="text-3xl md:text-4xl font-black text-gray-900 dark:text-slate-100 tracking-tight">What We Stand For</h2>
@@ -87,7 +87,7 @@ export default function AboutPage() {
 
             {/* Stats */}
             <section className="py-12 md:py-20">
-                <div className="max-w-6xl mx-auto px-6">
+                <div className="max-w-7xl mx-auto px-6">
                     <div className="bg-gradient-to-br from-indigo-600 to-purple-700 rounded-3xl p-10 md:p-16 text-white shadow-2xl">
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
                             {[

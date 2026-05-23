@@ -5,13 +5,16 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon, UserCircle, ArrowLeft, BadgeCheck, Mail, Phone, Eye, Trash2, Loader2 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-
+import { useToast } from '../../../../context/ToastContext';
+import { useConfirm } from '../../../../context/ConfirmContext';
 const MapComponent = dynamic(() => import('../../../../components/MapComponent'), { ssr: false });
 
 function ListingDetailContent() {
     const params = useParams();
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { showToast } = useToast();
+    const { showConfirm } = useConfirm();
     const type = params.type;
     const id = params.id;
     const from = searchParams.get('from');
@@ -73,7 +76,12 @@ function ListingDetailContent() {
     }, [type, id]);
 
     const handleWithdraw = async () => {
-        if (!confirm('Withdraw your application? This cannot be undone.')) return;
+        if (!(await showConfirm({
+            title: 'Withdraw Application',
+            message: 'Withdraw your application? This cannot be undone.',
+            confirmText: 'Withdraw',
+            type: 'danger'
+        }))) return;
         const token = localStorage.getItem('access_token');
         if (!token) return;
         setWithdrawing(true);
@@ -87,7 +95,7 @@ function ListingDetailContent() {
             setActionMessage('Application withdrawn.');
         } catch (err: unknown) {
             const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-            alert(detail || 'Failed to withdraw application.');
+            showToast(detail || 'Failed to withdraw application.', 'error');
         } finally {
             setWithdrawing(false);
         }
@@ -125,13 +133,13 @@ function ListingDetailContent() {
     const handleChatNavigation = () => {
         const token = localStorage.getItem('access_token');
         if (!token) {
-            alert('You must be logged in to chat!');
+            showToast('You must be logged in to chat!', 'warning');
             router.push(`/login?redirect=/listing/${type}/${id}`);
             return;
         }
 
         if (!currentUser) {
-            alert('Please wait while we load your profile...');
+            showToast('Please wait while we load your profile...', 'info');
             return;
         }
 
@@ -191,7 +199,7 @@ function ListingDetailContent() {
                                 <span>{listing.location}</span>
                             </div>
                         </div>
-                        <span className="bg-indigo-50 text-indigo-700 px-4 py-1.5 md:py-2 rounded-full font-bold text-xs md:text-sm tracking-wide uppercase self-start">
+                        <span className="bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 px-4 py-1.5 md:py-2 rounded-full font-bold text-xs md:text-sm tracking-wide uppercase self-start">
                             {isJob ? 'Job' : 'Room'}
                         </span>
                     </div>
@@ -199,7 +207,7 @@ function ListingDetailContent() {
                     <div className="flex flex-wrap gap-3 md:gap-4 mb-8">
                         {isJob ? (
                             <>
-                                <div className="bg-blue-50 text-blue-800 px-4 py-2.5 md:py-3 rounded-xl flex items-center shadow-sm text-sm md:text-base">
+                                <div className="bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 px-4 py-2.5 md:py-3 rounded-xl flex items-center shadow-sm text-sm md:text-base">
                                     <Briefcase className="w-4 h-4 md:w-5 md:h-5 mr-2" />
                                     <span className="font-semibold">{listing.salary_range}</span>
                                 </div>
@@ -209,7 +217,7 @@ function ListingDetailContent() {
                             </>
                         ) : (
                             <>
-                                <div className="bg-emerald-50 text-emerald-800 px-4 py-2.5 md:py-3 rounded-xl flex items-center shadow-sm text-sm md:text-base">
+                                <div className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 px-4 py-2.5 md:py-3 rounded-xl flex items-center shadow-sm text-sm md:text-base">
                                     <Home className="w-4 h-4 md:w-5 md:h-5 mr-2" />
                                     <span className="font-semibold">${listing.price_per_week} / wk</span>
                                 </div>
@@ -222,14 +230,14 @@ function ListingDetailContent() {
 
                     <div className="flex flex-col lg:flex-row gap-10 mb-10">
                         <div className="flex-1 min-w-0">
-                            <h3 className="text-xl font-black text-gray-900 dark:text-slate-100 mb-3 border-b border-gray-100 dark:border-slate-800 pb-2 uppercase tracking-widest text-[10px] md:text-xs">Description</h3>
+                            <h3 className="font-black text-gray-900 dark:text-slate-100 mb-3 border-b border-gray-100 dark:border-slate-800 pb-2 uppercase tracking-widest text-[10px] md:text-xs">Description</h3>
                             <div 
                                 dangerouslySetInnerHTML={{ __html: listing.description?.replace(/\u00A0/g, ' ').replace(/&nbsp;/g, ' ') }} 
                                 className="prose max-w-none text-gray-700 dark:text-slate-300 leading-relaxed text-sm md:text-lg break-words overflow-hidden" 
                             />
                         </div>
                         <div className="w-full lg:w-80 shrink-0">
-                            <h3 className="text-xl font-black text-gray-900 dark:text-slate-100 mb-3 border-b border-gray-100 dark:border-slate-800 pb-2 uppercase tracking-widest text-[10px] md:text-xs">Location</h3>
+                            <h3 className="font-black text-gray-900 dark:text-slate-100 mb-3 border-b border-gray-100 dark:border-slate-800 pb-2 uppercase tracking-widest text-[10px] md:text-xs">Location</h3>
                             <div className="rounded-2xl overflow-hidden shadow-lg border border-gray-100 dark:border-slate-800 h-64">
                                 <MapComponent locationString={listing.location} />
                             </div>
@@ -281,7 +289,7 @@ function ListingDetailContent() {
                             <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-slate-100 mb-3">Amenities</h3>
                             <div className="flex flex-wrap gap-2">
                                 {listing.amenities.split(',').map((amenity: string, i: number) => (
-                                    <span key={i} className="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full text-xs md:text-sm font-medium">
+                                    <span key={i} className="bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 px-3 py-1 rounded-full text-xs md:text-sm font-medium">
                                         {amenity.trim()}
                                     </span>
                                 ))}

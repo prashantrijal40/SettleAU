@@ -7,6 +7,7 @@ import {
     Download, Calendar, Clock, Briefcase, DollarSign, BadgeCheck, ChevronDown,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useToast } from '../../../../../context/ToastContext';
 
 const slugify = (text: string) =>
     text.toLowerCase().replace(/[^\w\s-]/g, '').replace(/[-\s]+/g, '-').trim();
@@ -35,6 +36,7 @@ export default function ListingApplications() {
     const [loading, setLoading] = useState(true);
     const [expanded, setExpanded] = useState<Set<number>>(new Set());
     const router = useRouter();
+    const { showToast } = useToast();
 
     useEffect(() => {
         if (type !== 'job' && type !== 'room') {
@@ -73,7 +75,7 @@ export default function ListingApplications() {
             .then(() => {
                 setApplications(applications.map(app => app.id === appId ? { ...app, status } : app));
             })
-            .catch(() => alert('Failed to update status'));
+            .catch(() => showToast('Failed to update status', 'error'));
     };
 
     const toggleExpanded = (appId: number) => {

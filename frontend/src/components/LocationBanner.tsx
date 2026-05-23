@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from 'react';
 import { MapPin, X, Loader2 } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 interface LocationBannerProps {
     onLocationDetected: (locationName: string) => void;
@@ -11,6 +12,7 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
     const [loading, setLoading] = useState(false);
     const [detectedLocation, setDetectedLocation] = useState('');
     const [dismissed, setDismissed] = useState(false);
+    const { showToast } = useToast();
 
     useEffect(() => {
         // Check if user already dismissed or granted location
@@ -38,7 +40,7 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
         setLoading(true);
         
         if (!navigator.geolocation) {
-            alert('Geolocation is not supported by your browser.');
+            showToast('Geolocation is not supported by your browser.', 'error');
             setLoading(false);
             return;
         }
@@ -88,7 +90,7 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
             })
             .catch((error) => {
                 if (error.code === error.PERMISSION_DENIED) {
-                    alert('Location permission was denied. You can still search by typing a location.');
+                    showToast('Location permission was denied. You can still search by typing a location.', 'warning');
                     handleDismiss();
                 } else {
                     console.error('Geolocation error:', error);
@@ -111,44 +113,38 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
         onLocationDetected('');
     };
 
-    // Show detected location chip
-    if (detectedLocation && !showBanner) {
-        return (
-            <div className="bg-gradient-to-r from-emerald-500 to-teal-500 text-white px-5 py-3 flex items-center justify-center gap-3 text-sm font-semibold shadow-md">
-                <MapPin className="w-4 h-4 animate-bounce" />
-                <span>Showing listings near <strong>{detectedLocation}</strong></span>
-                <button
-                    onClick={handleClearLocation}
-                    className="ml-2 bg-white/20 hover:bg-white/30 px-3 py-1 rounded-full text-xs font-bold transition-all"
-                >
-                    Clear
-                </button>
-            </div>
-        );
-    }
-
-    if (!showBanner || dismissed) return null;
+    if (!showBanner || dismissed || detectedLocation) return null;
 
     return (
-        <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 text-white px-6 py-4 shadow-lg relative overflow-hidden">
+        <div className="fixed top-20 md:top-24 right-4 sm:right-8 w-[calc(100vw-2rem)] sm:w-96 bg-gradient-to-br from-indigo-600 via-purple-600 to-indigo-700 text-white p-5 rounded-2xl shadow-2xl z-[999] border border-white/10 animate-in fade-in slide-in-from-top-4 duration-300">
             {/* Subtle pattern */}
-            <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_30%_50%,white_1px,transparent_1px)] bg-[length:20px_20px]" />
+            <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_30%_50%,white_1px,transparent_1px)] bg-[length:20px_20px] rounded-2xl" />
             
-            <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 relative z-10">
-                <div className="flex items-center gap-3">
-                    <div className="bg-white/20 p-2.5 rounded-full backdrop-blur-sm">
-                        <MapPin className="w-5 h-5" />
+            <div className="relative z-10 flex flex-col gap-4">
+                <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <div className="bg-white/20 p-2.5 rounded-full backdrop-blur-sm shrink-0">
+                            <MapPin className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <p className="font-bold text-sm">Find jobs & rooms near you</p>
+                            <p className="text-white/80 text-xs mt-0.5">Enable location to see listings in your area</p>
+                        </div>
                     </div>
-                    <div>
-                        <p className="font-bold text-base">Find jobs & rooms near you</p>
-                        <p className="text-white/80 text-sm">Enable location to see listings in your area</p>
-                    </div>
+                    <button
+                        onClick={handleDismiss}
+                        aria-label="Dismiss banner"
+                        className="text-white/60 hover:text-white p-1.5 rounded-full hover:bg-white/10 transition-all shrink-0"
+                    >
+                        <X className="w-4 h-4" />
+                    </button>
                 </div>
+                
                 <div className="flex items-center gap-3">
                     <button
                         onClick={handleEnableLocation}
                         disabled={loading}
-                        className="bg-white text-indigo-700 hover:bg-indigo-50 font-bold px-6 py-2.5 rounded-xl transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 flex items-center gap-2 disabled:opacity-70"
+                        className="flex-grow bg-white text-indigo-700 hover:bg-indigo-50 font-bold py-2.5 rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 disabled:opacity-70 text-xs uppercase tracking-wider"
                     >
                         {loading ? (
                             <>
@@ -161,12 +157,6 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
                                 Enable Location
                             </>
                         )}
-                    </button>
-                    <button
-                        onClick={handleDismiss}
-                        className="text-white/60 hover:text-white p-2 rounded-full hover:bg-white/10 transition-all"
-                    >
-                        <X className="w-5 h-5" />
                     </button>
                 </div>
             </div>
