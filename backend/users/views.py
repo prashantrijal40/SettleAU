@@ -1,3 +1,5 @@
+import logging
+
 from rest_framework import generics, permissions
 from rest_framework.throttling import ScopedRateThrottle
 from .models import Message, SeekerProfile, CustomUser, RoomMessage, FeedPost, FeedLike, FeedComment
@@ -10,6 +12,8 @@ from .models import Notification
 from django.conf import settings
 from django.db import models
 from .models import FeedPostImage, FeedPostReport
+
+logger = logging.getLogger(__name__)
 
 class RegisterView(generics.CreateAPIView):
     queryset = CustomUser.objects.all()
@@ -381,15 +385,15 @@ class ProfileView(APIView):
             if user.profile_picture:
                 try:
                     user.profile_picture.delete(save=False)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning('Failed to delete previous profile picture for %s: %s', user.email, exc)
             user.profile_picture = request.FILES['profile_picture']
         elif str(request.data.get('remove_profile_picture', '')).lower() == 'true':
             if user.profile_picture:
                 try:
                     user.profile_picture.delete(save=False)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning('Failed to delete profile picture on remove for %s: %s', user.email, exc)
             user.profile_picture = None
 
         print(f"Profile update request for {user.email}: {request.data}")

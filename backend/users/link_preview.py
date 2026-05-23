@@ -5,11 +5,14 @@ just returns an empty dict, so message send never blocks on preview fetch.
 """
 from __future__ import annotations
 
+import logging
 import re
 from html.parser import HTMLParser
 from urllib.parse import urlparse, urljoin
 
 import requests
+
+logger = logging.getLogger(__name__)
 
 _URL_RE = re.compile(r'https?://[^\s<>"\'\)]+', re.IGNORECASE)
 _TIMEOUT = 4
@@ -29,7 +32,8 @@ def extract_first_url(text: str) -> str:
         return ""
     # Block private/internal targets to avoid SSRF
     host = parsed.hostname or ""
-    if host in ("localhost", "127.0.0.1", "0.0.0.0", "::1"):
+    # SSRF block-list (string equality check, not a network bind)
+    if host in ("localhost", "127.0.0.1", "0.0.0.0", "::1"):  # nosec B104
         return ""
     if host.endswith(".local") or host.endswith(".internal"):
         return ""
@@ -109,8 +113,8 @@ def fetch_preview(url: str) -> dict:
     parser = _MetaParser()
     try:
         parser.feed(html)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug('link preview HTML parse failed for %s: %s', url, exc)
 
     meta = parser.meta
     title = (
