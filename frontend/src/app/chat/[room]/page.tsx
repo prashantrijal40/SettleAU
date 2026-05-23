@@ -826,11 +826,14 @@ function ChatRoom() {
                                                 />
                                             ) : (
                                                 <div
-                                                    className={`relative w-8 h-8 rounded-xl flex items-center justify-center text-[10px] font-black shrink-0 shadow-md bg-gradient-to-br ${avatarGrad}`}
+                                                    className={`relative w-8 h-8 rounded-xl flex items-center justify-center text-[11px] font-extrabold shrink-0 shadow-md bg-gradient-to-br ${avatarGrad}`}
                                                     title={msg.sender}
                                                 >
-                                                    <UserIcon className="absolute inset-0 m-auto w-5 h-5 text-white/30" strokeWidth={2.5} aria-hidden="true" />
-                                                    <span className="relative">{getInitials(msg.sender)}</span>
+                                                    {getInitials(msg.sender) ? (
+                                                        <span className="text-white relative">{getInitials(msg.sender)}</span>
+                                                    ) : (
+                                                        <UserIcon className="w-4 h-4 text-white" strokeWidth={2} aria-hidden="true" />
+                                                    )}
                                                 </div>
                                             )}
 
@@ -1020,8 +1023,10 @@ function ChatRoom() {
 
                                                 {/* Message Info footer — hidden while grouped, revealed on hover for a clean stream */}
                                                 <div
-                                                    className={`flex items-center gap-1.5 mt-1 transition-all ${
-                                                        isGroupedWithPrev ? 'h-0 opacity-0 group-hover:h-auto group-hover:opacity-100 group-hover:mt-1' : ''
+                                                    className={`flex items-center gap-1.5 transition-all ${
+                                                        msg.likes_count && msg.likes_count > 0 ? 'mt-3.5' : 'mt-1'
+                                                    } ${
+                                                        isGroupedWithPrev ? `h-0 opacity-0 group-hover:h-auto group-hover:opacity-100 ${msg.likes_count && msg.likes_count > 0 ? 'group-hover:mt-3.5' : 'group-hover:mt-1'}` : ''
                                                     }`}
                                                 >
                                                     {!isGroupedWithPrev && (
