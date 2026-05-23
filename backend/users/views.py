@@ -479,7 +479,7 @@ def _serialize_feed_comment(comment, user):
 
 class FeedListCreateView(APIView):
     """GET: paginated feed. POST: create a new post."""
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get(self, request):
         try:
@@ -592,7 +592,7 @@ class FeedLikeToggleView(APIView):
 
 
 class FeedCommentListCreateView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get(self, request, pk):
         try:
