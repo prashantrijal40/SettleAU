@@ -62,10 +62,14 @@ export default function Chatbot() {
         setSending(true);
         try {
             const payload = next.filter(m => m !== WELCOME).slice(-20);
+            const token = localStorage.getItem('access_token');
             const res = await axios.post(
                 `${process.env.NEXT_PUBLIC_API_URL}/api/chatbot/`,
                 { messages: payload },
-                { timeout: 30000 },
+                { 
+                    timeout: 30000,
+                    headers: token ? { Authorization: `Bearer ${token}` } : {}
+                },
             );
             const reply = (res.data?.reply || '').trim() || "Sorry, I didn't catch that.";
             setMessages(prev => [...prev, { role: 'assistant', content: reply }]);

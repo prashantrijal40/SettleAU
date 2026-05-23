@@ -32,7 +32,7 @@ If a user asks for legal, medical, migration, or financial advice, remind them y
 
 class ChatbotView(APIView):
     """POST { messages: [{role: 'user'|'assistant', content: str}, ...] } → { reply: str }"""
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'chatbot'
 

@@ -53,9 +53,11 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <head>
-        <script
-          suppressHydrationWarning
+      <head />
+      <body className="min-h-full flex flex-col bg-gray-50 dark:bg-slate-950">
+        <Script
+          id="theme-init"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
@@ -69,8 +71,6 @@ export default function RootLayout({
             `,
           }}
         />
-      </head>
-      <body className="min-h-full flex flex-col bg-gray-50 dark:bg-slate-950">
         <Script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9923647366770519"
@@ -97,8 +97,9 @@ export default function RootLayout({
           </span>
         </a>
         <ClientChatbot />
-        <script
-          suppressHydrationWarning
+        <Script
+          id="service-worker-init"
+          strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               if ('serviceWorker' in navigator) {
