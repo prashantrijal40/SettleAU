@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { MessageCircle, X, Send, Loader2, Sparkles } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 
 type ChatMsg = { role: 'user' | 'assistant'; content: string };
 
@@ -12,6 +13,7 @@ const WELCOME: ChatMsg = {
 };
 
 export default function Chatbot() {
+    const pathname = usePathname();
     const [open, setOpen] = useState(false);
     const [messages, setMessages] = useState<ChatMsg[]>([WELCOME]);
     const [input, setInput] = useState('');
@@ -87,6 +89,11 @@ export default function Chatbot() {
         setMessages([WELCOME]);
         try { localStorage.removeItem(STORAGE_KEY); } catch {}
     };
+
+    const isChatPage = pathname && (pathname.startsWith('/chat/') || pathname.includes('/chat/'));
+    if (isChatPage) {
+        return null;
+    }
 
     return (
         <>
