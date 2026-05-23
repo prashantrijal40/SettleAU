@@ -260,7 +260,7 @@ function ChatRoom() {
                 console.error("Chat error:", data.error);
                 setActionMessage(`Error: ${data.error}`);
                 if (data.error === 'Authentication required') router.push('/login');
-            } else if (data.message) {
+            } else if (data.message || data.attachment) {
                 setMessages(prev => {
                     const exists = prev.some(m => 
                         m.message === data.message && 
