@@ -89,7 +89,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 is_seeker = str(user.id) == str(seeker_id)
                 is_owner = await self.is_listing_owner(listing_type, listing_id, user)
 
-                if not (is_seeker or is_owner or user.is_staff):
+                if not (is_seeker or is_owner or user.is_staff or user.is_superuser):
                     await self.close()
                     return
         except Exception as e:

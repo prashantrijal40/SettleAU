@@ -781,7 +781,7 @@ function ChatRoom() {
                         </div>
                     ) : (
                         messages.map((msg, idx) => {
-                            const isMe = msg.sender_id === myUserId || msg.sender === mySenderName;
+                            const isMe = msg.sender_id ? (msg.sender_id === myUserId) : (msg.sender === mySenderName);
                             const showSeparator = idx === 0 || (msg.timestamp && messages[idx - 1].timestamp && formatSeparatorDate(msg.timestamp) !== formatSeparatorDate(messages[idx - 1].timestamp));
                             const separatorDate = msg.timestamp ? formatSeparatorDate(msg.timestamp) : 'Today';
                             const avatarGrad = getAvatarGradient(msg.sender);
@@ -849,7 +849,7 @@ function ChatRoom() {
                                                             onClick={() => {
                                                                 setActiveMenuMessageId(prev => prev === msg.id ? null : msg.id!);
                                                             }}
-                                                            className="p-1.5 text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-all opacity-0 group-hover:opacity-100 max-md:opacity-70 focus:opacity-100 shrink-0 cursor-pointer"
+                                                            className="p-1.5 text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-all shrink-0 cursor-pointer"
                                                             title="Message Actions"
                                                         >
                                                             <MoreHorizontal className="w-4 h-4" />

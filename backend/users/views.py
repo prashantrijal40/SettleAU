@@ -102,8 +102,8 @@ class RoomHistoryView(APIView):
         }
 
     def get(self, request, room_name):
-        # 1. Staff bypass
-        if request.user.is_staff:
+        # 1. Staff/Superuser bypass
+        if request.user.is_staff or request.user.is_superuser:
             messages = RoomMessage.objects.select_related('sender').filter(room_name__contains=room_name).order_by('timestamp')
             return Response([self._serialize_history(msg, request) for msg in messages])
 
@@ -118,7 +118,7 @@ class RoomHistoryView(APIView):
         return Response([self._serialize_history(msg, request) for msg in messages])
 
     def delete(self, request, room_name):
-        if request.user.is_staff:
+        if request.user.is_staff or request.user.is_superuser:
             technical_name = room_name.split('--')[-1]
         else:
             technical_name, err = self._resolve_room(request, room_name)
