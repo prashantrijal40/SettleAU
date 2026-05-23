@@ -491,8 +491,8 @@ export default function FeedPage() {
                                     </div>
                                 )}
 
-                                <div className="flex items-center justify-between gap-2 md:gap-3 mt-4">
-                                     <div className="flex items-center gap-2 md:gap-3 shrink-0">
+                                <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
+                                     <div className="flex flex-wrap items-center gap-2 md:gap-3">
                                          <button
                                              type="button"
                                              onClick={() => fileRef.current?.click()}

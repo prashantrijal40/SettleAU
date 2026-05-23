@@ -2,8 +2,9 @@
 import { Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
-import { ChevronLeft, Send, MoreVertical, MessageSquare, ExternalLink, Trash2, Flag, Paperclip, Smile } from 'lucide-react';
+import { ChevronLeft, Send, MoreVertical, MessageSquare, ExternalLink, Trash2, Flag, Paperclip, Smile, X, Loader2 } from 'lucide-react';
 import { useConfirm } from '../../../context/ConfirmContext';
+import EmojiPicker from 'emoji-picker-react';
 
 const getAvatarGradient = (name: string) => {
     const colors = [
@@ -85,7 +86,7 @@ function ChatRoom() {
     const fromParam = searchParams.get('from');
     const { showConfirm } = useConfirm();
 
-    const [messages, setMessages] = useState<{sender: string, message: string, timestamp?: string}[]>([]);
+    const [messages, setMessages] = useState<{sender: string, message: string, timestamp?: string, attachment?: string}[]>([]);
     const [input, setInput] = useState('');
     const [roomTitle, setRoomTitle] = useState(titleFromSlug);
     const [isTitleLoading, setIsTitleLoading] = useState(!titleFromSlug);
@@ -96,11 +97,16 @@ function ChatRoom() {
     const [actionMessage, setActionMessage] = useState('');
     const [menuOpen, setMenuOpen] = useState(false);
     const [reportToast, setReportToast] = useState('');
+    const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+    const [attachment, setAttachment] = useState<File | null>(null);
+    const [isUploading, setIsUploading] = useState(false);
     const ws = useRef<WebSocket | null>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const bottomRef = useRef<HTMLDivElement>(null);
     const hasInitialScrolledRef = useRef(false);
     const menuRef = useRef<HTMLDivElement>(null);
+    const fileRef = useRef<HTMLInputElement>(null);
+    const emojiRef = useRef<HTMLDivElement>(null);
 
     // Derive listing route from the technical room name (e.g. "job_42_user_5" -> "/listing/job/42")
     const listingRoute = (() => {
@@ -113,6 +119,17 @@ function ChatRoom() {
         }
         return null;
     })();
+
+    // Close emoji picker when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (emojiRef.current && !emojiRef.current.contains(event.target as Node)) {
+                setShowEmojiPicker(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
     useEffect(() => {
         if (!menuOpen) return;
@@ -369,9 +386,44 @@ function ChatRoom() {
         };
     }, [connectWebSocket, isProfileLoading]);
 
-    const sendMessage = (e: React.FormEvent) => {
+    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files.length > 0) {
+            setAttachment(e.target.files[0]);
+        }
+    };
+
+    const sendMessage = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (input.trim() && ws.current && ws.current.readyState === WebSocket.OPEN) {
+        
+        if (!input.trim() && !attachment) return;
+        
+        if (attachment) {
+            // Upload via REST API
+            setIsUploading(true);
+            const fd = new FormData();
+            fd.append('message', input.trim());
+            fd.append('attachment', attachment);
+            
+            const token = localStorage.getItem('access_token');
+            try {
+                const res = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/chat/${roomName}/upload/`, fd, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'multipart/form-data'
+                    }
+                });
+                setInput('');
+                setAttachment(null);
+                if (fileRef.current) fileRef.current.value = '';
+                // Message will be received via WebSocket, but we can also optimistically update
+                // Or just rely on the WebSocket broadcast to avoid duplicates.
+            } catch (err: any) {
+                console.error('Upload failed', err);
+                setActionMessage('Failed to send image.');
+            } finally {
+                setIsUploading(false);
+            }
+        } else if (ws.current && ws.current.readyState === WebSocket.OPEN) {
             const newMessage = {
                 'message': input,
                 'sender': mySenderName
@@ -560,6 +612,15 @@ function ChatRoom() {
                                                     ? 'bg-gradient-to-br from-indigo-600 via-indigo-500 to-violet-500 text-white rounded-tr-none'
                                                     : 'bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/80 text-gray-800 dark:text-slate-100 rounded-tl-none'
                                                 }`}>
+                                                    {msg.attachment && (
+                                                        <a href={msg.attachment} target="_blank" rel="noopener noreferrer">
+                                                            <img 
+                                                                src={msg.attachment} 
+                                                                alt="Attachment" 
+                                                                className="max-w-[200px] sm:max-w-[300px] rounded-lg mb-2 cursor-zoom-in hover:opacity-90 transition-opacity border border-white/20" 
+                                                            />
+                                                        </a>
+                                                    )}
                                                     {msg.message}
                                                 </div>
                                                 <div className="flex items-center gap-1.5 mt-1">
@@ -587,11 +648,35 @@ function ChatRoom() {
 
                 {/* Modern Input Area */}
                 <div className="p-4 md:p-6 bg-white/90 dark:bg-slate-900/90 border-t border-gray-100/85 dark:border-slate-800/80 backdrop-blur-md">
-                    <form onSubmit={sendMessage} className="flex items-center gap-2 md:gap-3">
+                    {attachment && (
+                        <div className="mb-3 p-3 bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 inline-block relative shadow-sm">
+                            <button
+                                type="button"
+                                onClick={() => setAttachment(null)}
+                                className="absolute -top-2 -right-2 p-1 bg-rose-500 hover:bg-rose-600 text-white rounded-full shadow-md z-10 transition-colors"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                            <img 
+                                src={URL.createObjectURL(attachment)} 
+                                alt="Preview" 
+                                className="max-h-32 rounded-lg object-contain" 
+                            />
+                        </div>
+                    )}
+                    <form onSubmit={sendMessage} className="flex items-center gap-2 md:gap-3 relative">
+                        <input
+                            type="file"
+                            accept="image/*"
+                            ref={fileRef}
+                            className="hidden"
+                            onChange={handleFileSelect}
+                        />
                         <button
                             type="button"
-                            className="p-3 bg-gray-50/80 dark:bg-slate-800/50 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-400 dark:text-slate-500 rounded-xl transition-all shrink-0 hover:text-gray-600 dark:hover:text-slate-300 active:scale-95 border border-gray-100 dark:border-slate-800/40"
-                            title="Attachments (Coming Soon)"
+                            onClick={() => fileRef.current?.click()}
+                            className="p-3 bg-gray-50/80 dark:bg-slate-800/50 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-400 dark:text-slate-500 rounded-xl transition-all shrink-0 hover:text-indigo-600 dark:hover:text-indigo-400 active:scale-95 border border-gray-100 dark:border-slate-800/40 cursor-pointer"
+                            title="Add Image"
                         >
                             <Paperclip className="w-5 h-5" />
                         </button>
@@ -600,27 +685,37 @@ function ChatRoom() {
                                 type="text" 
                                 value={input}
                                 onChange={e => setInput(e.target.value)}
-                                className="w-full py-3.5 pl-4 pr-12 bg-transparent border-none text-gray-900 dark:text-slate-100 font-bold placeholder-gray-400 dark:placeholder-slate-500 transition-all outline-none text-sm md:text-base" 
+                                className="w-full py-3.5 pl-4 pr-24 bg-transparent border-none text-gray-900 dark:text-slate-100 font-bold placeholder-gray-400 dark:placeholder-slate-500 transition-all outline-none text-sm md:text-base" 
                                 placeholder="Type a message..."
                             />
                             <div className="absolute right-2 flex items-center gap-1.5">
-                                <button
-                                    type="button"
-                                    className="p-1.5 text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 transition-colors hidden sm:block"
-                                    title="Emoji (Coming Soon)"
-                                >
-                                    <Smile className="w-5 h-5" />
-                                </button>
+                                <div className="relative" ref={emojiRef}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowEmojiPicker(prev => !prev)}
+                                        className="p-1.5 text-gray-400 dark:text-slate-500 hover:text-amber-500 dark:hover:text-amber-400 transition-colors hidden sm:block cursor-pointer"
+                                        title="Emoji"
+                                    >
+                                        <Smile className="w-5 h-5" />
+                                    </button>
+                                    {showEmojiPicker && (
+                                        <div className="absolute bottom-12 right-0 z-50 shadow-2xl rounded-2xl">
+                                            <EmojiPicker 
+                                                onEmojiClick={(emojiData) => setInput(prev => prev + emojiData.emoji)} 
+                                            />
+                                        </div>
+                                    )}
+                                </div>
                                 <button
                                     type="submit"
-                                    disabled={!input.trim() || !isConnected}
+                                    disabled={(!input.trim() && !attachment) || !isConnected || isUploading}
                                     className={`p-2.5 rounded-xl transition-all flex items-center justify-center ${
-                                        isConnected && input.trim()
+                                        isConnected && (input.trim() || attachment) && !isUploading
                                         ? 'bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/20 hover:scale-105 active:scale-95 cursor-pointer'
                                         : 'bg-gray-200 dark:bg-slate-850 text-gray-400 dark:text-slate-600 cursor-not-allowed opacity-50'
                                     }`}
                                 >
-                                    <Send className="w-4 h-4 md:w-4.5 md:h-4.5" />
+                                    {isUploading ? <Loader2 className="w-4 h-4 md:w-4.5 md:h-4.5 animate-spin" /> : <Send className="w-4 h-4 md:w-4.5 md:h-4.5" />}
                                 </button>
                             </div>
                         </div>

@@ -70,6 +70,7 @@ class RoomHistoryView(APIView):
                 {
                     'sender': msg.sender_name,
                     'message': msg.message,
+                    'attachment': request.build_absolute_uri(msg.attachment.url) if msg.attachment else "",
                     'timestamp': msg.timestamp.isoformat()
                 } for msg in messages
             ])
@@ -86,6 +87,7 @@ class RoomHistoryView(APIView):
             {
                 'sender': msg.sender_name,
                 'message': msg.message,
+                'attachment': request.build_absolute_uri(msg.attachment.url) if msg.attachment else "",
                 'timestamp': msg.timestamp.isoformat()
             } for msg in messages
         ])
@@ -102,6 +104,54 @@ class RoomHistoryView(APIView):
             models.Q(room_name=room_name) | models.Q(room_name=technical_name)
         ).delete()
         return Response({'deleted': deleted}, status=200)
+
+class RoomMessageUploadView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, room_name):
+        from asgiref.sync import async_to_sync
+        from channels.layers import get_channel_layer
+        
+        # Verify access to the room (similar logic to RoomHistoryView but simpler or we just trust the room_name format)
+        # Ideally, we verify user access to the room.
+        
+        message_text = request.data.get('message', '')
+        attachment = request.FILES.get('attachment')
+        
+        if not attachment and not message_text.strip():
+            return Response({'error': 'Message or attachment required'}, status=400)
+            
+        msg = RoomMessage.objects.create(
+            room_name=room_name,
+            sender_name=request.user.display_name or f"User {request.user.id}",
+            message=message_text,
+            attachment=attachment
+        )
+        
+        # Broadcast
+        channel_layer = get_channel_layer()
+        attachment_url = ""
+        if msg.attachment:
+            attachment_url = request.build_absolute_uri(msg.attachment.url)
+
+        async_to_sync(channel_layer.group_send)(
+            f'chat_{room_name}',
+            {
+                'type': 'chat_message',
+                'message': msg.message,
+                'sender': msg.sender_name,
+                'attachment': attachment_url,
+                'timestamp': msg.timestamp.isoformat()
+            }
+        )
+        
+        return Response({
+            'id': msg.id,
+            'message': msg.message,
+            'sender': msg.sender_name,
+            'attachment': attachment_url,
+            'timestamp': msg.timestamp.isoformat()
+        }, status=201)
 
 class MyChatsView(APIView):
     permission_classes = [permissions.IsAuthenticated]

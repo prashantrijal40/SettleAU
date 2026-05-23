@@ -5,7 +5,7 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework import permissions
-from users.views import RegisterView, MessageCreateView, RoomHistoryView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView, ContactView, FeedListCreateView, FeedPostDetailView, FeedLikeToggleView, FeedCommentListCreateView, FeedCommentDetailView, FeedPostReportView, AdminReportListView, AdminReportActionView
+from users.views import RegisterView, MessageCreateView, RoomHistoryView, RoomMessageUploadView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView, ContactView, FeedListCreateView, FeedPostDetailView, FeedLikeToggleView, FeedCommentListCreateView, FeedCommentDetailView, FeedPostReportView, AdminReportListView, AdminReportActionView
 from users.social_auth import SocialLoginView
 from users.auth_views import PasswordResetRequestView, PasswordResetConfirmView
 from users.password_views import ChangePasswordView
@@ -85,6 +85,7 @@ urlpatterns = [
     path('api/messages/send/', MessageCreateView.as_view(), name='message-send'),
     path('api/chat/my-chats/', MyChatsView.as_view(), name='my-chats'),
     path('api/chat/<str:room_name>/history/', RoomHistoryView.as_view(), name='chat-history'),
+    path('api/chat/<str:room_name>/upload/', RoomMessageUploadView.as_view(), name='chat-upload'),
     path('api/profile/', ProfileView.as_view(), name='profile'),
     path('api/notifications/', NotificationView.as_view(), name='notifications'),
     path('api/notifications/<int:pk>/read/', NotificationView.as_view(), name='notification-read'),

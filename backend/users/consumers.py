@@ -216,13 +216,17 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     # Receive message from room group
     async def chat_message(self, event):
-        message = event['message']
-        sender = event['sender']
+        message = event.get('message', '')
+        sender = event.get('sender', '')
+        attachment = event.get('attachment', '')
+        timestamp = event.get('timestamp', '')
 
         # Send message to WebSocket
         await self.send(text_data=json.dumps({
             'message': message,
-            'sender': sender
+            'sender': sender,
+            'attachment': attachment,
+            'timestamp': timestamp
         }))
 
 class NotificationConsumer(AsyncWebsocketConsumer):

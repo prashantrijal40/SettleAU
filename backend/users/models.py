@@ -118,7 +118,8 @@ class Message(models.Model):
 class RoomMessage(models.Model):
     room_name = models.CharField(max_length=255, db_index=True)
     sender_name = models.CharField(max_length=255)
-    message = models.TextField()
+    message = models.TextField(blank=True, default="")
+    attachment = models.ImageField(upload_to='chat_attachments/', blank=True, null=True, validators=[validate_image_file])
     timestamp = models.DateTimeField(auto_now_add=True)
 
     class Meta:
