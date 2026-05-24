@@ -25,6 +25,23 @@ class HealthCheckMiddleware:
         return self.get_response(request)
 
 
+class CloudflareRemoteIpMiddleware:
+    """
+    Overwrites REMOTE_ADDR with CF-Connecting-IP if it exists.
+    This ensures that Django, DRF, and all other plugins see the real user's IP
+    rather than Cloudflare's proxy IPs.
+    """
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        cf_ip = request.META.get('HTTP_CF_CONNECTING_IP')
+        if cf_ip:
+            # Clean and set REMOTE_ADDR
+            request.META['REMOTE_ADDR'] = cf_ip.strip()
+        return self.get_response(request)
+
+
 class SecurityHeadersMiddleware:
     """
     Adds enterprise security headers to every response.
@@ -96,8 +113,7 @@ class RequestLoggingMiddleware:
         user = getattr(request, 'user', None)
         user_id = getattr(user, 'id', None) if user and getattr(user, 'is_authenticated', False) else 'anon'
 
-        # X-Forwarded-For for requests behind ALB/proxy
-        ip = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR', '?')
+        ip = request.META.get('REMOTE_ADDR', '?')
 
         logger.info(
             '%s %s %s user=%s ip=%s %.0fms',

@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from core.validators import validate_resume_file, validate_image_file
+from core.storages import PrivateMediaStorage
 
 class CustomUserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
@@ -104,6 +105,7 @@ class SeekerProfile(models.Model):
     user = models.OneToOneField(CustomUser, on_delete=models.CASCADE, related_name='seeker_profile')
     bio = models.TextField(blank=True)
     resume = models.FileField(
+        storage=PrivateMediaStorage(),
         upload_to='resumes/',
         blank=True,
         null=True,
@@ -127,7 +129,13 @@ class RoomMessage(models.Model):
     sender = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='room_messages')
     sender_name = models.CharField(max_length=255)
     message = models.TextField(blank=True, default="")
-    attachment = models.ImageField(upload_to='chat_attachments/', blank=True, null=True, validators=[validate_image_file])
+    attachment = models.ImageField(
+        storage=PrivateMediaStorage(),
+        upload_to='chat_attachments/',
+        blank=True,
+        null=True,
+        validators=[validate_image_file],
+    )
     timestamp = models.DateTimeField(auto_now_add=True)
     is_edited = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)

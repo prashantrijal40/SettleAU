@@ -127,6 +127,7 @@ SITE_ID = 1
 
 MIDDLEWARE = [
     'core.middleware.HealthCheckMiddleware',
+    'core.middleware.CloudflareRemoteIpMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',

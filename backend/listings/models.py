@@ -2,6 +2,7 @@ from django.db import models
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
+from core.storages import PrivateMediaStorage
 
 from django.utils.text import slugify
 import logging
@@ -107,7 +108,12 @@ class JobApplication(models.Model):
     status = models.CharField(max_length=20, default='Pending')
     # Application details
     cover_letter = models.TextField(blank=True, default='')
-    resume = models.FileField(upload_to='resumes/', blank=True, null=True)
+    resume = models.FileField(
+        storage=PrivateMediaStorage(),
+        upload_to='resumes/',
+        blank=True,
+        null=True,
+    )
     phone = models.CharField(max_length=32, blank=True, default='')
     contact_email = models.EmailField(blank=True, default='')
     years_experience = models.CharField(max_length=32, blank=True, default='')

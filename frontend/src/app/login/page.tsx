@@ -44,8 +44,20 @@ function LoginForm() {
             setMessage('Login successful! Redirecting...');
             setIsError(false);
             setTimeout(() => router.push(redirectUrl), 1000);
-        } catch (err) {
-            setMessage('Invalid email or password.');
+        } catch (err: any) {
+            if (err.response) {
+                if (err.response.status === 403) {
+                    setMessage('Request blocked (possibly by Cloudflare Security or WAF).');
+                } else if (err.response.status === 429) {
+                    setMessage('Too many login attempts. Please try again later.');
+                } else if (err.response.data && err.response.data.detail) {
+                    setMessage(err.response.data.detail);
+                } else {
+                    setMessage('Invalid email or password.');
+                }
+            } else {
+                setMessage('Connection error. Please try again later.');
+            }
             setIsError(true);
         }
     };
