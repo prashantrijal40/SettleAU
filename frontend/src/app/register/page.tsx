@@ -4,6 +4,7 @@ import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import { Mail, Lock, UserPlus, CheckCircle2, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
+import { isPasswordStrong, checkPasswordStrength } from '../../lib/validation';
 
 // --- SVG Icons for Social Buttons ---
 const GoogleIcon = () => (
@@ -34,8 +35,8 @@ export default function Register() {
 
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (password.length < 8) {
-            setMessage('Password must be at least 8 characters.');
+        if (!isPasswordStrong(password)) {
+            setMessage('Password must be at least 8 characters and include an uppercase letter, lowercase letter, and number.');
             setIsError(true);
             return;
         }
@@ -169,6 +170,24 @@ export default function Register() {
                                 {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                             </button>
                         </div>
+                        {password.length > 0 && (() => {
+                            const s = checkPasswordStrength(password);
+                            return (
+                                <div className="mt-2 grid grid-cols-2 gap-1">
+                                    {([
+                                        { label: '8+ characters', met: s.length },
+                                        { label: 'Uppercase letter', met: s.uppercase },
+                                        { label: 'Lowercase letter', met: s.lowercase },
+                                        { label: 'Number', met: s.digit },
+                                    ] as const).map(({ label, met }) => (
+                                        <div key={label} className={`flex items-center gap-1.5 text-xs font-medium ${met ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-400 dark:text-slate-500'}`}>
+                                            <span className={`w-2 h-2 rounded-full flex-shrink-0 ${met ? 'bg-emerald-500' : 'bg-gray-200 dark:bg-slate-700'}`} />
+                                            {label}
+                                        </div>
+                                    ))}
+                                </div>
+                            );
+                        })()}
                     </div>
                     <div>
                         <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Confirm Password</label>

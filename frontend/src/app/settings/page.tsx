@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useProfile } from '../../hooks/useProfile';
+import { validateAustralianPhone, validateMaxLength, isPasswordStrong, trimFormData } from '../../lib/validation';
 
 export default function SettingsPage() {
     const router = useRouter();
@@ -66,10 +67,24 @@ export default function SettingsPage() {
     // Legacy statusMessage effect removed
 
     const handleSaveProfile = async () => {
+        const trimmed = trimFormData(formData as Record<string, unknown>) as typeof formData;
+
+        const phoneError = trimmed.phone_number ? validateAustralianPhone(trimmed.phone_number) : null;
+        const firstNameError = validateMaxLength(trimmed.first_name || '', 150, 'First name');
+        const lastNameError = validateMaxLength(trimmed.last_name || '', 150, 'Last name');
+        const displayNameError = validateMaxLength(trimmed.display_name || '', 150, 'Display name');
+        const locationError = validateMaxLength(trimmed.location || '', 255, 'Location');
+        const companyError = validateMaxLength(trimmed.company_name || '', 255, 'Company name');
+        const firstError = phoneError || firstNameError || lastNameError || displayNameError || locationError || companyError;
+        if (firstError) {
+            showToast(firstError, 'error');
+            return;
+        }
+
         setSaveLoading(true);
         try {
             const token = localStorage.getItem('access_token');
-            const res = await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, formData, {
+            const res = await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, trimmed, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             const updatedProfile = {
@@ -93,8 +108,8 @@ export default function SettingsPage() {
     };
 
     const handleChangePassword = async () => {
-        if (pwdNew.length < 8) {
-            showToast('New password must be at least 8 characters.', 'error');
+        if (!isPasswordStrong(pwdNew)) {
+            showToast('Password must be at least 8 characters and include an uppercase letter, lowercase letter, and number.', 'error');
             return;
         }
         if (pwdNew !== pwdConfirm) {
@@ -157,24 +172,24 @@ export default function SettingsPage() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-gray-900 dark:text-slate-100 font-bold mb-2 text-xs md:text-sm">First Name</label>
-                                    <input type="text" value={formData.first_name} onChange={e => setFormData({...formData, first_name: e.target.value})} className="w-full p-3 md:p-4 bg-gray-50 dark:bg-slate-950 border-none rounded-xl md:rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 text-sm md:text-base" placeholder="First Name" />
+                                    <input type="text" value={formData.first_name} onChange={e => setFormData({...formData, first_name: e.target.value})} maxLength={150} className="w-full p-3 md:p-4 bg-gray-50 dark:bg-slate-950 border-none rounded-xl md:rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 text-sm md:text-base" placeholder="First Name" />
                                 </div>
                                 <div>
                                     <label className="block text-gray-900 dark:text-slate-100 font-bold mb-2 text-xs md:text-sm">Last Name</label>
-                                    <input type="text" value={formData.last_name} onChange={e => setFormData({...formData, last_name: e.target.value})} className="w-full p-3 md:p-4 bg-gray-50 dark:bg-slate-950 border-none rounded-xl md:rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 text-sm md:text-base" placeholder="Last Name" />
+                                    <input type="text" value={formData.last_name} onChange={e => setFormData({...formData, last_name: e.target.value})} maxLength={150} className="w-full p-3 md:p-4 bg-gray-50 dark:bg-slate-950 border-none rounded-xl md:rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 text-sm md:text-base" placeholder="Last Name" />
                                 </div>
                             </div>
                             <div>
                                 <label className="block text-gray-900 dark:text-slate-100 font-bold mb-2 text-xs md:text-sm">Display Name</label>
-                                <input type="text" value={formData.display_name} onChange={e => setFormData({...formData, display_name: e.target.value})} className="w-full p-3 md:p-4 bg-gray-50 dark:bg-slate-950 border-none rounded-xl md:rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 text-sm md:text-base" placeholder="Username" />
+                                <input type="text" value={formData.display_name} onChange={e => setFormData({...formData, display_name: e.target.value})} maxLength={150} className="w-full p-3 md:p-4 bg-gray-50 dark:bg-slate-950 border-none rounded-xl md:rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 text-sm md:text-base" placeholder="Username" />
                             </div>
                             <div>
                                 <label className="block text-gray-900 dark:text-slate-100 font-bold mb-2 text-xs md:text-sm">Organisation / Company Name</label>
-                                <input type="text" value={formData.company_name} onChange={e => setFormData({...formData, company_name: e.target.value})} className="w-full p-3 md:p-4 bg-gray-50 dark:bg-slate-950 border-none rounded-xl md:rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 text-sm md:text-base" placeholder="Company Ltd." />
+                                <input type="text" value={formData.company_name} onChange={e => setFormData({...formData, company_name: e.target.value})} maxLength={255} className="w-full p-3 md:p-4 bg-gray-50 dark:bg-slate-950 border-none rounded-xl md:rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 text-sm md:text-base" placeholder="Company Ltd." />
                             </div>
                             <div>
                                 <label className="block text-gray-900 dark:text-slate-100 font-bold mb-2 text-xs md:text-sm">Location</label>
-                                <input type="text" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})} className="w-full p-3 md:p-4 bg-gray-50 dark:bg-slate-950 border-none rounded-xl md:rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 text-sm md:text-base" placeholder="Darwin, NT" />
+                                <input type="text" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})} maxLength={255} className="w-full p-3 md:p-4 bg-gray-50 dark:bg-slate-950 border-none rounded-xl md:rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 text-sm md:text-base" placeholder="Darwin, NT" />
                             </div>
                         </div>
 
@@ -198,7 +213,7 @@ export default function SettingsPage() {
 
                             <div>
                                 <label className="block text-gray-900 dark:text-slate-100 font-bold mb-2 text-xs md:text-sm">Phone Number</label>
-                                <input type="text" value={formData.phone_number} onChange={e => setFormData({...formData, phone_number: e.target.value})} className="w-full p-3 md:p-4 bg-gray-50 dark:bg-slate-950 border-none rounded-xl md:rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 text-sm md:text-base" placeholder="+61 XXX XXX XXX" />
+                                <input type="tel" value={formData.phone_number} onChange={e => setFormData({...formData, phone_number: e.target.value})} maxLength={20} className="w-full p-3 md:p-4 bg-gray-50 dark:bg-slate-950 border-none rounded-xl md:rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all font-bold text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 text-sm md:text-base" placeholder="+61 412 345 678 or 04xx xxx xxx" />
                                 <div className="flex items-center mt-3">
                                     <input type="checkbox" id="show_phone" checked={formData.show_phone} onChange={e => setFormData({...formData, show_phone: e.target.checked})} className="w-4 h-4 md:w-5 md:h-5 rounded border-gray-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500" />
                                     <label htmlFor="show_phone" className="ml-2 text-xs md:text-sm text-gray-900 dark:text-slate-100 font-bold">Show phone publicly on listings</label>

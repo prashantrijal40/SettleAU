@@ -5,9 +5,20 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon, UserCircle, ArrowLeft, BadgeCheck, Mail, Phone, Eye, Trash2, Loader2, Share2, X, Copy, Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
+import DOMPurify from 'dompurify';
 import { useToast } from '../../../../context/ToastContext';
 import { useConfirm } from '../../../../context/ConfirmContext';
 const MapComponent = dynamic(() => import('../../../../components/MapComponent'), { ssr: false });
+
+function sanitizeListingHtml(html: string | undefined): string {
+    if (!html) return '';
+    const cleaned = html.replace(/ /g, ' ').replace(/&nbsp;/g, ' ');
+    if (typeof window === 'undefined') return cleaned;
+    return DOMPurify.sanitize(cleaned, {
+        ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 's', 'b', 'i', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'blockquote', 'a', 'span'],
+        ALLOWED_ATTR: ['href', 'title', 'rel', 'class'],
+    });
+}
 
 function ListingDetailContent() {
     const params = useParams();
@@ -324,7 +335,7 @@ function ListingDetailContent() {
                                         Description
                                     </h2>
                                     <div 
-                                        dangerouslySetInnerHTML={{ __html: listing.description?.replace(/\u00A0/g, ' ').replace(/&nbsp;/g, ' ') }} 
+                                        dangerouslySetInnerHTML={{ __html: sanitizeListingHtml(listing.description) }} 
                                         className="prose dark:prose-invert max-w-none text-gray-700 dark:text-slate-300 leading-relaxed text-sm md:text-base break-words space-y-4" 
                                     />
                                 </div>

@@ -54,6 +54,7 @@ export default function Footer() {
                             <li><Link href="/contact" className="text-gray-400 hover:text-white transition-colors text-sm flex items-center group"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-3 opacity-0 group-hover:opacity-100 transition-opacity"></span>Contact</Link></li>
                             <li><Link href="/privacy" className="text-gray-400 hover:text-white transition-colors text-sm flex items-center group"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-3 opacity-0 group-hover:opacity-100 transition-opacity"></span>Privacy Policy</Link></li>
                             <li><Link href="/terms" className="text-gray-400 hover:text-white transition-colors text-sm flex items-center group"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-3 opacity-0 group-hover:opacity-100 transition-opacity"></span>Terms of Service</Link></li>
+                            <li><Link href="/help" className="text-gray-400 hover:text-white transition-colors text-sm flex items-center group"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-3 opacity-0 group-hover:opacity-100 transition-opacity"></span>Help Center</Link></li>
                         </ul>
                     </div>
 

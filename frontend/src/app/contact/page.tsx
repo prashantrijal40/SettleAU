@@ -208,6 +208,7 @@ function ContactContent() {
                                                     value={formData.name}
                                                     onChange={e => setFormData({ ...formData, name: e.target.value })}
                                                     placeholder="John Doe"
+                                                    maxLength={200}
                                                     className="w-full pl-11 pr-4 py-3.5 border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 rounded-xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 text-sm text-gray-900 dark:text-slate-100 font-medium placeholder-gray-400 dark:placeholder-slate-500 transition-all outline-none"
                                                 />
                                             </div>

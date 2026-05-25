@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useProfile } from '../../hooks/useProfile';
+import { validateAustralianPhone, validateMaxLength } from '../../lib/validation';
 
 const ALLOWED_TABS = ['listings', 'applications', 'room-applications', 'received', 'saved', 'reports'] as const;
 type TabId = typeof ALLOWED_TABS[number];
@@ -75,6 +76,8 @@ function ProfileDashboardContent() {
     }, [swrProfile]);
 
     const handleSaveBio = async () => {
+        const bioError = validateMaxLength(bioText, 5000, 'Bio');
+        if (bioError) { showToast(bioError, 'error'); return; }
         try {
             const token = localStorage.getItem('access_token');
             await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, {
@@ -94,6 +97,13 @@ function ProfileDashboardContent() {
     };
 
     const handleSaveContact = async () => {
+        const phoneError = contactForm.phone_number.trim() ? validateAustralianPhone(contactForm.phone_number.trim()) : null;
+        const locationError = validateMaxLength(contactForm.location, 255, 'Location');
+        const companyError = validateMaxLength(contactForm.company_name, 255, 'Company name');
+        if (phoneError || locationError || companyError) {
+            showToast((phoneError || locationError || companyError) as string, 'error');
+            return;
+        }
         try {
             const token = localStorage.getItem('access_token');
             await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, {
@@ -567,11 +577,12 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                         <textarea
                                             value={bioText}
                                             onChange={e => setBioText(e.target.value)}
-                                            maxLength={1000}
+                                            maxLength={5000}
                                             rows={4}
                                             className="w-full p-3 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 rounded-xl text-sm text-gray-900 dark:text-slate-100 placeholder-gray-400 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:outline-none transition-shadow"
                                             placeholder="Write a brief introduction about yourself..."
                                         />
+                                        <p className="text-right text-xs text-gray-400 dark:text-slate-500 -mt-1">{bioText.length} / 5000</p>
                                         <div className="flex justify-end gap-2">
                                             <button 
                                                 onClick={() => setIsEditingBio(false)}
@@ -616,6 +627,7 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                                 type="text"
                                                 value={contactForm.company_name}
                                                 onChange={e => setContactForm({ ...contactForm, company_name: e.target.value })}
+                                                maxLength={255}
                                                 className="w-full p-2.5 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 rounded-xl text-sm text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
                                                 placeholder="e.g. Acme Agency"
                                             />
@@ -623,11 +635,12 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase mb-1">Phone Number</label>
                                             <input
-                                                type="text"
+                                                type="tel"
                                                 value={contactForm.phone_number}
                                                 onChange={e => setContactForm({ ...contactForm, phone_number: e.target.value })}
+                                                maxLength={20}
                                                 className="w-full p-2.5 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 rounded-xl text-sm text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
-                                                placeholder="e.g. +61 400 000 000"
+                                                placeholder="+61 412 345 678 or 04xx xxx xxx"
                                             />
                                         </div>
                                         <div>
@@ -636,6 +649,7 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                                 type="text"
                                                 value={contactForm.location}
                                                 onChange={e => setContactForm({ ...contactForm, location: e.target.value })}
+                                                maxLength={255}
                                                 className="w-full p-2.5 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 rounded-xl text-sm text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
                                                 placeholder="e.g. Sydney, NSW"
                                             />

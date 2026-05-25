@@ -1,6 +1,7 @@
 from django.http import HttpResponse
 import csv
 from rest_framework import viewsets, permissions
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.decorators import action
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -223,6 +224,15 @@ from .permissions import IsOwnerOrReadOnly
 class JobViewSet(viewsets.ModelViewSet):
     serializer_class = JobSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
+
+    def get_throttles(self):
+        if self.action == 'create':
+            self.throttle_scope = 'listing_create'
+            return [ScopedRateThrottle()]
+        if self.action == 'apply':
+            self.throttle_scope = 'application'
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
 
     def get_queryset(self):
         image_prefetch = Prefetch('images', queryset=ListingImage.objects.all(), to_attr='prefetched_images')
@@ -707,6 +717,15 @@ class UpdateRoomApplicationStatusView(APIView):
 class RoomViewSet(viewsets.ModelViewSet):
     serializer_class = RoomSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
+
+    def get_throttles(self):
+        if self.action == 'create':
+            self.throttle_scope = 'listing_create'
+            return [ScopedRateThrottle()]
+        if self.action == 'apply':
+            self.throttle_scope = 'application'
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
 
     def get_queryset(self):
         image_prefetch = Prefetch('images', queryset=ListingImage.objects.all(), to_attr='prefetched_images')

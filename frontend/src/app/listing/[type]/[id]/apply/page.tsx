@@ -6,6 +6,7 @@ import {
     ArrowLeft, Briefcase, Home, Send, Loader2, CheckCircle2, AlertCircle,
     Mail, Phone, Upload, Calendar, FileText, Clock, DollarSign, BadgeInfo,
 } from 'lucide-react';
+import { validateAustralianPhone, validateMaxLength, validateFutureDate } from '../../../../../lib/validation';
 
 function ApplyContent() {
     const params = useParams();
@@ -72,8 +73,23 @@ function ApplyContent() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
-        setSubmitting(true);
 
+        const phoneError = phone.trim() ? validateAustralianPhone(phone.trim()) : null;
+        if (phoneError) { setError(phoneError); return; }
+
+        if (isJob) {
+            const clError = validateMaxLength(coverLetter, 3000, 'Cover letter');
+            if (clError) { setError(clError); return; }
+            const dateError = availableStart ? validateFutureDate(availableStart, 'Available start date') : null;
+            if (dateError) { setError(dateError); return; }
+        } else {
+            const msgError = validateMaxLength(message, 3000, 'Message');
+            if (msgError) { setError(msgError); return; }
+            const dateError = moveInDate ? validateFutureDate(moveInDate, 'Move-in date') : null;
+            if (dateError) { setError(dateError); return; }
+        }
+
+        setSubmitting(true);
         const token = localStorage.getItem('access_token');
         if (!token) {
             router.push(`/login?redirect=/listing/${type}/${id}/apply`);
@@ -231,7 +247,7 @@ function ApplyContent() {
                                 <label className={labelCls}>Phone</label>
                                 <div className="relative">
                                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-slate-500" />
-                                    <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="04xx xxx xxx" className={inputWithIconCls} />
+                                    <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+61 412 345 678 or 04xx xxx xxx" maxLength={20} className={inputWithIconCls} />
                                 </div>
                             </div>
                         </div>
@@ -250,8 +266,10 @@ function ApplyContent() {
                                     onChange={e => setCoverLetter(e.target.value)}
                                     placeholder="I'm excited to apply for this role because..."
                                     rows={6}
+                                    maxLength={3000}
                                     className={`${inputCls} resize-y min-h-[140px]`}
                                 />
+                                <p className="text-right text-xs text-gray-400 dark:text-slate-500 mt-1">{coverLetter.length} / 3000</p>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -305,8 +323,10 @@ function ApplyContent() {
                                     onChange={e => setMessage(e.target.value)}
                                     placeholder="Hi, I'm a quiet professional looking for a long-term place..."
                                     rows={5}
+                                    maxLength={3000}
                                     className={`${inputCls} resize-y min-h-[120px]`}
                                 />
+                                <p className="text-right text-xs text-gray-400 dark:text-slate-500 mt-1">{message.length} / 3000</p>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -314,7 +334,7 @@ function ApplyContent() {
                                     <label className={labelCls}>Occupation</label>
                                     <div className="relative">
                                         <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-slate-500" />
-                                        <input type="text" value={occupation} onChange={e => setOccupation(e.target.value)} placeholder="Software Engineer" className={inputWithIconCls} />
+                                        <input type="text" value={occupation} onChange={e => setOccupation(e.target.value)} placeholder="Software Engineer" maxLength={120} className={inputWithIconCls} />
                                     </div>
                                 </div>
                                 <div>

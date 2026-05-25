@@ -407,6 +407,11 @@ REST_FRAMEWORK = {
         'contact': '5/hour',
         'chatbot': '30/hour',
         'register': '5/hour',
+        'feed_post': '10/minute',
+        'feed_comment': '20/minute',
+        'chat_message': '30/minute',
+        'listing_create': '10/hour',
+        'application': '10/hour',
     },
 }
 
@@ -440,3 +445,7 @@ SOCIALACCOUNT_PROVIDERS = {
         }
     }
 }
+
+# ── Upload size limits ────────────────────────────────────────────────
+DATA_UPLOAD_MAX_MEMORY_SIZE = 15 * 1024 * 1024   # 15 MB total form data
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024   # 10 MB single file in memory

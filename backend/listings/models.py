@@ -37,7 +37,7 @@ class BaseListing(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='%(class)ss')
     title = models.CharField(max_length=255)
     slug = models.SlugField(max_length=300, unique=True, blank=True, null=True)
-    description = models.TextField()
+    description = models.TextField(max_length=10000)
     location = models.CharField(max_length=255, db_index=True)
     latitude = models.FloatField(blank=True, null=True)
     longitude = models.FloatField(blank=True, null=True)
@@ -80,7 +80,7 @@ class JobListing(BaseListing):
     ]
     salary_range = models.CharField(max_length=100)
     job_type = models.CharField(max_length=2, choices=EMPLOYMENT_TYPES, default='FT', db_index=True)
-    requirements = models.TextField()
+    requirements = models.TextField(max_length=5000)
     images = GenericRelation('ListingImage', object_id_field='object_id', content_type_field='content_type')
 
 class RoomListing(BaseListing):
@@ -107,7 +107,7 @@ class JobApplication(models.Model):
     applied_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, default='Pending')
     # Application details
-    cover_letter = models.TextField(blank=True, default='')
+    cover_letter = models.TextField(blank=True, default='', max_length=3000)
     resume = models.FileField(
         storage=PrivateMediaStorage(),
         upload_to='resumes/',
@@ -128,7 +128,7 @@ class RoomApplication(models.Model):
     applied_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, default='Pending')
     # Application details
-    message = models.TextField(blank=True, default='', help_text='Why the applicant is a good fit')
+    message = models.TextField(blank=True, default='', max_length=3000, help_text='Why the applicant is a good fit')
     phone = models.CharField(max_length=32, blank=True, default='')
     contact_email = models.EmailField(blank=True, default='')
     occupation = models.CharField(max_length=120, blank=True, default='')

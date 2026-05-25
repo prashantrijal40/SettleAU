@@ -9,6 +9,7 @@ import {
     CheckCircle2, X, Loader2, ChevronLeft, ChevronRight, Trash2, FilePlus2, Pencil
 } from 'lucide-react';
 import { useConfirm } from '../../context/ConfirmContext';
+import { validateRequired, validateMaxLength } from '../../lib/validation';
 import 'react-quill-new/dist/quill.snow.css';
 
 const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
@@ -499,6 +500,18 @@ function PostForm({ editId, editType, draftId, isEdit }: {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        const titleError = validateRequired(title, 'Title') || validateMaxLength(title, 255, 'Title');
+        const locationError = validateRequired(location, 'Location') || validateMaxLength(location, 255, 'Location');
+        const descPlainLength = (description || '').replace(/<[^>]*>/g, '').length;
+        const descError = descPlainLength > 10000 ? 'Description cannot exceed 10,000 characters.' : null;
+        const reqsError = adCategory === 'job' ? validateMaxLength(requirements, 5000, 'Requirements') : null;
+        const firstError = titleError || locationError || descError || reqsError;
+        if (firstError) {
+            setMessage(firstError);
+            return;
+        }
+
         setMessage('Submitting...');
         setSubmitting(true);
 
@@ -616,6 +629,7 @@ function PostForm({ editId, editType, draftId, isEdit }: {
                                         value={title}
                                         onChange={e => setTitle(e.target.value)}
                                         required
+                                        maxLength={255}
                                         placeholder={adCategory === 'job' ? "e.g. Senior Frontend Developer" : "e.g. Spacious Studio Apartment"}
                                         className={`${inputFieldClass} pl-11 md:pl-12`}
                                     />
@@ -640,6 +654,7 @@ function PostForm({ editId, editType, draftId, isEdit }: {
                                         value={location}
                                         onChange={e => setLocation(e.target.value)}
                                         required
+                                        maxLength={255}
                                         placeholder="City, Suburb, or exact address"
                                         className={`${inputFieldClass} pl-11 md:pl-12`}
                                     />

@@ -104,7 +104,7 @@ class EmployerProfile(models.Model):
 
 class SeekerProfile(models.Model):
     user = models.OneToOneField(CustomUser, on_delete=models.CASCADE, related_name='seeker_profile')
-    bio = models.TextField(blank=True)
+    bio = models.TextField(blank=True, max_length=5000)
     resume = models.FileField(
         storage=PrivateMediaStorage(),
         upload_to='resumes/',
@@ -119,7 +119,7 @@ class SeekerProfile(models.Model):
 class Message(models.Model):
     sender = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='sent_messages')
     receiver = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='received_messages')
-    content = models.TextField()
+    content = models.TextField(max_length=4000)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -129,7 +129,7 @@ class RoomMessage(models.Model):
     room_name = models.CharField(max_length=255, db_index=True)
     sender = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='room_messages')
     sender_name = models.CharField(max_length=255)
-    message = models.TextField(blank=True, default="")
+    message = models.TextField(blank=True, default="", max_length=4000)
     attachment = models.ImageField(
         storage=PrivateMediaStorage(),
         upload_to='chat_attachments/',
@@ -176,7 +176,7 @@ class Notification(models.Model):
 class FeedPost(models.Model):
     """Community feed post — text and optional image, by any authenticated user."""
     author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='feed_posts')
-    content = models.TextField()
+    content = models.TextField(max_length=4000)
     is_anonymous = models.BooleanField(default=False)
     is_hidden = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
@@ -201,7 +201,7 @@ class FeedPostImage(models.Model):
 class FeedPostReport(models.Model):
     post = models.ForeignKey(FeedPost, on_delete=models.CASCADE, related_name='reports')
     reporter = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='feed_reports')
-    reason = models.TextField()
+    reason = models.TextField(max_length=1000)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     is_resolved = models.BooleanField(default=False)
 
@@ -224,7 +224,7 @@ class FeedLike(models.Model):
 class FeedComment(models.Model):
     post = models.ForeignKey(FeedPost, on_delete=models.CASCADE, related_name='comments')
     author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='feed_comments')
-    content = models.TextField()
+    content = models.TextField(max_length=1000)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:

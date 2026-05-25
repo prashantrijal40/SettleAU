@@ -3,6 +3,7 @@ import { useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import axios from 'axios';
 import { Lock, ArrowRight, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { isPasswordStrong, checkPasswordStrength } from '../../lib/validation';
 
 function ResetPasswordForm() {
     const searchParams = useSearchParams();
@@ -18,6 +19,11 @@ function ResetPasswordForm() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!isPasswordStrong(password)) {
+            setMessage('Password must be at least 8 characters and include an uppercase letter, lowercase letter, and number.');
+            setIsError(true);
+            return;
+        }
         if (password !== confirmPassword) {
             setMessage('Passwords do not match.');
             setIsError(true);

@@ -132,6 +132,8 @@ class RoomHistoryView(APIView):
 
 class RoomMessageUploadView(APIView):
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'chat_message'
 
     def post(self, request, room_name):
         from asgiref.sync import async_to_sync
@@ -143,6 +145,8 @@ class RoomMessageUploadView(APIView):
 
         if not attachment and not message_text.strip():
             return Response({'error': 'Message or attachment required'}, status=400)
+        if len(message_text) > 4000:
+            return Response({'error': 'Message cannot exceed 4000 characters.'}, status=400)
 
         msg = RoomMessage.objects.create(
             room_name=room_name,
@@ -368,17 +372,64 @@ class ProfileView(APIView):
         })
 
     def put(self, request):
+        from core.validators import validate_australian_phone, sanitize_html
+        from django.core.validators import validate_email as dj_validate_email
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
         user = request.user
         old_contact_email = user.contact_email
 
-        user.first_name = request.data.get('first_name', user.first_name)
-        user.last_name = request.data.get('last_name', user.last_name)
-        user.display_name = request.data.get('display_name', user.display_name)
-        user.location = request.data.get('location', user.location)
-        user.phone_number = request.data.get('phone_number', user.phone_number)
-        user.contact_email = request.data.get('contact_email', user.contact_email)
-        user.company_name = request.data.get('company_name', user.company_name)
-        user.bio = request.data.get('bio', user.bio)
+        def _get(field, default):
+            val = request.data.get(field, default)
+            return val.strip() if isinstance(val, str) else val
+
+        first_name = _get('first_name', user.first_name)
+        last_name = _get('last_name', user.last_name)
+        display_name = _get('display_name', user.display_name)
+        location = _get('location', user.location)
+        phone_number = _get('phone_number', user.phone_number)
+        contact_email = _get('contact_email', user.contact_email)
+        company_name = _get('company_name', user.company_name)
+        bio = _get('bio', user.bio)
+
+        errors = {}
+
+        if first_name and len(first_name) > 150:
+            errors['first_name'] = 'First name cannot exceed 150 characters.'
+        if last_name and len(last_name) > 150:
+            errors['last_name'] = 'Last name cannot exceed 150 characters.'
+        if display_name and len(display_name) > 150:
+            errors['display_name'] = 'Display name cannot exceed 150 characters.'
+        if location and len(location) > 255:
+            errors['location'] = 'Location cannot exceed 255 characters.'
+        if company_name and len(company_name) > 255:
+            errors['company_name'] = 'Company name cannot exceed 255 characters.'
+        if bio and len(bio) > 5000:
+            errors['bio'] = 'Bio cannot exceed 5000 characters.'
+
+        if phone_number:
+            try:
+                validate_australian_phone(phone_number)
+            except DjangoValidationError as e:
+                errors['phone_number'] = e.message
+
+        if contact_email:
+            try:
+                dj_validate_email(contact_email)
+            except DjangoValidationError:
+                errors['contact_email'] = 'Enter a valid email address.'
+
+        if errors:
+            return Response(errors, status=400)
+
+        user.first_name = sanitize_html(first_name) if first_name else first_name
+        user.last_name = sanitize_html(last_name) if last_name else last_name
+        user.display_name = sanitize_html(display_name) if display_name else display_name
+        user.location = sanitize_html(location) if location else location
+        user.phone_number = phone_number
+        user.contact_email = contact_email
+        user.company_name = sanitize_html(company_name) if company_name else company_name
+        user.bio = sanitize_html(bio) if bio else bio
         user.show_email = request.data.get('show_email', user.show_email)
         user.show_phone = request.data.get('show_phone', user.show_phone)
 
@@ -397,8 +448,6 @@ class ProfileView(APIView):
                 except Exception as exc:
                     logger.warning('Failed to delete profile picture on remove for %s: %s', user.email, exc)
             user.profile_picture = None
-
-        print(f"Profile update request for {user.email}: {request.data}")
 
         # If contact email changed or is unverified, send/resend email
         if user.contact_email and (user.contact_email != old_contact_email or not user.is_contact_email_verified):
@@ -496,26 +545,62 @@ class ContactView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'contact'
     def post(self, request):
-        name = request.data.get('name')
-        email = request.data.get('email')
-        subject = request.data.get('subject')
-        message = request.data.get('message')
-        
-        if not all([name, email, subject, message]):
-            return Response({'error': 'All fields are required'}, status=400)
-            
-        full_message = f"New Contact Form Submission from SettleAU\n\nName: {name}\nEmail: {email}\nSubject: {subject}\n\nMessage:\n{message}"
-        
+        from core.validators import sanitize_html
+        from django.core.validators import validate_email as dj_validate_email
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        name = (request.data.get('name') or '').strip()
+        email = (request.data.get('email') or '').strip()
+        subject = (request.data.get('subject') or '').strip()
+        message = (request.data.get('message') or '').strip()
+
+        errors = {}
+        if not name:
+            errors['name'] = 'Name is required.'
+        elif len(name) > 200:
+            errors['name'] = 'Name cannot exceed 200 characters.'
+
+        if not email:
+            errors['email'] = 'Email is required.'
+        else:
+            try:
+                dj_validate_email(email)
+            except DjangoValidationError:
+                errors['email'] = 'Enter a valid email address.'
+
+        if not subject:
+            errors['subject'] = 'Subject is required.'
+        elif len(subject) > 300:
+            errors['subject'] = 'Subject cannot exceed 300 characters.'
+
+        if not message:
+            errors['message'] = 'Message is required.'
+        elif len(message) > 2000:
+            errors['message'] = 'Message cannot exceed 2000 characters.'
+
+        if errors:
+            return Response(errors, status=400)
+
+        name = sanitize_html(name)
+        subject = sanitize_html(subject)
+        message = sanitize_html(message)
+
+        full_message = (
+            f"New Contact Form Submission from SettleAU\n\n"
+            f"Name: {name}\nEmail: {email}\nSubject: {subject}\n\n"
+            f"Message:\n{message}"
+        )
+
         try:
             send_email_task.delay(
                 subject=f"SettleAU Contact: {subject}",
                 message=full_message,
-                recipient_list=[settings.DEFAULT_FROM_EMAIL], # Send to admin
+                recipient_list=[settings.DEFAULT_FROM_EMAIL],
                 from_email=settings.DEFAULT_FROM_EMAIL
             )
             return Response({'status': 'Message sent successfully'})
         except Exception as e:
-            print(f"Error sending contact email: {e}")
+            logger.error("Error sending contact email: %s", e)
             return Response({'error': 'Failed to send message'}, status=500)
 
 
@@ -576,6 +661,12 @@ def _serialize_feed_comment(comment, user):
 class FeedListCreateView(APIView):
     """GET: paginated feed. POST: create a new post."""
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    throttle_scope = 'feed_post'
+
+    def get_throttles(self):
+        if self.request.method == 'POST':
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
 
     def get(self, request):
         try:
@@ -610,7 +701,10 @@ class FeedListCreateView(APIView):
             return Response({'error': 'Post must have text or an image.'}, status=400)
         if len(content) > 4000:
             return Response({'error': 'Post is too long (max 4000 characters).'}, status=400)
-            
+
+        from core.validators import sanitize_html
+        content = sanitize_html(content)
+
         post = FeedPost.objects.create(
             author=request.user,
             content=content,
@@ -689,6 +783,8 @@ class FeedLikeToggleView(APIView):
 
 class FeedCommentListCreateView(APIView):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'feed_comment'
 
     def get(self, request, pk):
         try:
@@ -709,6 +805,8 @@ class FeedCommentListCreateView(APIView):
             return Response({'error': 'Comment cannot be empty.'}, status=400)
         if len(content) > 1000:
             return Response({'error': 'Comment is too long (max 1000 characters).'}, status=400)
+        from core.validators import sanitize_html
+        content = sanitize_html(content)
         comment = FeedComment.objects.create(post=post, author=request.user, content=content)
         return Response(_serialize_feed_comment(comment, request.user), status=201)
 
@@ -738,7 +836,10 @@ class FeedPostReportView(APIView):
         reason = (request.data.get('reason') or '').strip()
         if not reason:
             return Response({'error': 'Reason is required.'}, status=400)
-            
+        if len(reason) > 1000:
+            return Response({'error': 'Reason cannot exceed 1000 characters.'}, status=400)
+        from core.validators import sanitize_html
+        reason = sanitize_html(reason)
         FeedPostReport.objects.create(post=post, reporter=request.user, reason=reason)
         return Response({'status': 'Report submitted successfully.'}, status=201)
 

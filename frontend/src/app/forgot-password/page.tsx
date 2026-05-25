@@ -3,6 +3,7 @@ import { useState } from 'react';
 import axios from 'axios';
 import { Mail, ArrowRight, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { validateEmail } from '../../lib/validation';
 
 export default function ForgotPassword() {
     const [email, setEmail] = useState('');
@@ -12,6 +13,12 @@ export default function ForgotPassword() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        const emailError = validateEmail(email);
+        if (emailError) {
+            setMessage(emailError);
+            setIsError(true);
+            return;
+        }
         setLoading(true);
         setMessage('');
         try {
