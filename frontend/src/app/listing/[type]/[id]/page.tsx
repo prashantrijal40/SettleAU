@@ -275,16 +275,37 @@ function ListingDetailContent() {
                                 </div>
 
                                 {/* Requirements (Job Only) */}
-                                {isJob && listing.requirements && (
-                                    <div>
-                                        <h2 className="text-[10px] md:text-xs font-extrabold text-gray-900 dark:text-slate-100 uppercase tracking-widest border-l-4 border-indigo-500 pl-3 mb-4">
-                                            Requirements
-                                        </h2>
-                                        <p className="text-sm md:text-base text-gray-700 dark:text-slate-300 whitespace-pre-wrap bg-slate-50/50 dark:bg-slate-950/40 p-5 rounded-2xl border border-gray-100 dark:border-slate-800/80 leading-relaxed shadow-sm">
-                                            {listing.requirements?.replace(/\u00A0/g, ' ')}
-                                        </p>
-                                    </div>
-                                )}
+                                {isJob && listing.requirements && (() => {
+                                    const reqs = listing.requirements
+                                        .split('\n')
+                                        .map((r: string) => r.trim())
+                                        .filter((r: string) => r.length > 0);
+                                    
+                                    if (reqs.length === 0) return null;
+
+                                    return (
+                                        <div>
+                                            <h2 className="text-[10px] md:text-xs font-extrabold text-gray-900 dark:text-slate-100 uppercase tracking-widest border-l-4 border-indigo-500 pl-3 mb-4">
+                                                Requirements
+                                            </h2>
+                                            <div className="bg-slate-50/50 dark:bg-slate-950/40 rounded-2xl border border-gray-100 dark:border-slate-800/80 p-5 shadow-sm space-y-3">
+                                                {reqs.map((req: string, idx: number) => {
+                                                    const cleanReq = req.replace(/^[-*•\d.]+\s*/, '').trim();
+                                                    return (
+                                                        <div key={idx} className="flex items-start gap-3">
+                                                            <div className="w-5 h-5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 flex items-center justify-center shrink-0 mt-0.5">
+                                                                <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                                                            </div>
+                                                            <span className="text-sm md:text-base text-gray-700 dark:text-slate-300 leading-relaxed">
+                                                                {cleanReq}
+                                                            </span>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    );
+                                })()}
 
                                 {/* Amenities (Room Only) */}
                                 {!isJob && listing.amenities && (
