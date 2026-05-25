@@ -70,10 +70,16 @@ export default function MessagesPage() {
     const router = useRouter();
     const { profile, profileLoading, isLoggedIn } = useProfile();
     const { chats, chatsLoading } = useChats();
-    const loading = profileLoading || chatsLoading;
     const [chatVisits, setChatVisits] = useState<Record<string, number>>({});
     const [chatSearch, setChatSearch] = useState('');
     const [chatFilter, setChatFilter] = useState<'all' | 'job' | 'room'>('all');
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    const loading = !mounted || profileLoading || chatsLoading;
 
     const slugify = (text: string) =>
         text.toLowerCase().replace(/[^\w\s-]/g, '').replace(/[-\s]+/g, '-').trim();
@@ -102,6 +108,23 @@ export default function MessagesPage() {
             if (raw) setChatVisits(JSON.parse(raw));
         } catch {}
     }, [isLoggedIn, profileLoading, router]);
+
+    useEffect(() => {
+        const style = document.createElement('style');
+        style.id = 'hide-footer-mobile';
+        style.innerHTML = `
+            @media (max-w: 768px) {
+                #global-footer {
+                    display: none !important;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+        return () => {
+            const el = document.getElementById('hide-footer-mobile');
+            if (el) el.remove();
+        };
+    }, []);
 
     const markAllRead = () => {
         const now = Date.now();
@@ -132,12 +155,8 @@ export default function MessagesPage() {
     // ── Skeleton loading ──────────────────────────────────────────────────────
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50 dark:bg-slate-950 py-6 md:py-12 px-4 font-sans">
-                <div className="max-w-2xl mx-auto space-y-6">
-                    <div className="flex items-center gap-3 animate-pulse">
-                        <div className="w-4 h-4 rounded bg-gray-200 dark:bg-slate-800" />
-                        <div className="h-4 w-12 rounded-full bg-gray-200 dark:bg-slate-800" />
-                    </div>
+            <div className="min-h-full bg-gray-50/50 dark:bg-slate-950 py-6 md:py-12 px-4 font-sans flex justify-center">
+                <div className="w-full max-w-3xl bg-white/95 dark:bg-slate-900/90 backdrop-blur-md md:rounded-3xl border border-gray-100/80 dark:border-slate-800/80 shadow-2xl p-5 md:p-8 space-y-6">
                     <div className="flex items-center gap-4 animate-pulse">
                         <div className="w-12 h-12 rounded-2xl bg-gray-200 dark:bg-slate-800" />
                         <div className="space-y-2">
@@ -154,27 +173,25 @@ export default function MessagesPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-slate-950 py-6 md:py-10 px-4 font-sans">
-            <div className="max-w-2xl mx-auto">
-
-
+        <div className="min-h-full bg-gray-50/50 dark:bg-slate-950 py-6 md:py-12 px-4 font-sans flex justify-center">
+            <div className="w-full max-w-3xl bg-white/95 dark:bg-slate-900/90 backdrop-blur-md md:rounded-3xl border border-gray-100/80 dark:border-slate-800/80 shadow-2xl p-5 md:p-8 flex flex-col">
 
                 {/* Header */}
-                <div className="flex items-start justify-between gap-4 mb-6 md:mb-8">
+                <div className="flex items-start justify-between gap-4 mb-6 md:mb-8 border-b border-gray-100/80 dark:border-slate-800/80 pb-6">
                     <div className="flex items-center gap-3.5">
-                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
+                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
                             <MessageCircle className="w-6 h-6" />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
                                 <h1 className="text-xl md:text-2xl font-black text-gray-900 dark:text-slate-100">Messages</h1>
                                 {totalUnread > 0 && (
-                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-rose-500 text-white shadow-sm animate-pulse">
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white shadow-sm shadow-rose-500/25 animate-pulse">
                                         {totalUnread} unread
                                     </span>
                                 )}
                             </div>
-                            <p className="text-xs md:text-sm text-gray-500 dark:text-slate-400 font-medium mt-0.5">
+                            <p className="text-xs md:text-sm text-gray-500 dark:text-slate-400 font-bold mt-0.5">
                                 {chats.length === 0 ? 'No conversations yet' : `${chats.length} conversation${chats.length !== 1 ? 's' : ''}`}
                             </p>
                         </div>
@@ -182,7 +199,7 @@ export default function MessagesPage() {
                     {totalUnread > 0 && (
                         <button
                             onClick={markAllRead}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all shadow-sm shrink-0"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-slate-300 bg-gray-50/80 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all shadow-sm shrink-0 active:scale-95 cursor-pointer"
                         >
                             <CheckCheck className="w-3.5 h-3.5" />
                             Mark all read
@@ -192,20 +209,20 @@ export default function MessagesPage() {
 
                 {/* Empty state */}
                 {chats.length === 0 ? (
-                    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-100 dark:border-slate-800 p-10 md:p-16 text-center shadow-sm">
+                    <div className="bg-slate-50/30 dark:bg-slate-950/20 rounded-3xl border border-gray-100 dark:border-slate-800/60 p-10 md:p-16 text-center">
                         <div className="relative w-20 h-20 mx-auto mb-5">
                             <div className="absolute inset-0 rounded-2xl bg-indigo-100 dark:bg-indigo-500/15 animate-ping opacity-40" />
                             <div className="relative w-20 h-20 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center">
-                                <Inbox className="w-9 h-9 text-indigo-400 dark:text-indigo-400" />
+                                <Inbox className="w-9 h-9 text-indigo-400 dark:text-indigo-450" />
                             </div>
                         </div>
                         <h3 className="text-lg md:text-xl font-black text-gray-900 dark:text-slate-100 mb-2">No conversations yet</h3>
-                        <p className="text-sm text-gray-500 dark:text-slate-400 font-medium max-w-xs mx-auto mb-6">
+                        <p className="text-sm text-gray-500 dark:text-slate-400 font-bold max-w-xs mx-auto mb-6">
                             Browse the marketplace and apply to a job or room listing to start chatting.
                         </p>
                         <Link
                             href="/marketplace"
-                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 transition-all shadow-md shadow-indigo-500/20 hover:-translate-y-0.5"
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black text-white bg-gradient-to-tr from-indigo-600 to-violet-650 hover:from-indigo-750 hover:to-violet-750 transition-all shadow-md shadow-indigo-500/20 hover:-translate-y-0.5 active:scale-95"
                         >
                             Browse Marketplace
                         </Link>
@@ -213,7 +230,7 @@ export default function MessagesPage() {
                 ) : (
                     <>
                         {/* Search + Filter bar */}
-                        <div className="flex flex-col sm:flex-row gap-3 mb-5">
+                        <div className="flex flex-col sm:flex-row gap-3 mb-6">
                             {/* Search */}
                             <div className="relative flex-1 min-w-0">
                                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-slate-500 pointer-events-none" />
@@ -222,13 +239,13 @@ export default function MessagesPage() {
                                     value={chatSearch}
                                     onChange={e => setChatSearch(e.target.value)}
                                     placeholder="Search conversations..."
-                                    className="w-full pl-10 pr-9 py-2.5 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl text-sm font-medium text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500 transition-all shadow-sm"
+                                    className="w-full pl-10 pr-9 py-2.5 bg-gray-50/80 dark:bg-slate-950/45 border border-gray-100 dark:border-slate-800/50 rounded-xl text-sm font-bold text-gray-900 dark:text-slate-100 placeholder-gray-450 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/60 focus:bg-white dark:focus:bg-slate-950 transition-all shadow-sm"
                                 />
                                 {chatSearch && (
                                     <button
                                         type="button"
                                         onClick={() => setChatSearch('')}
-                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                                     >
                                         <X className="w-3.5 h-3.5" />
                                     </button>
@@ -236,7 +253,7 @@ export default function MessagesPage() {
                             </div>
 
                             {/* Filter tabs */}
-                            <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 p-1.5 rounded-xl border border-gray-200 dark:border-slate-800 shadow-sm shrink-0">
+                            <div className="flex items-center gap-1 bg-gray-50/85 dark:bg-slate-950/40 p-1.5 rounded-xl border border-gray-100 dark:border-slate-800/50 shadow-sm shrink-0">
                                 {([
                                     { id: 'all',  label: 'All',   Icon: Layers,    count: chatCounts.all,  unread: chatUnreadCounts.all },
                                     { id: 'job',  label: 'Jobs',  Icon: Briefcase, count: chatCounts.job,  unread: chatUnreadCounts.job },
@@ -248,15 +265,15 @@ export default function MessagesPage() {
                                             key={id}
                                             onClick={() => setChatFilter(id)}
                                             aria-pressed={active}
-                                            className={`relative flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-black transition-all ${
+                                            className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
                                                 active
-                                                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
-                                                    : 'text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-slate-100'
+                                                    ? 'bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 hover:scale-102 active:scale-98'
+                                                    : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-slate-100'
                                             }`}
                                         >
                                             <Icon className="w-3.5 h-3.5 shrink-0" />
                                             <span>{label}</span>
-                                            <span className={`text-[9px] px-1.5 py-0.5 rounded-md font-black tabular-nums ${
+                                            <span className={`text-[9px] px-1.5 py-0.5 rounded font-black tabular-nums ${
                                                 active ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400'
                                             }`}>{count}</span>
                                             {unread > 0 && (
@@ -272,21 +289,21 @@ export default function MessagesPage() {
 
                         {/* Chat list */}
                         {filteredChats.length === 0 ? (
-                            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 p-10 text-center shadow-sm">
-                                <Search className="w-10 h-10 text-gray-200 dark:text-slate-700 mx-auto mb-3" />
+                            <div className="bg-slate-50/30 dark:bg-slate-950/20 rounded-2xl border border-gray-100 dark:border-slate-800/60 p-10 text-center">
+                                <Search className="w-10 h-10 text-gray-300 dark:text-slate-700 mx-auto mb-3" />
                                 <h3 className="text-base font-black text-gray-900 dark:text-slate-100 mb-1">
                                     {chatSearch.trim() ? 'No conversations match' : `No ${chatFilter === 'all' ? '' : chatFilter + ' '}conversations`}
                                 </h3>
-                                <p className="text-xs text-gray-500 dark:text-slate-400 font-medium">
+                                <p className="text-xs text-gray-500 dark:text-slate-400 font-bold">
                                     {chatSearch.trim() ? 'Try a different keyword or clear the search.' : 'Try switching filters above.'}
                                 </p>
                             </div>
                         ) : (
-                            <div className="space-y-2.5">
+                            <div className="space-y-3">
                                 {filteredChats.map(chat => {
                                     const unread = isChatUnread(chat);
                                     const isJob = chat.room_name?.startsWith('job_');
-                                    const fromMe = chat.sender && profile.display_name && chat.sender === profile.display_name;
+                                    const fromMe = chat.sender && profile?.display_name && chat.sender === profile.display_name;
                                     const senderName = fromMe ? 'You' : chat.sender;
                                     const preview = chat.last_message || 'Start chatting…';
 
@@ -294,24 +311,24 @@ export default function MessagesPage() {
                                         <Link
                                             key={chat.room_name}
                                             href={`/chat/${slugify(chat.title)}--${chat.room_name}?from=messages`}
-                                            className={`group flex items-center gap-4 p-4 rounded-2xl border transition-all duration-200 ${
+                                            className={`group relative flex items-center gap-4 p-4 rounded-2xl border transition-all duration-200 ${
                                                 unread
-                                                    ? 'bg-white dark:bg-slate-900 border-indigo-200 dark:border-indigo-500/30 shadow-md shadow-indigo-500/5 ring-1 ring-indigo-400/10'
-                                                    : 'bg-white dark:bg-slate-900 border-gray-100 dark:border-slate-800 shadow-sm hover:shadow-md hover:border-gray-200 dark:hover:border-slate-700'
+                                                    ? 'bg-gradient-to-r from-indigo-50/40 to-transparent dark:from-indigo-950/20 dark:to-transparent border-indigo-200 dark:border-indigo-500/40 shadow-md shadow-indigo-500/5 ring-1 ring-indigo-400/10'
+                                                    : 'bg-slate-50/30 dark:bg-slate-950/30 border-gray-100/80 dark:border-slate-800/80 shadow-sm hover:shadow-md hover:border-gray-250 dark:hover:border-slate-750 hover:bg-slate-50/60 dark:hover:bg-slate-950/50'
                                             } hover:-translate-y-0.5`}
                                         >
-                                            {/* Left accent bar for unread */}
+                                            {/* Left accent bar for unread - now correctly positioned within a relative container */}
                                             {unread && (
-                                                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 rounded-r-full bg-indigo-500" />
+                                                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-10 rounded-r-full bg-indigo-500 dark:bg-indigo-400" />
                                             )}
 
                                             <ChatAvatar title={chat.title} isJob={isJob} unread={unread} />
 
                                             <div className="flex-1 min-w-0">
                                                 {/* Top row: type badge + title + time */}
-                                                <div className="flex items-center justify-between gap-2 mb-1">
-                                                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                                                        <span className={`text-[9px] uppercase tracking-widest font-black px-1.5 py-0.5 rounded-md shrink-0 ${
+                                                <div className="flex items-center justify-between gap-2 mb-1.5">
+                                                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                                                        <span className={`text-[9px] uppercase tracking-widest font-black px-2 py-0.5 rounded-full shrink-0 ${
                                                             isJob
                                                                 ? 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'
                                                                 : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
@@ -322,7 +339,7 @@ export default function MessagesPage() {
                                                     </div>
                                                     <div className="flex items-center gap-1 shrink-0">
                                                         {!unread && <Clock className="w-3 h-3 text-gray-300 dark:text-slate-600" />}
-                                                        <span className={`text-[10px] font-bold tabular-nums ${unread ? 'text-indigo-500 dark:text-indigo-400' : 'text-gray-400 dark:text-slate-500'}`}>
+                                                        <span className={`text-[10px] font-bold tabular-nums ${unread ? 'text-indigo-500 dark:text-indigo-400 font-extrabold' : 'text-gray-400 dark:text-slate-500'}`}>
                                                             {formatTime(chat.last_message_time)}
                                                         </span>
                                                     </div>
@@ -331,7 +348,7 @@ export default function MessagesPage() {
                                                 {/* Bottom row: sender + preview */}
                                                 <p className={`text-xs truncate min-w-0 flex items-center gap-1 ${unread ? 'text-gray-800 dark:text-slate-200' : 'text-gray-500 dark:text-slate-400'}`}>
                                                     {senderName && (
-                                                        <span className={`font-black shrink-0 ${fromMe ? 'text-indigo-500 dark:text-indigo-400' : 'text-gray-700 dark:text-slate-300'}`}>
+                                                        <span className={`font-black shrink-0 ${fromMe ? 'text-indigo-500 dark:text-indigo-400' : 'text-gray-700 dark:text-slate-355'}`}>
                                                             {senderName}:
                                                         </span>
                                                     )}

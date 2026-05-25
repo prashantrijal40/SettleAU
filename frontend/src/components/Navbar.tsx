@@ -14,14 +14,14 @@ function BrandLogo() {
       <Image
         src="/logo.png"
         alt="SettleAU Logo"
-        width={40}
-        height={40}
-        className="w-8 h-8 md:w-10 md:h-10 object-contain drop-shadow-sm"
+        width={48}
+        height={48}
+        className="w-9 h-9 md:w-12 md:h-12 object-contain drop-shadow-sm dark:drop-shadow-[0_0_12px_rgba(99,102,241,0.35)] dark:brightness-110"
         priority
       />
-      <span>
+      <span className="relative pr-3">
         Settle<span className="text-emerald-500 dark:text-emerald-400">AU</span>
-        <sup className="text-[10px] text-gray-400 dark:text-slate-500 font-medium ml-0.5 -top-3">™</sup>
+        <span className="absolute text-[10px] text-gray-400 dark:text-slate-500 font-medium top-[-2px] right-0 select-none">™</span>
       </span>
     </span>
   );

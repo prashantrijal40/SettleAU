@@ -16,7 +16,7 @@ export default function MarketplaceComingSoon() {
                         </div>
 
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] md:text-xs font-black uppercase tracking-widest mb-4">
-                            <Sparkles className="w-3.5 h-3.5" /> Coming Soon
+                            Coming Soon
                         </span>
 
                         <h1 className="text-3xl md:text-5xl font-black text-gray-900 dark:text-slate-100 tracking-tight mb-3">

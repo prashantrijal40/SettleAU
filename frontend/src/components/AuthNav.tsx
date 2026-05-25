@@ -5,7 +5,7 @@ import { useScrollLock } from '../hooks/useScrollLock';
 import { useProfile } from '../hooks/useProfile';
 import { useNotifications } from '../hooks/useNotifications';
 import { useRouter, usePathname } from 'next/navigation';
-import { UserCircle, Bell, Settings as SettingsIcon, FileText, CheckCircle2, Briefcase, Home, Sparkles, LogOut, ChevronDown } from 'lucide-react';
+import { UserCircle, Bell, Settings as SettingsIcon, FileText, CheckCircle2, Briefcase, Home, Sparkles, LogOut, ChevronDown, Info, Mail, HelpCircle } from 'lucide-react';
 import axios from 'axios';
 
 const getNotificationMetadata = (msg: string) => {
@@ -414,23 +414,51 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                     </div>
                                 </div>
 
-                                {/* Links */}
+                                {/* Links: Group 1 (Account Settings) */}
                                 <div className="py-1.5 space-y-0.5">
                                     <Link
                                         href="/profile"
                                         onClick={() => setShowUserDropdown(false)}
-                                        className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
+                                        className="group flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
                                     >
-                                        <UserCircle className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
+                                        <UserCircle className="w-4 h-4 text-slate-450 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
                                         Profile Dashboard
                                     </Link>
                                     <Link
                                         href="/settings"
                                         onClick={() => setShowUserDropdown(false)}
-                                        className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
+                                        className="group flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
                                     >
-                                        <SettingsIcon className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
+                                        <SettingsIcon className="w-4 h-4 text-slate-450 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
                                         Settings
+                                    </Link>
+                                </div>
+
+                                {/* Links: Group 2 (Company & Support) */}
+                                <div className="border-t border-slate-100 dark:border-slate-800/60 pt-1.5 mt-1.5 py-1.5 space-y-0.5">
+                                    <Link
+                                        href="/about"
+                                        onClick={() => setShowUserDropdown(false)}
+                                        className="group flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
+                                    >
+                                        <Info className="w-4 h-4 text-slate-450 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
+                                        About Us
+                                    </Link>
+                                    <Link
+                                        href="/contact"
+                                        onClick={() => setShowUserDropdown(false)}
+                                        className="group flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
+                                    >
+                                        <Mail className="w-4 h-4 text-slate-450 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
+                                        Contact Us
+                                    </Link>
+                                    <Link
+                                        href="/help"
+                                        onClick={() => setShowUserDropdown(false)}
+                                        className="group flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
+                                    >
+                                        <HelpCircle className="w-4 h-4 text-slate-450 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
+                                        Help & Support
                                     </Link>
                                 </div>
 
@@ -443,7 +471,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                         }}
                                         className="group w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-500 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 transition-all duration-150 text-left"
                                     >
-                                        <LogOut className="w-4 h-4 text-slate-400 group-hover:text-rose-600 dark:group-hover:text-rose-500 transition-colors" />
+                                        <LogOut className="w-4 h-4 text-slate-450 group-hover:text-rose-600 dark:group-hover:text-rose-500 transition-colors" />
                                         Logout
                                     </button>
                                 </div>

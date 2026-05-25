@@ -11,8 +11,11 @@ export default function Footer() {
                     {/* Brand Column */}
                     <div className="lg:col-span-1">
                         <Link href="/" className="flex items-center gap-2.5 text-2xl font-black text-white tracking-tight mb-4 hover:opacity-90 transition-opacity">
-                            <Image src="/logo.png" alt="SettleAU Logo" width={36} height={36} className="object-contain drop-shadow-md" />
-                            <span>Settle<span className="text-emerald-400">AU</span><sup className="text-[9px] text-gray-400 font-medium ml-0.5 -top-3">™</sup></span>
+                            <Image src="/logo.png" alt="SettleAU Logo" width={40} height={40} className="w-10 h-10 object-contain drop-shadow-md dark:drop-shadow-[0_0_12px_rgba(99,102,241,0.35)] dark:brightness-110" />
+                            <span className="relative pr-2.5">
+                                Settle<span className="text-emerald-400">AU</span>
+                                <span className="absolute text-[9px] text-gray-400 font-medium top-[-1px] right-0 select-none">™</span>
+                            </span>
                         </Link>
                         <p className="text-gray-400 text-sm leading-relaxed mb-6">
                             Australia&apos;s trusted platform for finding jobs and rooms.
@@ -84,7 +87,7 @@ export default function Footer() {
                     <div className="flex items-center space-x-6 text-sm">
                         <Link href="/privacy" className="text-gray-500 hover:text-white transition-colors">Privacy</Link>
                         <Link href="/terms" className="text-gray-500 hover:text-white transition-colors">Terms</Link>
-                        <Link href="/contact" className="text-gray-500 hover:text-white transition-colors">Support</Link>
+                        <Link href="/help" className="text-gray-500 hover:text-white transition-colors">Support</Link>
                     </div>
                 </div>
             </div>

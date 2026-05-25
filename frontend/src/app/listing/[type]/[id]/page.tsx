@@ -2,7 +2,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import axios from 'axios';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon, UserCircle, ArrowLeft, BadgeCheck, Mail, Phone, Eye, Trash2, Loader2 } from 'lucide-react';
+import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon, UserCircle, ArrowLeft, BadgeCheck, Mail, Phone, Eye, Trash2, Loader2, Share2, X, Copy, Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useToast } from '../../../../context/ToastContext';
@@ -43,6 +43,61 @@ function ListingDetailContent() {
     const [myApplication, setMyApplication] = useState<any>(null);
     const [showApplication, setShowApplication] = useState(false);
     const [withdrawing, setWithdrawing] = useState(false);
+    const [showShareModal, setShowShareModal] = useState(false);
+    const [copiedLink, setCopiedLink] = useState(false);
+
+    const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
+    const shareTitle = listing ? `Check out this listing on SettleAU: ${listing.title}` : 'SettleAU Listing';
+
+    const handleCopyLink = () => {
+        navigator.clipboard.writeText(shareUrl);
+        showToast('Listing link copied to clipboard!', 'success');
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 2000);
+    };
+
+    const sharePlatforms = [
+        {
+            name: 'Facebook',
+            url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+            color: 'bg-[#1877F2] text-white',
+            icon: (
+                <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                </svg>
+            )
+        },
+        {
+            name: 'X',
+            url: `https://x.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareTitle)}`,
+            color: 'bg-black text-white dark:bg-white dark:text-black border dark:border-slate-800',
+            icon: (
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                </svg>
+            )
+        },
+        {
+            name: 'LinkedIn',
+            url: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`,
+            color: 'bg-[#0A66C2] text-white',
+            icon: (
+                <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+                </svg>
+            )
+        },
+        {
+            name: 'WhatsApp',
+            url: `https://api.whatsapp.com/send?text=${encodeURIComponent(shareTitle + ' ' + shareUrl)}`,
+            color: 'bg-[#25D366] text-white',
+            icon: (
+                <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.456L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.42 9.864-9.864.002-2.637-1.023-5.116-2.887-6.98C16.576 1.897 14.1 1.071 11.463 1.071 6.025 1.071 1.6 5.496 1.596 10.939c-.001 1.758.465 3.479 1.348 5.008L1.82 22.089l6.236-1.635zM17.89 14.5c-.29-.145-1.72-.85-1.985-.95-.268-.1-.463-.145-.66.15-.195.295-.758.95-.928 1.15-.17.195-.34.22-.63.075-1.18-.585-2.07-1.04-2.89-2.455-.215-.37-.04-.57.14-.75.163-.16.34-.37.51-.555.17-.19.225-.32.34-.535.11-.22.05-.415-.025-.565s-.66-1.595-.905-2.18c-.24-.575-.48-.495-.66-.505-.185-.005-.395-.005-.605-.005s-.555.08-.845.395c-.29.315-1.11 1.085-1.11 2.65s1.14 3.075 1.3 3.29c.16.22 2.24 3.42 5.43 4.8 1.77.765 2.62.89 3.56.75.56-.085 1.72-.7 1.96-1.375.24-.68.24-1.27.17-1.375-.075-.1-.27-.2-.56-.34z"/>
+                </svg>
+            )
+        }
+    ];
 
     useEffect(() => {
         const token = localStorage.getItem('access_token');
@@ -390,6 +445,12 @@ function ListingDetailContent() {
                                         >
                                             <MessageCircle className="w-4 h-4" /> Message owner
                                         </button>
+                                        <button
+                                            onClick={() => setShowShareModal(true)}
+                                            className="w-full px-5 py-3.5 rounded-xl font-bold text-sm bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700 transition transform active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+                                        >
+                                            <Share2 className="w-4 h-4" /> Share listing
+                                        </button>
                                     </div>
                                     
                                     {actionMessage && (
@@ -588,6 +649,65 @@ function ListingDetailContent() {
                             {withdrawing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                             Withdraw
                         </button>
+                    </div>
+                </div>
+            </div>
+        )}
+
+        {showShareModal && (
+            <div 
+                className="fixed inset-0 z-[2000] flex items-center justify-center px-4 py-8 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200" 
+                onClick={() => setShowShareModal(false)}
+            >
+                <div 
+                    className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-slate-800 max-w-sm w-full p-6 relative overflow-hidden animate-in zoom-in-95 duration-200" 
+                    onClick={e => e.stopPropagation()}
+                >
+                    {/* Header */}
+                    <div className="flex justify-between items-center mb-6">
+                        <h3 className="text-lg font-black text-gray-900 dark:text-slate-100">Share this listing</h3>
+                        <button 
+                            onClick={() => setShowShareModal(false)} 
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+                    </div>
+
+                    {/* Social Buttons Grid */}
+                    <div className="grid grid-cols-4 gap-3 mb-6">
+                        {sharePlatforms.map((platform) => (
+                            <a
+                                key={platform.name}
+                                href={platform.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={() => setShowShareModal(false)}
+                                className="flex flex-col items-center gap-1.5 p-3 rounded-2xl hover:scale-105 transition-transform duration-200"
+                            >
+                                <div className={`w-11 h-11 ${platform.color} rounded-full flex items-center justify-center shadow-md`}>
+                                    {platform.icon}
+                                </div>
+                                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">{platform.name}</span>
+                            </a>
+                        ))}
+                    </div>
+
+                    {/* Link Copy Bar */}
+                    <div className="space-y-2">
+                        <span className="block text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest px-1">Or copy link</span>
+                        <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800/80 rounded-xl p-1.5 pl-3.5">
+                            <span className="text-xs text-slate-400 dark:text-slate-500 truncate select-all flex-1 font-medium">
+                                {shareUrl}
+                            </span>
+                            <button
+                                onClick={handleCopyLink}
+                                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-lg transition transform active:scale-95 flex items-center gap-1.5 shrink-0 cursor-pointer"
+                            >
+                                {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                                {copiedLink ? 'Copied' : 'Copy'}
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

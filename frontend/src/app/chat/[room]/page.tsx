@@ -654,8 +654,8 @@ function ChatRoom() {
             <div className="w-full max-w-4xl bg-white/95 dark:bg-slate-900/90 md:rounded-3xl border border-gray-100 dark:border-slate-800/80 shadow-2xl overflow-hidden flex flex-col flex-1 min-h-0 md:flex-none md:h-[85vh]">
                 
                 {/* Modern Header */}
-                <div className="p-4 md:p-6 bg-white/90 dark:bg-slate-900/90 border-b border-gray-100/85 dark:border-slate-800/80 backdrop-blur-md flex items-center justify-between z-10">
-                    <div className="flex items-center gap-2 md:gap-4">
+                <div className="p-4 md:p-6 bg-white/90 dark:bg-slate-900/90 border-b border-gray-100/85 dark:border-slate-800/80 backdrop-blur-md flex items-center justify-between gap-3 z-10">
+                    <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
                         <button 
                             onClick={() => {
                                 if (fromParam === 'messages') {
@@ -664,19 +664,31 @@ function ChatRoom() {
                                     router.back();
                                 }
                             }}
-                            className="p-2.5 md:p-3 bg-gray-50/80 dark:bg-slate-800/60 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-600 dark:text-slate-300 rounded-xl md:rounded-2xl transition-all active:scale-95 border border-gray-100 dark:border-slate-800/40"
+                            className="p-2.5 md:p-3 bg-gray-50/80 dark:bg-slate-800/60 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-600 dark:text-slate-300 rounded-xl md:rounded-2xl transition-all active:scale-95 border border-gray-100 dark:border-slate-800/40 shrink-0"
                         >
                             <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" />
                         </button>
-                        <div className="flex items-center gap-2 md:gap-3">
+                        <div className="flex items-center gap-2 md:gap-3 min-w-0 flex-1">
                             <div className="w-10 h-10 md:w-12 md:h-12 bg-gradient-to-tr from-indigo-500 to-violet-500 rounded-xl md:rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/20 dark:shadow-indigo-950/40 shrink-0">
                                 <MessageSquare className="w-5 h-5 md:w-6 md:h-6 text-white" />
                             </div>
-                            <div className="max-w-[150px] xs:max-w-[200px] sm:max-w-none">
+                            <div className="min-w-0 flex-1">
                                 {isTitleLoading && !roomTitle ? (
                                     <div className="h-4 md:h-5 w-32 md:w-48 bg-gray-200 dark:bg-slate-800 rounded-md animate-pulse" />
                                 ) : (
-                                    <h2 className="text-base md:text-xl font-black text-gray-900 dark:text-slate-100 leading-tight truncate">{roomTitle || 'Chat'}</h2>
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <h2 className="text-base md:text-xl font-black text-gray-900 dark:text-slate-100 leading-tight truncate">{roomTitle || 'Chat'}</h2>
+                                        {listingRoute && (
+                                            <button
+                                                onClick={handleViewListing}
+                                                className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/30 rounded-full hover:bg-indigo-100 dark:hover:bg-indigo-950/60 active:scale-95 transition-all"
+                                                title="View original ad listing"
+                                            >
+                                                <ExternalLink className="w-3 h-3" />
+                                                <span>View Ad</span>
+                                            </button>
+                                        )}
+                                    </div>
                                 )}
                                 <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
                                     <div className="relative flex h-2 w-2 shrink-0">
@@ -814,27 +826,29 @@ function ChatRoom() {
                                     <div className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}>
                                         <div className={`flex max-w-[90%] md:max-w-[70%] ${isMe ? 'flex-row-reverse' : 'flex-row'} items-end gap-2 md:gap-3 relative group`}>
 
-                                            {/* Avatar — hidden but spaced when grouped, so bubbles align */}
-                                            {isGroupedWithPrev ? (
-                                                <div className="w-8 h-8 shrink-0" aria-hidden="true" />
-                                            ) : pictureUrl ? (
-                                                <img
-                                                    src={pictureUrl}
-                                                    alt={msg.sender}
-                                                    onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-                                                    className="w-8 h-8 rounded-xl object-cover shrink-0 shadow-md bg-gray-100 dark:bg-slate-800"
-                                                />
-                                            ) : (
-                                                <div
-                                                    className={`relative w-8 h-8 rounded-xl flex items-center justify-center text-[11px] font-extrabold shrink-0 shadow-md bg-gradient-to-br ${avatarGrad}`}
-                                                    title={msg.sender}
-                                                >
-                                                    {getInitials(msg.sender) ? (
-                                                        <span className="text-white relative">{getInitials(msg.sender)}</span>
-                                                    ) : (
-                                                        <UserIcon className="w-4 h-4 text-white" strokeWidth={2} aria-hidden="true" />
-                                                    )}
-                                                </div>
+                                            {/* Avatar — only rendered for the recipient, hidden/spaced when grouped */}
+                                            {!isMe && (
+                                                isGroupedWithPrev ? (
+                                                    <div className="w-8 h-8 shrink-0" aria-hidden="true" />
+                                                ) : pictureUrl ? (
+                                                    <img
+                                                        src={pictureUrl}
+                                                        alt={msg.sender}
+                                                        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                                                        className="w-8 h-8 rounded-xl object-cover shrink-0 shadow-md bg-gray-100 dark:bg-slate-800"
+                                                    />
+                                                ) : (
+                                                    <div
+                                                        className={`relative w-8 h-8 rounded-xl flex items-center justify-center text-[11px] font-extrabold shrink-0 shadow-md bg-gradient-to-br ${avatarGrad}`}
+                                                        title={msg.sender}
+                                                    >
+                                                        {getInitials(msg.sender) ? (
+                                                            <span className="text-white relative">{getInitials(msg.sender)}</span>
+                                                        ) : (
+                                                            <UserIcon className="w-4 h-4 text-white" strokeWidth={2} aria-hidden="true" />
+                                                        )}
+                                                    </div>
+                                                )
                                             )}
 
                                             {/* Bubble */}
@@ -858,7 +872,7 @@ function ChatRoom() {
                                                         {/* Dropdown Menu */}
                                                         {activeMenuMessageId === msg.id && (
                                                             <div
-                                                                className={`absolute bottom-full mb-1 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl shadow-xl py-1 z-30 min-w-[120px] ${
+                                                                className={`absolute bottom-full mb-1 bg-white/95 dark:bg-slate-900/95 border border-slate-200/50 dark:border-slate-800 rounded-2xl shadow-2xl py-1.5 z-30 min-w-[130px] backdrop-blur-md origin-bottom animate-in fade-in zoom-in-95 duration-100 ${
                                                                     isMe ? 'left-0' : 'right-0'
                                                                 }`}
                                                                 onClick={(e) => e.stopPropagation()}
@@ -869,9 +883,9 @@ function ChatRoom() {
                                                                         handleLikeMessage(msg.id!);
                                                                         setActiveMenuMessageId(null);
                                                                     }}
-                                                                    className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors cursor-pointer text-left"
+                                                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer text-left"
                                                                 >
-                                                                    <Heart className={`w-3.5 h-3.5 ${msg.liked_by_users?.includes(myUserId || 0) ? 'text-rose-500 fill-rose-500' : 'text-gray-400'}`} />
+                                                                    <Heart className={`w-3.5 h-3.5 transition-all active:scale-125 ${msg.liked_by_users?.includes(myUserId || 0) ? 'text-rose-500 fill-rose-500' : 'text-slate-400'}`} />
                                                                     {msg.liked_by_users?.includes(myUserId || 0) ? 'Unlike' : 'Like'}
                                                                 </button>
 
@@ -883,7 +897,7 @@ function ChatRoom() {
                                                                             setEditingText(msg.message);
                                                                             setActiveMenuMessageId(null);
                                                                         }}
-                                                                        className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors cursor-pointer text-left"
+                                                                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer text-left"
                                                                     >
                                                                         <Edit2 className="w-3.5 h-3.5 text-indigo-500" />
                                                                         Edit
@@ -897,9 +911,9 @@ function ChatRoom() {
                                                                             setActiveMenuMessageId(null);
                                                                             handleDeleteMessage(msg.id!);
                                                                         }}
-                                                                        className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer text-left"
+                                                                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-955/40 transition-colors cursor-pointer text-left"
                                                                     >
-                                                                        <Trash className="w-3.5 h-3.5" />
+                                                                        <Trash className="w-3.5 h-3.5 text-rose-500" />
                                                                         Delete
                                                                     </button>
                                                                 )}
@@ -949,8 +963,8 @@ function ChatRoom() {
                                                         : 'py-2.5 md:py-3'
                                                     } ${
                                                         isMe
-                                                        ? `bg-gradient-to-br from-indigo-600 via-indigo-500 to-violet-500 text-white ${isGroupedWithPrev ? '' : 'rounded-tr-none'}`
-                                                        : `bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/80 text-gray-800 dark:text-slate-100 ${isGroupedWithPrev ? '' : 'rounded-tl-none'}`
+                                                        ? `bg-gradient-to-br from-indigo-500 to-violet-500 text-white ${isGroupedWithPrev ? '' : 'rounded-tr-sm'}`
+                                                        : `bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/85 text-slate-800 dark:text-slate-100 ${isGroupedWithPrev ? '' : 'rounded-tl-sm'}`
                                                     }`}>
                                                         {msg.attachment && (
                                                             <a href={msg.attachment} target="_blank" rel="noopener noreferrer">
@@ -1098,9 +1112,9 @@ function ChatRoom() {
                 </div>
 
                 {/* Modern Input Area */}
-                <div className="p-4 md:p-6 bg-white/90 dark:bg-slate-900/90 border-t border-gray-100/85 dark:border-slate-800/80 backdrop-blur-md">
+                <div className="p-4 md:p-6 bg-white/95 dark:bg-slate-900/90 border-t border-slate-100 dark:border-slate-800/80 backdrop-blur-md">
                     {attachment && (
-                        <div className="mb-3 p-3 bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 inline-block relative shadow-sm">
+                        <div className="mb-3 p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 inline-block relative shadow-sm">
                             <button
                                 type="button"
                                 onClick={() => setAttachment(null)}
@@ -1131,7 +1145,7 @@ function ChatRoom() {
                         >
                             <Paperclip className="w-5 h-5" />
                         </button>
-                        <div className="relative flex-1 flex items-center bg-gray-50/80 dark:bg-slate-950/40 border border-gray-100 dark:border-slate-800/50 rounded-2xl focus-within:ring-4 focus-within:ring-indigo-500/10 focus-within:border-indigo-500/50 focus-within:bg-white dark:focus-within:bg-slate-950 transition-all">
+                        <div className="relative flex-1 flex items-center bg-gray-50/80 dark:bg-slate-950/40 border border-gray-100 dark:border-slate-800/50 rounded-2xl focus-within:ring-4 focus-within:ring-indigo-500/10 focus-within:border-indigo-500/60 focus-within:bg-white dark:focus-within:bg-slate-950 transition-all">
                             <input
                                 type="text"
                                 value={input}
@@ -1150,7 +1164,7 @@ function ChatRoom() {
                                         <Smile className="w-5 h-5" />
                                     </button>
                                     {showEmojiPicker && (
-                                        <div className="absolute bottom-12 right-0 z-50 shadow-2xl rounded-2xl">
+                                        <div className="absolute bottom-14 right-0 z-50 shadow-2xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
                                             <EmojiPicker 
                                                 onEmojiClick={(emojiData) => setInput(prev => prev + emojiData.emoji)} 
                                             />

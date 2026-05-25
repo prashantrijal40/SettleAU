@@ -95,9 +95,9 @@ body {
 .dark .leaflet-bar a:hover {
   background: #334155;
 }
-/* Tone the OSM tiles slightly so they don't blow out against dark UI */
+/* Tone the OSM tiles slightly so they don't blow out against dark UI - disabled for CartoDB */
 .dark .leaflet-tile-pane {
-  filter: brightness(0.8) contrast(1.05);
+  filter: none;
 }
 
 /* Quill (react-quill-new "snow" theme) */
@@ -196,4 +196,27 @@ body {
 
 .animate-heart-pop {
   animation: heartPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+/* Custom modern Leaflet popup adjustments */
+.leaflet-popup.custom-popup .leaflet-popup-content-wrapper {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+.leaflet-popup.custom-popup .leaflet-popup-content {
+  margin: 0 !important;
+  width: auto !important;
+  line-height: inherit !important;
+}
+
+.leaflet-popup.custom-popup .leaflet-popup-tip-container {
+  display: none !important;
+}
+
+.leaflet-popup.custom-popup .leaflet-popup-close-button {
+  display: none !important;
 }
