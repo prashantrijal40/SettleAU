@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from itertools import chain
 from django.db import models
-from django.db.models import Value, CharField, Prefetch, Q
+from django.db.models import Value, CharField, Prefetch, Q, F
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from .models import JobListing, RoomListing, ListingImage, JobApplication, RoomApplication, SavedListing
@@ -29,10 +29,46 @@ class UnifiedListingView(APIView):
     
     def get(self, request):
         # 1. Parse filtering params
+        listing_type = request.query_params.get('type')
         job_type = request.query_params.get('job_type')
         room_type = request.query_params.get('room_type')
         location = request.query_params.get('location')
         price_max = request.query_params.get('price_max')
+        
+        # Geolocation params
+        lat_param = request.query_params.get('lat')
+        lon_param = request.query_params.get('lon') or request.query_params.get('lng')
+        radius_param = request.query_params.get('radius')
+        
+        lat = None
+        lon = None
+        radius = 50.0
+        
+        if lat_param and lon_param:
+            try:
+                lat = float(lat_param)
+                lon = float(lon_param)
+            except ValueError:
+                pass
+                
+        if radius_param:
+            try:
+                radius = float(radius_param)
+            except ValueError:
+                pass
+
+        # Fallback backend geocoding if location string is provided but no coordinates
+        if lat is None and location:
+            cache_key_geo = f"geocode_{location.lower().strip()}"
+            coords = cache.get(cache_key_geo)
+            if coords:
+                lat, lon = coords
+            else:
+                # Local geocoding import to avoid circular dependencies
+                from .models import geocode_location
+                lat, lon = geocode_location(location)
+                if lat is not None and lon is not None:
+                    cache.set(cache_key_geo, (lat, lon), 60 * 60 * 24) # 24 hrs cache
         
         # 2. Pagination params
         try:
@@ -45,25 +81,56 @@ class UnifiedListingView(APIView):
             offset = 0
 
         # 3. Check Redis Cache for public serialized data
-        # We cache the raw filtered lists without `is_saved` because `is_saved` is user-specific.
-        cache_key = f"listings_unified_{job_type}_{room_type}_{location}_{price_max}"
+        # Round coordinates to 2 decimal places (~1.1km) to make the cache effective
+        lat_cache_str = f"{lat:.2f}" if lat is not None else ""
+        lon_cache_str = f"{lon:.2f}" if lon is not None else ""
+        cache_key = f"listings_unified_{listing_type}_{job_type}_{room_type}_{location}_{price_max}_{lat_cache_str}_{lon_cache_str}_{radius}"
         cached_public_listings = cache.get(cache_key)
 
         if cached_public_listings is None:
             jobs = JobListing.objects.filter(is_active=True).annotate(type=Value('job', output_field=CharField()))
             rooms = RoomListing.objects.filter(is_active=True).annotate(type=Value('room', output_field=CharField()))
 
+            if listing_type == 'job':
+                rooms = RoomListing.objects.none()
+            elif listing_type == 'room':
+                jobs = JobListing.objects.none()
+
             if job_type: jobs = jobs.filter(job_type=job_type)
             if room_type: rooms = rooms.filter(room_type=room_type)
-            if location:
+            
+            # If coordinates are present, calculate distance and filter by radius.
+            # Otherwise, use text-based location search.
+            if lat is not None and lon is not None:
+                from django.db.models.functions import ACos, Cos, Radians, Sin, Greatest, Least
+                import math
+                
+                rad_lat_search = math.radians(lat)
+                rad_lon_search = math.radians(lon)
+                
+                distance_expr = 6371.0 * ACos(
+                    Least(
+                        Greatest(
+                            Cos(Radians(F('latitude'))) * math.cos(rad_lat_search) *
+                            Cos(Radians(F('longitude')) - rad_lon_search) +
+                            Sin(Radians(F('latitude'))) * math.sin(rad_lat_search),
+                            -1.0
+                        ),
+                        1.0
+                    )
+                )
+                
+                # Filter out null coordinates before calculations
+                jobs = jobs.filter(latitude__isnull=False, longitude__isnull=False).annotate(distance=distance_expr).filter(distance__lte=radius)
+                rooms = rooms.filter(latitude__isnull=False, longitude__isnull=False).annotate(distance=distance_expr).filter(distance__lte=radius)
+            elif location:
                 jobs = jobs.filter(location__icontains=location)
                 rooms = rooms.filter(location__icontains=location)
+
             if price_max:
                 rooms = rooms.filter(price_per_week__lte=price_max)
 
-            # Important: Slice queries FIRST before serializing, saving huge amounts of memory and time
-            # We fetch more than limit to ensure proper merging/sorting, but still bound it.
-            # E.g. fetch offset+limit from BOTH to be safe, then merge and slice the result.
+            # Important: Slice queries FIRST before serializing
             fetch_limit = offset + limit
             
             image_prefetch = Prefetch(
@@ -71,8 +138,13 @@ class UnifiedListingView(APIView):
                 queryset=ListingImage.objects.all(), 
                 to_attr='prefetched_images'
             )
-            jobs = jobs.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
-            rooms = rooms.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
+            
+            if lat is not None and lon is not None:
+                jobs = jobs.select_related('owner').prefetch_related(image_prefetch).order_by('distance')[:fetch_limit]
+                rooms = rooms.select_related('owner').prefetch_related(image_prefetch).order_by('distance')[:fetch_limit]
+            else:
+                jobs = jobs.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
+                rooms = rooms.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
 
             # We use an empty saved_ids set here so the cached version always has `is_saved: False`
             serializer_context = {'request': request, 'saved_ids': set()}
@@ -84,7 +156,10 @@ class UnifiedListingView(APIView):
             for r in room_data: r['type'] = 'room'
                 
             all_listings = list(chain(job_data, room_data))
-            all_listings.sort(key=lambda x: x['created_at'], reverse=True)
+            if lat is not None and lon is not None:
+                all_listings.sort(key=lambda x: (x.get('distance') or 0.0, x.get('created_at', '')))
+            else:
+                all_listings.sort(key=lambda x: x['created_at'], reverse=True)
             
             cached_public_listings = all_listings
             cache.set(cache_key, cached_public_listings, 60 * 5) # Cache for 5 mins

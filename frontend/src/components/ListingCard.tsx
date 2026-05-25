@@ -130,9 +130,18 @@ export default function ListingCard({
                     </h2>
                 </div>
 
-                <div className="flex items-center text-gray-500 dark:text-slate-400 text-sm mb-4 font-medium min-w-0">
-                    <MapPin className="w-4 h-4 mr-1 text-indigo-500 dark:text-indigo-400 shrink-0" />
-                    <span className="truncate min-w-0">{listing.location}</span>
+                <div className="flex items-center text-gray-500 dark:text-slate-400 text-sm mb-4 font-medium min-w-0 flex-wrap gap-y-1">
+                    <div className="flex items-center min-w-0 truncate">
+                        <MapPin className="w-4 h-4 mr-1 text-indigo-500 dark:text-indigo-400 shrink-0" />
+                        <span className="truncate min-w-0">{listing.location}</span>
+                    </div>
+                    {listing.distance !== undefined && listing.distance !== null && (
+                        <span className="ml-2 px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold rounded-full border border-indigo-100 dark:border-indigo-900/30 shrink-0 whitespace-nowrap">
+                            {listing.distance < 1 
+                                ? `${(listing.distance * 1000).toFixed(0)}m away` 
+                                : `${listing.distance.toFixed(1)}km away`}
+                        </span>
+                    )}
                 </div>
 
                 <p className="text-gray-600 dark:text-slate-300 mb-6 line-clamp-2 text-sm leading-relaxed break-words whitespace-normal overflow-hidden">{plainDesc}</p>

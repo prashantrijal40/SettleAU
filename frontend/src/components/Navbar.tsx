@@ -6,7 +6,6 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { PlusCircle, Menu, X, Home as HomeIcon, ChevronRight, Store, Newspaper, MessageCircle } from 'lucide-react';
 import AuthNav from './AuthNav';
-import InstallPWA from './InstallPWA';
 import ThemeToggle from './ThemeToggle';
 
 function BrandLogo() {
@@ -80,7 +79,6 @@ export default function Navbar() {
             </Link>
             <div className="flex items-center gap-4 border-l border-gray-200 dark:border-slate-700 pl-4 ml-2">
               <ThemeToggle />
-              <InstallPWA />
               <Link href="/post" className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white px-5 py-2.5 rounded-full transition-all shadow-md shadow-emerald-500/20 hover:shadow-emerald-500/30 font-bold flex items-center hover:-translate-y-0.5">
                 <PlusCircle className="w-4 h-4 mr-1.5" /> Post Ad
               </Link>

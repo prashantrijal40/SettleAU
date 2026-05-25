@@ -45,6 +45,7 @@ class JobSerializer(serializers.ModelSerializer):
     owner_details = PublicUserSerializer(source='owner', read_only=True)
     gallery = serializers.SerializerMethodField()
     is_saved = serializers.SerializerMethodField()
+    distance = serializers.FloatField(read_only=True, required=False, allow_null=True)
     
     def to_internal_value(self, data):
         # Convert "null" string or empty string to None to clear the image
@@ -94,6 +95,7 @@ class RoomSerializer(serializers.ModelSerializer):
     owner_details = PublicUserSerializer(source='owner', read_only=True)
     gallery = serializers.SerializerMethodField()
     is_saved = serializers.SerializerMethodField()
+    distance = serializers.FloatField(read_only=True, required=False, allow_null=True)
 
     def to_internal_value(self, data):
         # Convert "null" string or empty string to None to clear the image

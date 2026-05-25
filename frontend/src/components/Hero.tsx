@@ -4,39 +4,55 @@ import { MapPin, X } from 'lucide-react';
 
 
 const POPULAR_CITIES = [
-    { display_name: "Sydney, NSW, Australia", name: "Sydney" },
-    { display_name: "Melbourne, VIC, Australia", name: "Melbourne" },
-    { display_name: "Brisbane, QLD, Australia", name: "Brisbane" },
-    { display_name: "Perth, WA, Australia", name: "Perth" },
-    { display_name: "Adelaide, SA, Australia", name: "Adelaide" },
-    { display_name: "Darwin, NT, Australia", name: "Darwin" }
+    { display_name: "Sydney, NSW, Australia", name: "Sydney", lat: -33.8688, lon: 151.2093 },
+    { display_name: "Melbourne, VIC, Australia", name: "Melbourne", lat: -37.8136, lon: 144.9631 },
+    { display_name: "Brisbane, QLD, Australia", name: "Brisbane", lat: -27.4705, lon: 153.0260 },
+    { display_name: "Perth, WA, Australia", name: "Perth", lat: -31.9505, lon: 115.8605 },
+    { display_name: "Adelaide, SA, Australia", name: "Adelaide", lat: -34.9285, lon: 138.6007 },
+    { display_name: "Darwin, NT, Australia", name: "Darwin", lat: -12.4637, lon: 130.8444 }
 ];
 
-export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (query: string, type: string, location: string) => void, initialLocation?: string }) {
+export default function Hero({ 
+    onSearch, 
+    initialLocation = '',
+    initialLat = null,
+    initialLon = null
+}: { 
+    onSearch: (query: string, type: string, location: string, lat?: number | null, lon?: number | null) => void, 
+    initialLocation?: string,
+    initialLat?: number | null,
+    initialLon?: number | null
+}) {
     const [view, setView] = useState('job');
     const [query, setQuery] = useState('');
     const [location, setLocation] = useState(initialLocation);
+    const [lat, setLat] = useState<number | null>(initialLat);
+    const [lon, setLon] = useState<number | null>(initialLon);
     
     useEffect(() => {
         setLocation(initialLocation);
-    }, [initialLocation]);
+        setLat(initialLat);
+        setLon(initialLon);
+    }, [initialLocation, initialLat, initialLon]);
 
     const [suggestions, setSuggestions] = useState<any[]>([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const debounceTimeout = useRef<NodeJS.Timeout | null>(null);
 
     const handleSearch = () => {
-        onSearch(query, view, location);
+        onSearch(query, view, location, lat, lon);
     };
 
     const handleToggle = (newView: string) => {
         setView(newView);
-        onSearch(query, newView, location);
+        onSearch(query, newView, location, lat, lon);
     };
 
     const handleLocationChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const val = e.target.value;
         setLocation(val);
+        setLat(null);
+        setLon(null);
         
         if (debounceTimeout.current) clearTimeout(debounceTimeout.current);
         
@@ -59,12 +75,14 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
         }
     };
 
-    const selectSuggestion = (placeName: string) => {
+    const selectSuggestion = (placeName: string, latitude?: number | null, longitude?: number | null) => {
         setLocation(placeName);
+        setLat(latitude ?? null);
+        setLon(longitude ?? null);
         setShowSuggestions(false);
         setSuggestions([]);
         // Trigger search immediately when a suggestion is selected
-        onSearch(query, view, placeName);
+        onSearch(query, view, placeName, latitude ?? null, longitude ?? null);
     };
 
     return (
@@ -150,7 +168,11 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
                                             className="px-5 py-3 md:py-4 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-800 dark:text-slate-200 cursor-pointer transition-all duration-200 flex items-center gap-3 md:gap-4 group"
                                             onMouseDown={(e) => {
                                                 e.preventDefault();
-                                                selectSuggestion(s.display_name);
+                                                selectSuggestion(
+                                                    s.display_name, 
+                                                    s.lat ? parseFloat(s.lat) : null, 
+                                                    s.lon ? parseFloat(s.lon) : null
+                                                );
                                             }}
                                         >
                                             <div className="bg-gray-100 dark:bg-slate-800 p-2 md:p-2.5 rounded-xl text-gray-500 dark:text-slate-400 group-hover:bg-white dark:group-hover:bg-slate-700 group-hover:shadow-sm transition-all shrink-0">
@@ -173,7 +195,7 @@ export default function Hero({ onSearch, initialLocation = '' }: { onSearch: (qu
                                             className="px-5 py-3 md:py-4 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-800 dark:text-slate-200 cursor-pointer transition-all duration-200 flex items-center gap-3 md:gap-4 group"
                                             onMouseDown={(e) => {
                                                 e.preventDefault();
-                                                selectSuggestion(c.display_name);
+                                                selectSuggestion(c.display_name, c.lat, c.lon);
                                             }}
                                         >
                                             <div className="bg-gray-100 dark:bg-slate-800 p-2 md:p-2.5 rounded-xl text-gray-500 dark:text-slate-400 group-hover:bg-white dark:group-hover:bg-slate-700 group-hover:shadow-sm transition-all shrink-0">

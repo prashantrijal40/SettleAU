@@ -7,10 +7,25 @@ const EMPTY_ARRAY: any[] = [];
  * The SWR key includes filter params so different filter combinations are cached independently.
  * Call `mutateListings()` to force a refresh.
  */
-export function useListings(location: string, activeFilter: string, currentType: string, locationReady: boolean) {
+export function useListings(
+    location: string, 
+    activeFilter: string, 
+    currentType: string, 
+    locationReady: boolean,
+    lat?: number | null,
+    lon?: number | null
+) {
     // Build a stable cache key that includes all filter dimensions
     const API = process.env.NEXT_PUBLIC_API_URL;
     let url = `${API}/api/listings/?limit=50`;
+
+    if (currentType) {
+        url += `&type=${currentType}`;
+    }
+
+    if (lat !== undefined && lat !== null && lon !== undefined && lon !== null) {
+        url += `&lat=${lat}&lon=${lon}`;
+    }
 
     const searchLocation = location.includes(',')
         ? location.split(',')[0].trim()

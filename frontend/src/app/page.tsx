@@ -21,19 +21,32 @@ export default function Home() {
   const [currentType, setCurrentType] = useState('job');
   const [currentQuery, setCurrentQuery] = useState('');
   const [currentLocation, setCurrentLocation] = useState('');
+  const [currentLat, setCurrentLat] = useState<number | null>(null);
+  const [currentLon, setCurrentLon] = useState<number | null>(null);
   const [locationReady, setLocationReady] = useState(false);
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
   const hasHandledInitialScroll = useRef(false);
 
-  const { listings, listingsLoading: loading } = useListings(currentLocation, activeFilter, currentType, locationReady);
+  const { listings, listingsLoading: loading } = useListings(currentLocation, activeFilter, currentType, locationReady, currentLat, currentLon);
 
   useEffect(() => {
     const savedLocation = typeof window !== 'undefined'
       ? localStorage.getItem('user_geolocation')
       : null;
+    const savedLat = typeof window !== 'undefined'
+      ? localStorage.getItem('user_geolocation_lat')
+      : null;
+    const savedLon = typeof window !== 'undefined'
+      ? localStorage.getItem('user_geolocation_lon')
+      : null;
+      
     if (savedLocation) {
       setCurrentLocation(savedLocation);
+    }
+    if (savedLat && savedLon) {
+      setCurrentLat(parseFloat(savedLat));
+      setCurrentLon(parseFloat(savedLon));
     }
     setLocationReady(true);
   }, []);
@@ -72,17 +85,39 @@ export default function Home() {
     window.scrollTo(0, 0);
   }, [loading, filteredListings]);
 
-  const handleSearch = (query: string, type: string, location: string) => {
+  const handleSearch = (query: string, type: string, location: string, lat?: number | null, lon?: number | null) => {
     setCurrentType(type);
     setCurrentQuery(query);
     setCurrentLocation(location);
+    setCurrentLat(lat ?? null);
+    setCurrentLon(lon ?? null);
+    
+    if (typeof window !== 'undefined') {
+        if (location) {
+            localStorage.setItem('user_geolocation', location);
+            if (lat && lon) {
+                localStorage.setItem('user_geolocation_lat', lat.toString());
+                localStorage.setItem('user_geolocation_lon', lon.toString());
+            } else {
+                localStorage.removeItem('user_geolocation_lat');
+                localStorage.removeItem('user_geolocation_lon');
+            }
+        } else {
+            localStorage.removeItem('user_geolocation');
+            localStorage.removeItem('user_geolocation_lat');
+            localStorage.removeItem('user_geolocation_lon');
+        }
+    }
+    
     if (type !== currentType) {
         setActiveFilter('ALL');
     }
   };
 
-  const handleLocationDetected = (locationName: string) => {
+  const handleLocationDetected = (locationName: string, lat?: number | null, lon?: number | null) => {
     setCurrentLocation(locationName);
+    setCurrentLat(lat ?? null);
+    setCurrentLon(lon ?? null);
   };
 
   const filterBtn = (active: boolean) =>
@@ -97,7 +132,12 @@ export default function Home() {
       <LocationBanner onLocationDetected={handleLocationDetected} />
       <main className="min-h-screen bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-slate-100 font-sans pb-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
-          <Hero onSearch={handleSearch} initialLocation={currentLocation} />
+          <Hero 
+            onSearch={handleSearch} 
+            initialLocation={currentLocation} 
+            initialLat={currentLat} 
+            initialLon={currentLon} 
+          />
 
           <div className="flex flex-col lg:flex-row justify-between items-center lg:items-center mb-8 md:mb-10 gap-6 text-center lg:text-left">
               <h2 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-slate-100 tracking-tight w-full lg:w-auto">
@@ -157,9 +197,13 @@ export default function Home() {
                       onClick={() => {
                         setCurrentQuery('');
                         setCurrentLocation('');
+                        setCurrentLat(null);
+                        setCurrentLon(null);
                         setActiveFilter('ALL');
                         if (typeof window !== 'undefined') {
                           localStorage.removeItem('user_geolocation');
+                          localStorage.removeItem('user_geolocation_lat');
+                          localStorage.removeItem('user_geolocation_lon');
                         }
                       }}
                       className="mt-6 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-indigo-500/20 active:scale-95 cursor-pointer animate-in fade-in duration-300"

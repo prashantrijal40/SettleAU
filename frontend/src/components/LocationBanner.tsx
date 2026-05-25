@@ -4,7 +4,7 @@ import { MapPin, X, Loader2 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 
 interface LocationBannerProps {
-    onLocationDetected: (locationName: string) => void;
+    onLocationDetected: (locationName: string, lat?: number | null, lon?: number | null) => void;
 }
 
 export default function LocationBanner({ onLocationDetected }: LocationBannerProps) {
@@ -85,7 +85,9 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
                 
                 setDetectedLocation(locationName);
                 localStorage.setItem('user_geolocation', locationName);
-                onLocationDetected(locationName);
+                localStorage.setItem('user_geolocation_lat', latitude.toString());
+                localStorage.setItem('user_geolocation_lon', longitude.toString());
+                onLocationDetected(locationName, latitude, longitude);
                 setShowBanner(false);
             })
             .catch((error) => {
@@ -109,8 +111,10 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
 
     const handleClearLocation = () => {
         localStorage.removeItem('user_geolocation');
+        localStorage.removeItem('user_geolocation_lat');
+        localStorage.removeItem('user_geolocation_lon');
         setDetectedLocation('');
-        onLocationDetected('');
+        onLocationDetected('', null, null);
     };
 
     if (!showBanner || dismissed || detectedLocation) return null;
