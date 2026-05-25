@@ -4,8 +4,17 @@ export interface UserProfile {
   first_name?: string;
   last_name?: string;
   display_name?: string;
+  location?: string;
+  phone_number?: string;
+  contact_email?: string;
+  company_name?: string;
+  bio?: string;
+  show_email?: boolean;
+  show_phone?: boolean;
+  is_contact_email_verified?: boolean;
   is_verified?: boolean;
   is_staff?: boolean;
+  profile_picture?: string | null;
 }
 
 export interface Listing {

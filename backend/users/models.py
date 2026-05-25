@@ -28,6 +28,7 @@ class CustomUser(AbstractUser):
     phone_number = models.CharField(max_length=20, blank=True, null=True)
     contact_email = models.EmailField(blank=True, null=True)
     company_name = models.CharField(max_length=255, blank=True, null=True)
+    bio = models.TextField(max_length=1000, blank=True, null=True)
     
     # Privacy Toggles
     show_email = models.BooleanField(default=False)

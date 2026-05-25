@@ -914,7 +914,7 @@ function ChatRoom() {
                                                         <textarea
                                                             value={editingText}
                                                             onChange={e => setEditingText(e.target.value)}
-                                                            className="w-full p-2 bg-slate-50 dark:bg-slate-950 border border-gray-250 dark:border-slate-800 rounded-xl text-sm outline-none focus:border-indigo-500 text-gray-800 dark:text-slate-100 font-medium resize-none"
+                                                            className="w-full p-2 bg-slate-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 rounded-xl text-sm outline-none focus:border-indigo-500 text-gray-800 dark:text-slate-100 font-medium resize-none"
                                                             rows={2}
                                                             onKeyDown={e => {
                                                                 if (e.key === 'Enter' && !e.shiftKey) {
@@ -971,7 +971,7 @@ function ChatRoom() {
                                                                 className={`mt-2.5 block overflow-hidden rounded-xl border transition-all hover:opacity-95 ${
                                                                     isMe
                                                                     ? 'bg-white/10 border-white/20 hover:bg-white/15'
-                                                                    : 'bg-slate-50 dark:bg-slate-950/40 border-gray-150 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-950/60'
+                                                                    : 'bg-slate-50 dark:bg-slate-950/40 border-gray-100 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-950/60'
                                                                 }`}
                                                             >
                                                                 {msg.link_preview.image && (
@@ -1163,7 +1163,7 @@ function ChatRoom() {
                                     className={`p-2.5 rounded-xl transition-all flex items-center justify-center ${
                                         isConnected && (input.trim() || attachment) && !isUploading
                                         ? 'bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/20 hover:scale-105 active:scale-95 cursor-pointer'
-                                        : 'bg-gray-200 dark:bg-slate-850 text-gray-400 dark:text-slate-600 cursor-not-allowed opacity-50'
+                                        : 'bg-gray-200 dark:bg-slate-800 text-gray-400 dark:text-slate-600 cursor-not-allowed opacity-50'
                                     }`}
                                 >
                                     {isUploading ? <Loader2 className="w-4 h-4 md:w-4.5 md:h-4.5 animate-spin" /> : <Send className="w-4 h-4 md:w-4.5 md:h-4.5" />}

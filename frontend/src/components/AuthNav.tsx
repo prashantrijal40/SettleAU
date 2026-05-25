@@ -215,7 +215,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
 
     const renderNotificationsDropdown = (alignRight: boolean = true) => {
         return (
-            <div className={`fixed sm:absolute ${alignRight ? 'right-4 sm:right-0' : 'left-4 sm:left-auto'} top-20 sm:top-auto sm:mt-3 w-[calc(100vw-32px)] sm:w-96 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl ring-1 ring-gray-100 dark:ring-slate-800 border border-gray-100 dark:border-slate-850 p-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-200`}>
+            <div className={`fixed sm:absolute ${alignRight ? 'right-4 sm:right-0' : 'left-4 sm:left-auto'} top-20 sm:top-auto sm:mt-3 w-[calc(100vw-32px)] sm:w-96 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 p-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-200`}>
                 <div className="px-3 py-2.5 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
                     <div className="flex items-center gap-2">
                         <span className="font-bold text-gray-900 dark:text-slate-100 text-sm">Notifications</span>
@@ -241,7 +241,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                             <div className="p-3 bg-slate-50 dark:bg-slate-800/55 rounded-full mb-3 text-slate-400 dark:text-slate-500">
                                 <Bell className="w-8 h-8 stroke-[1.5]" />
                             </div>
-                            <p className="text-sm font-bold text-gray-700 dark:text-slate-350">All caught up!</p>
+                            <p className="text-sm font-bold text-gray-700 dark:text-slate-300">All caught up!</p>
                             <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">No new notifications at this time.</p>
                         </div>
                     ) : (
@@ -258,14 +258,14 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                     </div>
                                     <div className="flex-grow min-w-0">
                                         <div className="flex justify-between items-baseline mb-0.5 gap-2">
-                                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-550">
+                                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                                                 {meta.label}
                                             </span>
                                             <span className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap font-medium">
                                                 {getRelativeTime(n.created_at)}
                                             </span>
                                         </div>
-                                        <p className="text-xs text-slate-700 dark:text-slate-200 group-hover:text-indigo-650 dark:group-hover:text-indigo-300 transition-colors leading-relaxed font-medium break-words">
+                                        <p className="text-xs text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors leading-relaxed font-medium break-words">
                                             {n.message}
                                         </p>
                                     </div>
@@ -290,7 +290,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                         <Bell className="w-6 h-6" />
                         {notifications.length > 0 && (
                             <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-450 opacity-75"></span>
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-4 w-4 bg-rose-500 text-white text-[9px] font-bold items-center justify-center border border-white dark:border-slate-900">
                                     {notifications.length}
                                 </span>
@@ -326,7 +326,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                     <div className="grid grid-cols-2 gap-3.5">
                         <Link 
                             href="/profile" 
-                            className="flex flex-col items-center justify-center gap-2 bg-white dark:bg-slate-800/40 hover:bg-indigo-50/55 dark:hover:bg-slate-850/60 text-gray-700 dark:text-slate-200 border border-gray-200/80 dark:border-slate-800 font-bold p-3.5 rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] text-xs shadow-sm hover:shadow-indigo-500/5 dark:hover:shadow-none"
+                            className="flex flex-col items-center justify-center gap-2 bg-white dark:bg-slate-800/40 hover:bg-indigo-50/55 dark:hover:bg-slate-800/60 text-gray-700 dark:text-slate-200 border border-gray-200/80 dark:border-slate-800 font-bold p-3.5 rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] text-xs shadow-sm hover:shadow-indigo-500/5 dark:hover:shadow-none"
                         >
                             <span className="p-2 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-lg">
                                 <UserCircle className="w-5 h-5" />
@@ -335,7 +335,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                         </Link>
                         <Link 
                             href="/settings" 
-                            className="flex flex-col items-center justify-center gap-2 bg-white dark:bg-slate-800/40 hover:bg-indigo-50/55 dark:hover:bg-slate-850/60 text-gray-700 dark:text-slate-200 border border-gray-200/80 dark:border-slate-800 font-bold p-3.5 rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] text-xs shadow-sm hover:shadow-indigo-500/5 dark:hover:shadow-none"
+                            className="flex flex-col items-center justify-center gap-2 bg-white dark:bg-slate-800/40 hover:bg-indigo-50/55 dark:hover:bg-slate-800/60 text-gray-700 dark:text-slate-200 border border-gray-200/80 dark:border-slate-800 font-bold p-3.5 rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] text-xs shadow-sm hover:shadow-indigo-500/5 dark:hover:shadow-none"
                         >
                             <span className="p-2 bg-slate-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400 rounded-lg">
                                 <SettingsIcon className="w-5 h-5" />
@@ -365,12 +365,12 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                 setShowNotifications(!showNotifications);
                                 setShowUserDropdown(false);
                             }}
-                            className={`relative transition p-2 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800/60 ${showNotifications ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300' : 'text-gray-500 dark:text-slate-400 hover:text-indigo-655'}`}
+                            className={`relative transition p-2 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800/60 ${showNotifications ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300' : 'text-gray-500 dark:text-slate-400 hover:text-indigo-600'}`}
                         >
                             <Bell className="w-5 h-5 md:w-6 md:h-6" />
                             {notifications.length > 0 && (
                                 <span className="absolute -top-0.5 -right-0.5 md:-top-1 md:-right-1 flex h-4 w-4">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-455 opacity-75"></span>
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
                                     <span className="relative inline-flex rounded-full h-4 w-4 bg-rose-500 text-white text-[9px] md:text-[10px] font-bold items-center justify-center border border-white dark:border-slate-900">
                                         {notifications.length}
                                     </span>
@@ -391,22 +391,27 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                             <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white text-xs font-black shadow-sm">
                                 {profile?.first_name ? profile.first_name[0].toUpperCase() : <UserCircle className="w-5 h-5" />}
                             </div>
-                            <ChevronDown className="w-4 h-4 text-gray-500 dark:text-slate-450" />
+                            <ChevronDown className="w-4 h-4 text-gray-500 dark:text-slate-400" />
                         </button>
                         
                         {showUserDropdown && (
-                            <div className="absolute right-0 mt-3 w-64 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl ring-1 ring-gray-100 dark:ring-slate-800 border border-gray-100 dark:border-slate-850 p-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-200">
+                            <div className="absolute right-0 mt-3 w-64 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.08)] border border-slate-200/50 dark:border-slate-800 p-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-150">
                                 {/* Header / Info */}
-                                <div className="px-3 py-3 border-b border-gray-100 dark:border-slate-800/60">
-                                    <p className="text-xs text-gray-400 dark:text-slate-500 font-bold uppercase tracking-wider">Account</p>
-                                    <p className="text-sm font-black text-gray-900 dark:text-slate-100 truncate mt-0.5">
-                                        {profile?.display_name || `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || 'User'}
-                                    </p>
-                                    {profile?.email && (
-                                        <p className="text-xs text-gray-500 dark:text-slate-400 truncate mt-0.5">
-                                            {profile.email}
+                                <div className="flex items-center gap-3 px-3 py-3 border-b border-slate-100 dark:border-slate-800/60">
+                                    <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white text-sm font-bold shadow-sm shrink-0">
+                                        {profile?.first_name ? profile.first_name[0].toUpperCase() : <UserCircle className="w-5 h-5" />}
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider">Account</p>
+                                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate leading-tight mt-0.5">
+                                            {profile?.display_name || `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || 'User Account'}
                                         </p>
-                                    )}
+                                        {profile?.email && (
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                                {profile.email}
+                                            </p>
+                                        )}
+                                    </div>
                                 </div>
 
                                 {/* Links */}
@@ -414,31 +419,31 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                     <Link
                                         href="/profile"
                                         onClick={() => setShowUserDropdown(false)}
-                                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-bold text-gray-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/40 hover:text-indigo-600 dark:hover:text-indigo-350 transition-all"
+                                        className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
                                     >
-                                        <UserCircle className="w-4 h-4 text-gray-450" />
+                                        <UserCircle className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
                                         Profile Dashboard
                                     </Link>
                                     <Link
                                         href="/settings"
                                         onClick={() => setShowUserDropdown(false)}
-                                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-bold text-gray-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/40 hover:text-indigo-600 dark:hover:text-indigo-350 transition-all"
+                                        className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
                                     >
-                                        <SettingsIcon className="w-4 h-4 text-gray-450" />
+                                        <SettingsIcon className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
                                         Settings
                                     </Link>
                                 </div>
 
                                 {/* Divider & Logout */}
-                                <div className="border-t border-gray-100 dark:border-slate-800/60 pt-1.5 mt-1.5">
+                                <div className="border-t border-slate-100 dark:border-slate-800/60 pt-1.5 mt-1.5">
                                     <button
                                         onClick={() => {
                                             setShowUserDropdown(false);
                                             handleLogout();
                                         }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all text-left"
+                                        className="group w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-500 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 transition-all duration-150 text-left"
                                     >
-                                        <LogOut className="w-4 h-4" />
+                                        <LogOut className="w-4 h-4 text-slate-400 group-hover:text-rose-600 dark:group-hover:text-rose-500 transition-colors" />
                                         Logout
                                     </button>
                                 </div>

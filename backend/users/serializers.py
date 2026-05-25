@@ -21,7 +21,7 @@ class UserSerializer(serializers.ModelSerializer):
         model = CustomUser
         fields = [
             'id', 'email', 'first_name', 'last_name', 'display_name', 'location', 
-            'phone_number', 'contact_email', 'company_name', 
+            'phone_number', 'contact_email', 'company_name', 'bio',
             'show_email', 'show_phone', 'is_verified', 'is_contact_email_verified',
             'employer_profile', 'seeker_profile', 'password', 'is_staff'
         ]

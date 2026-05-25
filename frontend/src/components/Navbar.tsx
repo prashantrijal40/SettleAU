@@ -158,7 +158,7 @@ export default function Navbar() {
                   href: '/messages', 
                   label: 'Messages', 
                   icon: MessageCircle, 
-                  activeBg: 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-350',
+                  activeBg: 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300',
                   iconActive: 'bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-300',
                   iconInactive: 'bg-rose-50/50 dark:bg-rose-950/20 text-rose-500 dark:text-rose-400 group-hover:bg-rose-100/70 dark:group-hover:bg-rose-900/40'
                 },
@@ -181,7 +181,7 @@ export default function Navbar() {
                       <Icon className="w-5 h-5" />
                     </span>
                     <span className="flex-1">{label}</span>
-                    <ChevronRight className={`w-4 h-4 transition-all ${active ? 'text-slate-500 dark:text-slate-450 translate-x-0.5' : 'text-gray-300 dark:text-slate-650 group-hover:text-slate-500 dark:group-hover:text-slate-450 group-hover:translate-x-0.5'}`} />
+                    <ChevronRight className={`w-4 h-4 transition-all ${active ? 'text-slate-500 dark:text-slate-400 translate-x-0.5' : 'text-gray-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 group-hover:translate-x-0.5'}`} />
                   </Link>
                 );
               })}

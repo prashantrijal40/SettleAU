@@ -359,6 +359,7 @@ class ProfileView(APIView):
             'phone_number': user.phone_number,
             'contact_email': user.contact_email,
             'company_name': user.company_name,
+            'bio': user.bio,
             'show_email': user.show_email,
             'show_phone': user.show_phone,
             'is_contact_email_verified': user.is_contact_email_verified,
@@ -377,6 +378,7 @@ class ProfileView(APIView):
         user.phone_number = request.data.get('phone_number', user.phone_number)
         user.contact_email = request.data.get('contact_email', user.contact_email)
         user.company_name = request.data.get('company_name', user.company_name)
+        user.bio = request.data.get('bio', user.bio)
         user.show_email = request.data.get('show_email', user.show_email)
         user.show_phone = request.data.get('show_phone', user.show_phone)
 

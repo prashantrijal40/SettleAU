@@ -331,7 +331,7 @@ export default function FeedPage() {
                     {/* Left Sidebar - hidden on mobile/tablet */}
                     <div className="hidden lg:block lg:col-span-1 space-y-6">
                         {/* Profile Card */}
-                        <div className="bg-white dark:bg-slate-900 border border-gray-150 dark:border-slate-800/85 rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+                        <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/85 rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
                             {me ? (
                                 <div className="space-y-4">
                                     <div className="flex items-center gap-3">
@@ -359,7 +359,7 @@ export default function FeedPage() {
                         </div>
 
                         {/* Navigation Card */}
-                        <div className="bg-white dark:bg-slate-900 border border-gray-150 dark:border-slate-800/85 rounded-3xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+                        <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/85 rounded-3xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
                             <nav className="space-y-1">
                                 <button
                                     onClick={() => {
@@ -369,7 +369,7 @@ export default function FeedPage() {
                                     className={`w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs md:text-sm font-bold transition-all duration-150 cursor-pointer ${
                                         filterMode === 'all' && !selectedTag
                                             ? 'bg-indigo-50/60 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400'
-                                            : 'text-gray-600 dark:text-slate-450 hover:bg-gray-50 dark:hover:bg-slate-800/50 hover:text-gray-900 dark:hover:text-slate-100'
+                                            : 'text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800/50 hover:text-gray-900 dark:hover:text-slate-100'
                                     }`}
                                 >
                                     <div className="flex items-center gap-2">
@@ -388,7 +388,7 @@ export default function FeedPage() {
                                         className={`w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs md:text-sm font-bold transition-all duration-150 cursor-pointer ${
                                             filterMode === 'mine' && !selectedTag
                                                 ? 'bg-indigo-50/60 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400'
-                                                : 'text-gray-600 dark:text-slate-450 hover:bg-gray-50 dark:hover:bg-slate-800/50 hover:text-gray-900 dark:hover:text-slate-100'
+                                                : 'text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800/50 hover:text-gray-900 dark:hover:text-slate-100'
                                         }`}
                                     >
                                         <div className="flex items-center gap-2">
@@ -403,7 +403,7 @@ export default function FeedPage() {
 
                                 <Link
                                     href="/marketplace"
-                                    className="flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs md:text-sm font-bold text-gray-600 dark:text-slate-450 hover:bg-gray-50 dark:hover:bg-slate-800/50 hover:text-gray-900 dark:hover:text-slate-100 transition-all duration-150"
+                                    className="flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs md:text-sm font-bold text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800/50 hover:text-gray-900 dark:hover:text-slate-100 transition-all duration-150"
                                 >
                                     <div className="flex items-center gap-2">
                                         <Store className="w-4 h-4" />
@@ -414,7 +414,7 @@ export default function FeedPage() {
 
                                 <Link
                                     href="/contact"
-                                    className="flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs md:text-sm font-bold text-gray-600 dark:text-slate-450 hover:bg-gray-50 dark:hover:bg-slate-800/50 hover:text-gray-900 dark:hover:text-slate-100 transition-all duration-150"
+                                    className="flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs md:text-sm font-bold text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800/50 hover:text-gray-900 dark:hover:text-slate-100 transition-all duration-150"
                                 >
                                     <div className="flex items-center gap-2">
                                         <HelpCircle className="w-4 h-4" />
@@ -450,7 +450,7 @@ export default function FeedPage() {
                                         setFilterMode('all');
                                         setSelectedTag(null);
                                     }}
-                                    className="ml-auto text-xs font-extrabold text-indigo-650 dark:text-indigo-400 hover:text-indigo-850 dark:hover:text-indigo-300 underline cursor-pointer"
+                                    className="ml-auto text-xs font-extrabold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 underline cursor-pointer"
                                 >
                                     Clear
                                 </button>
@@ -459,7 +459,7 @@ export default function FeedPage() {
 
                 {/* Composer */}
                 {me ? (
-                    <form onSubmit={submitPost} className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] dark:shadow-none border border-gray-150 dark:border-slate-800/85 p-4 md:p-5 mb-5 focus-within:shadow-[0_4px_22px_-4px_rgba(99,102,241,0.08)] dark:focus-within:border-indigo-500/30 transition-all duration-300">
+                    <form onSubmit={submitPost} className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] dark:shadow-none border border-gray-100 dark:border-slate-800/85 p-4 md:p-5 mb-5 focus-within:shadow-[0_4px_22px_-4px_rgba(99,102,241,0.08)] dark:focus-within:border-indigo-500/30 transition-all duration-300">
                         <div className="flex items-start gap-3">
                             <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${avatarGradientFor(me.display_name || me.first_name)} flex items-center justify-center font-black text-xs shadow-sm shrink-0`}>
                                 {initialsFor(me.display_name || me.first_name)}
@@ -477,7 +477,7 @@ export default function FeedPage() {
                                 {composerPreviews.length > 0 && (
                                     <div className={`grid gap-2 mt-3 px-1 ${composerPreviews.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
                                         {composerPreviews.map((preview, idx) => (
-                                            <div key={idx} className="relative rounded-xl overflow-hidden border border-gray-250 dark:border-slate-850 shadow-sm">
+                                            <div key={idx} className="relative rounded-xl overflow-hidden border border-gray-200 dark:border-slate-800 shadow-sm">
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img src={preview} alt="Preview" className="w-full max-h-80 object-cover hover:scale-[1.01] transition-transform duration-300" />
                                                 <button
@@ -584,7 +584,7 @@ export default function FeedPage() {
                     </div>
                 ) : filteredPosts.length === 0 ? (
                     <div className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl border border-gray-100 dark:border-slate-800 p-10 text-center shadow-sm">
-                        <Newspaper className="w-14 h-14 text-indigo-250 dark:text-indigo-500/30 mx-auto mb-3" />
+                        <Newspaper className="w-14 h-14 text-indigo-200 dark:text-indigo-500/30 mx-auto mb-3" />
                         <h3 className="text-base md:text-lg font-black text-gray-900 dark:text-slate-100 mb-1">No posts found</h3>
                         <p className="text-xs md:text-sm text-gray-500 dark:text-slate-400 font-medium">Try clearing your filters or selected hashtags.</p>
                         <button
@@ -592,7 +592,7 @@ export default function FeedPage() {
                                 setFilterMode('all');
                                 setSelectedTag(null);
                             }}
-                            className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold text-indigo-650 dark:text-indigo-400 bg-indigo-50/60 dark:bg-slate-800/40 hover:bg-indigo-100/80 dark:hover:bg-slate-800/80 border border-indigo-100/20 dark:border-slate-800/40 transition-all active:scale-95 cursor-pointer"
+                            className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/60 dark:bg-slate-800/40 hover:bg-indigo-100/80 dark:hover:bg-slate-800/80 border border-indigo-100/20 dark:border-slate-800/40 transition-all active:scale-95 cursor-pointer"
                         >
                             Reset Filters
                         </button>
@@ -603,7 +603,7 @@ export default function FeedPage() {
                             const open = openComments.has(post.id);
                             const comments = commentsByPost[post.id] || [];
                             return (
-                                <article key={post.id} className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:shadow-none border border-gray-150 dark:border-slate-800/85 overflow-hidden transition-all duration-300">
+                                <article key={post.id} className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:shadow-none border border-gray-100 dark:border-slate-800/85 overflow-hidden transition-all duration-300">
                                     {/* Header */}
                                     <div className="flex items-start justify-between p-4 md:p-5 pb-3">
                                         <div className="flex items-center gap-3 min-w-0">
@@ -688,7 +688,7 @@ export default function FeedPage() {
                                     {post.images && post.images.length > 0 && (
                                         <div className={`grid gap-2 px-4 md:px-5 pb-3 ${post.images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
                                             {post.images.map((img, i) => (
-                                                <div key={i} className={`group relative w-full bg-gray-150 dark:bg-slate-950 rounded-2xl overflow-hidden border border-gray-100 dark:border-slate-800/60 shadow-sm ${post.images && post.images.length === 3 && i === 0 ? 'col-span-2' : ''}`}>
+                                                <div key={i} className={`group relative w-full bg-gray-100 dark:bg-slate-950 rounded-2xl overflow-hidden border border-gray-100 dark:border-slate-800/60 shadow-sm ${post.images && post.images.length === 3 && i === 0 ? 'col-span-2' : ''}`}>
                                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                                     <img src={img} alt="Post image" className="w-full max-h-[500px] object-cover transition-all duration-500 group-hover:scale-[1.025]" />
                                                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 dark:group-hover:bg-black/10 transition-colors duration-300 pointer-events-none" />
@@ -704,7 +704,7 @@ export default function FeedPage() {
                                             className={`group flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs md:text-sm font-bold transition-all duration-300 ${
                                                 post.liked_by_me
                                                     ? 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30'
-                                                    : 'text-gray-600 dark:text-slate-350 bg-gray-50 hover:bg-gray-100 dark:bg-slate-800/40 dark:hover:bg-slate-800/80 active:scale-[0.96]'
+                                                    : 'text-gray-600 dark:text-slate-300 bg-gray-50 hover:bg-gray-100 dark:bg-slate-800/40 dark:hover:bg-slate-800/80 active:scale-[0.96]'
                                             }`}
                                         >
                                             <Heart className={`w-4 h-4 transition-transform duration-355 ${post.liked_by_me ? 'fill-current animate-heart-pop text-rose-500' : 'group-hover:scale-110 text-gray-400 dark:text-slate-500'}`} />
@@ -715,7 +715,7 @@ export default function FeedPage() {
                                             className={`group flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs md:text-sm font-bold transition-all duration-300 ${
                                                 open
                                                     ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30'
-                                                    : 'text-gray-600 dark:text-slate-350 bg-gray-50 hover:bg-gray-100 dark:bg-slate-800/40 dark:hover:bg-slate-800/80 active:scale-[0.96]'
+                                                    : 'text-gray-600 dark:text-slate-300 bg-gray-50 hover:bg-gray-100 dark:bg-slate-800/40 dark:hover:bg-slate-800/80 active:scale-[0.96]'
                                             }`}
                                         >
                                             <MessageCircle className={`w-4 h-4 transition-transform group-hover:scale-110 ${open ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-400 dark:text-slate-500'}`} />
@@ -770,7 +770,7 @@ export default function FeedPage() {
                                                             onChange={e => setCommentInput(prev => ({ ...prev, [post.id]: e.target.value }))}
                                                             placeholder="Write a comment..."
                                                             maxLength={1000}
-                                                            className="flex-1 min-w-0 px-4 py-2 bg-white dark:bg-slate-900 border border-gray-150 dark:border-slate-800 rounded-full text-xs md:text-sm font-medium text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                                                            className="flex-1 min-w-0 px-4 py-2 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-full text-xs md:text-sm font-medium text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
                                                         />
                                                         <button
                                                             type="submit"
@@ -799,7 +799,7 @@ export default function FeedPage() {
             {/* Right Sidebar - hidden on mobile/tablet */}
             <div className="hidden lg:block lg:col-span-1 space-y-6">
                 {/* Trending Topics Card */}
-                <div className="bg-white dark:bg-slate-900 border border-gray-150 dark:border-slate-800/85 rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+                <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/85 rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
                     <div className="flex items-center gap-2 mb-4">
                         <TrendingUp className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                         <h3 className="text-xs font-black text-gray-900 dark:text-slate-100 uppercase tracking-wider text-[11px]">Trending Topics</h3>
@@ -816,8 +816,8 @@ export default function FeedPage() {
                                     onClick={() => setSelectedTag(isSelected ? null : tag)}
                                     className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-150 cursor-pointer ${
                                         isSelected
-                                            ? 'bg-indigo-650 text-white dark:bg-indigo-600'
-                                            : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-350 hover:bg-indigo-50/55 dark:hover:bg-indigo-950/20 hover:text-indigo-600 dark:hover:text-indigo-400 border border-slate-150 dark:border-slate-850'
+                                            ? 'bg-indigo-600 text-white dark:bg-indigo-600'
+                                            : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-indigo-50/55 dark:hover:bg-indigo-950/20 hover:text-indigo-600 dark:hover:text-indigo-400 border border-slate-100 dark:border-slate-800'
                                     }`}
                                 >
                                     #{tag}
@@ -828,7 +828,7 @@ export default function FeedPage() {
                 </div>
 
                 {/* Settling Resource Checklist Card */}
-                <div className="bg-white dark:bg-slate-900 border border-gray-150 dark:border-slate-800/85 rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+                <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/85 rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
                     <div className="flex items-center gap-2 mb-4">
                         <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                         <h3 className="text-xs font-black text-gray-900 dark:text-slate-100 uppercase tracking-wider text-[11px]">Settling Checklist</h3>
@@ -846,9 +846,9 @@ export default function FeedPage() {
                                 href={item.link}
                                 target={item.link.startsWith('http') ? '_blank' : '_self'}
                                 rel="noopener noreferrer"
-                                className="group flex items-start gap-2.5 text-xs font-bold text-gray-600 dark:text-slate-350 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                                className="group flex items-start gap-2.5 text-xs font-bold text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                             >
-                                <span className="w-4.5 h-4.5 rounded-full bg-indigo-50 dark:bg-slate-950 text-indigo-650 dark:text-indigo-400 flex items-center justify-center text-[10px] shrink-0 font-extrabold group-hover:bg-indigo-600 group-hover:text-white transition-colors duration-205">{idx + 1}</span>
+                                <span className="w-4.5 h-4.5 rounded-full bg-indigo-50 dark:bg-slate-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-[10px] shrink-0 font-extrabold group-hover:bg-indigo-600 group-hover:text-white transition-colors duration-200">{idx + 1}</span>
                                 <span className="leading-tight pt-0.5">{item.text}</span>
                             </a>
                         ))}

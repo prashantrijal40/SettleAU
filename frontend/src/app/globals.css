@@ -102,25 +102,38 @@ body {
 
 /* Quill (react-quill-new "snow" theme) */
 .ql-toolbar.ql-snow {
+  background: #f8fafc;
   border: none !important;
-  border-bottom: 1px solid #e5e7eb !important; /* border-gray-200 replacement */
+  border-bottom: 1px solid #e2e8f0 !important;
 }
 .ql-container.ql-snow {
   border: none !important;
+  background: #ffffff;
+}
+.ql-editor {
+  min-height: 150px;
+  font-family: ui-sans-serif, system-ui, sans-serif !important;
+  font-size: 0.875rem !important;
+  line-height: 1.625 !important;
+  color: #1e293b;
+}
+.ql-editor.ql-blank::before {
+  color: #94a3b8;
+  font-style: normal;
 }
 .dark .ql-toolbar.ql-snow {
-  background: #0f172a; /* slate-900 */
-  border-bottom: 1px solid #334155 !important; /* slate-700 replacement */
+  background: #090d16;
+  border-bottom: 1px solid #1e293b !important;
 }
 .dark .ql-container.ql-snow {
-  background: #0f172a;
+  background: #0d121f;
   color: #e2e8f0;
 }
 .dark .ql-editor {
-  color: #e2e8f0;
+  color: #f1f5f9;
 }
 .dark .ql-editor.ql-blank::before {
-  color: #64748b; /* slate-500 */
+  color: #475569;
 }
 .dark .ql-toolbar.ql-snow .ql-stroke {
   stroke: #cbd5e1; /* slate-300 */
