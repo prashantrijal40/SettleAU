@@ -101,6 +101,7 @@ if not DEBUG:
 
 INSTALLED_APPS = [
     'daphne',
+    'unfold',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -121,6 +122,9 @@ INSTALLED_APPS = [
     'storages',
     'users',
     'listings',
+    'django_otp',
+    'django_otp.plugins.otp_totp',
+    'django_otp.plugins.otp_static',
 ]
 
 SITE_ID = 1
@@ -135,6 +139,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django_otp.middleware.OTPMiddleware',
+    'users.middleware.Admin2FAMiddleware',
     'allauth.account.middleware.AccountMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -154,6 +160,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'users.context_processors.admin_2fa_suggestion',
             ],
         },
     },
@@ -449,3 +456,123 @@ SOCIALACCOUNT_PROVIDERS = {
 # ── Upload size limits ────────────────────────────────────────────────
 DATA_UPLOAD_MAX_MEMORY_SIZE = 15 * 1024 * 1024   # 15 MB total form data
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024   # 10 MB single file in memory
+
+# django-otp Configuration
+OTP_TOTP_ISSUER = 'SettleAU'
+
+
+# django-unfold configuration
+from django.urls import reverse_lazy
+
+UNFOLD = {
+    "SITE_TITLE": "SettleAU Admin Portal",
+    "SITE_HEADER": "SettleAU Admin",
+    "SITE_SUBHEADER": "Professional Management & Moderation Console",
+    "SHOW_HISTORY": True,
+    "SHOW_SIDEBAR_FILTER": True,
+    "SIDEBAR": {
+        "show_search": True,
+        "show_all_applications": False,
+        "navigation": [
+            {
+                "title": "User Administration",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Users",
+                        "icon": "people",
+                        "link": reverse_lazy("admin:users_customuser_changelist"),
+                    },
+                    {
+                        "title": "User Roles",
+                        "icon": "manage_accounts",
+                        "link": reverse_lazy("admin:users_userrole_changelist"),
+                    },
+                    {
+                        "title": "Employer Profiles",
+                        "icon": "business",
+                        "link": reverse_lazy("admin:users_employerprofile_changelist"),
+                    },
+                    {
+                        "title": "Seeker Profiles",
+                        "icon": "school",
+                        "link": reverse_lazy("admin:users_seekerprofile_changelist"),
+                    },
+                    {
+                        "title": "Notifications",
+                        "icon": "notifications",
+                        "link": reverse_lazy("admin:users_notification_changelist"),
+                    },
+                    {
+                        "title": "2FA TOTP Devices",
+                        "icon": "security",
+                        "link": reverse_lazy("admin:otp_totp_totpdevice_changelist"),
+                    },
+                    {
+                        "title": "2FA Backup Tokens",
+                        "icon": "vpn_key",
+                        "link": reverse_lazy("admin:otp_static_staticdevice_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "Listings & Applications",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Job Listings",
+                        "icon": "work",
+                        "link": reverse_lazy("admin:listings_joblisting_changelist"),
+                    },
+                    {
+                        "title": "Room Listings",
+                        "icon": "home",
+                        "link": reverse_lazy("admin:listings_roomlisting_changelist"),
+                    },
+                    {
+                        "title": "Job Applications",
+                        "icon": "assignment",
+                        "link": reverse_lazy("admin:listings_jobapplication_changelist"),
+                    },
+                    {
+                        "title": "Room Applications",
+                        "icon": "assignment_turned_in",
+                        "link": reverse_lazy("admin:listings_roomapplication_changelist"),
+                    },
+                    {
+                        "title": "Saved Listings",
+                        "icon": "bookmark",
+                        "link": reverse_lazy("admin:listings_savedlisting_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "Community & Chats",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Feed Posts",
+                        "icon": "rss_feed",
+                        "link": reverse_lazy("admin:users_feedpost_changelist"),
+                    },
+                    {
+                        "title": "Feed Comments",
+                        "icon": "comment",
+                        "link": reverse_lazy("admin:users_feedcomment_changelist"),
+                    },
+                    {
+                        "title": "Post Reports",
+                        "icon": "report",
+                        "link": reverse_lazy("admin:users_feedpostreport_changelist"),
+                    },
+                    {
+                        "title": "Chat Messages",
+                        "icon": "chat",
+                        "link": reverse_lazy("admin:users_roommessage_changelist"),
+                    },
+                ],
+            },
+        ],
+    },
+}
+

@@ -3,6 +3,9 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from .models import CustomUser, EmployerProfile, SeekerProfile
 from core.validators import validate_australian_phone, sanitize_html
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from django.core import signing
+from django_otp.plugins.otp_totp.models import TOTPDevice
 
 
 class EmployerProfileSerializer(serializers.ModelSerializer):
@@ -103,4 +106,34 @@ class PublicUserSerializer(serializers.ModelSerializer):
             data['contact_email'] = instance.contact_email
         if instance.show_phone:
             data['phone_number'] = instance.phone_number
+        return data
+
+
+class TwoFactorTokenObtainPairSerializer(TokenObtainPairSerializer):
+    """Custom JWT serializer that intercepts login when the user has 2FA enabled.
+
+    If the user has a confirmed TOTP device, a short-lived pre-session token is
+    returned instead of the JWT access/refresh pair so the frontend can prompt
+    for the TOTP code before issuing real tokens.
+    """
+
+    def validate(self, attrs):
+        # Run standard email + password authentication.
+        data = super().validate(attrs)
+
+        has_2fa = TOTPDevice.objects.filter(
+            user=self.user,
+            confirmed=True,
+        ).exists()
+
+        if has_2fa:
+            pre_session_token = signing.dumps(
+                {'user_id': self.user.pk},
+                salt='2fa-pre-session',
+            )
+            return {
+                'requires_2fa': True,
+                'pre_session_token': pre_session_token,
+            }
+
         return data

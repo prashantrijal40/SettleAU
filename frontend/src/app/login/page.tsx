@@ -3,7 +3,7 @@ import { useState } from 'react';
 import axios from 'axios';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { Mail, Lock, ArrowRight, CheckCircle2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, ArrowRight, CheckCircle2, AlertCircle, Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
 // --- SVG Icons for Social Buttons ---
@@ -33,12 +33,26 @@ function LoginForm() {
     const searchParams = useSearchParams();
     const redirectUrl = searchParams.get('redirect') || '/profile';
 
+    // 2FA state
+    const [requires2FA, setRequires2FA] = useState(false);
+    const [preSessionToken, setPreSessionToken] = useState('');
+    const [otpCode, setOtpCode] = useState('');
+
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setMessage('Logging in...');
         setIsError(false);
         try {
             const res = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/token/`, { email, password });
+
+            // Check if 2FA verification is required
+            if (res.data.requires_2fa) {
+                setPreSessionToken(res.data.pre_session_token);
+                setRequires2FA(true);
+                setMessage('');
+                return;
+            }
+
             localStorage.setItem('access_token', res.data.access);
             localStorage.setItem('refresh_token', res.data.refresh);
             setMessage('Login successful! Redirecting...');
@@ -59,6 +73,28 @@ function LoginForm() {
                 setMessage('Connection error. Please try again later.');
             }
             setIsError(true);
+        }
+    };
+
+    const handleVerify2FA = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setMessage('Verifying...');
+        setIsError(false);
+        try {
+            const res = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/token/verify-2fa/`, {
+                pre_session_token: preSessionToken,
+                otp_token: otpCode,
+            });
+            localStorage.setItem('access_token', res.data.access);
+            localStorage.setItem('refresh_token', res.data.refresh);
+            setMessage('Verified! Redirecting...');
+            setIsError(false);
+            setTimeout(() => router.push(redirectUrl), 1000);
+        } catch (err: any) {
+            const msg = err.response?.data?.error || 'Invalid verification code. Please try again.';
+            setMessage(msg);
+            setIsError(true);
+            setOtpCode('');
         }
     };
 
@@ -92,6 +128,67 @@ function LoginForm() {
         window.location.href = url;
     };
 
+    // ── 2FA Verification Screen ──────────────────────────────────
+    if (requires2FA) {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex items-center justify-center p-4 overflow-hidden relative">
+                <div className="absolute top-10 left-10 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
+                <div className="absolute top-10 right-10 w-72 h-72 bg-indigo-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '2s' }}></div>
+                <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '4s' }}></div>
+
+                <div className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40 dark:border-slate-800 relative z-10">
+                    <div className="text-center mb-8">
+                        <div className="mx-auto w-16 h-16 bg-indigo-100 dark:bg-indigo-500/15 rounded-2xl flex items-center justify-center mb-4">
+                            <ShieldCheck className="w-8 h-8 text-indigo-600 dark:text-indigo-400" />
+                        </div>
+                        <h1 className="text-3xl font-black text-indigo-900 dark:text-indigo-300 mb-2">Two-Factor Verification</h1>
+                        <p className="text-gray-500 dark:text-slate-400 font-medium text-sm">Enter the 6-digit code from your authenticator app, or use a recovery code.</p>
+                    </div>
+
+                    <form onSubmit={handleVerify2FA} className="space-y-5">
+                        <div>
+                            <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Verification Code</label>
+                            <div className="relative">
+                                <ShieldCheck className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
+                                <input
+                                    type="text"
+                                    value={otpCode}
+                                    onChange={e => setOtpCode(e.target.value.replace(/\s/g, ''))}
+                                    required
+                                    autoFocus
+                                    placeholder="123456 or recovery code"
+                                    maxLength={20}
+                                    className="w-full p-4 pl-12 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 dark:text-slate-100 transition-all font-mono text-lg tracking-widest placeholder-gray-400 dark:placeholder-slate-500 text-center"
+                                />
+                            </div>
+                        </div>
+
+                        <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 px-4 rounded-xl transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 flex items-center justify-center group">
+                            Verify & Sign In
+                            <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                        </button>
+
+                        {message && (
+                            <div className={`mt-4 p-4 rounded-xl flex items-center justify-center text-sm font-bold ${isError ? 'bg-rose-50 text-rose-600 border border-rose-100 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20' : 'bg-emerald-50 text-emerald-600 border border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20'}`}>
+                                {isError ? <AlertCircle className="w-5 h-5 mr-2 shrink-0" /> : <CheckCircle2 className="w-5 h-5 mr-2 shrink-0" />}
+                                {message}
+                            </div>
+                        )}
+                    </form>
+
+                    <button
+                        onClick={() => { setRequires2FA(false); setOtpCode(''); setPreSessionToken(''); setMessage(''); }}
+                        className="mt-6 w-full flex items-center justify-center gap-2 text-gray-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold text-sm transition-colors"
+                    >
+                        <ArrowLeft className="w-4 h-4" />
+                        Back to login
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    // ── Standard Login Screen ───────────────────────────────────
     return (
         <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex items-center justify-center p-4 overflow-hidden relative">
             {/* Animated background orbs */}

@@ -1,13 +1,15 @@
 from django.contrib import admin
+from core.admin_site import admin_site
 from django.urls import path, include, re_path
 from django.views.static import serve
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from users.serializers import TwoFactorTokenObtainPairSerializer
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework import permissions
 from users.views import RegisterView, MessageCreateView, RoomHistoryView, RoomMessageUploadView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView, ContactView, FeedListCreateView, FeedPostDetailView, FeedLikeToggleView, FeedCommentListCreateView, FeedCommentDetailView, FeedPostReportView, AdminReportListView, AdminReportActionView
 from users.social_auth import SocialLoginView
-from users.auth_views import PasswordResetRequestView, PasswordResetConfirmView
+from users.auth_views import PasswordResetRequestView, PasswordResetConfirmView, TwoFactorLoginVerifyView, Enable2FAView, Confirm2FAView, Disable2FAView, TwoFAStatusView
 from users.password_views import ChangePasswordView
 from users.chatbot_views import ChatbotView
 from listings.views import UnifiedListingView, JobViewSet, RoomViewSet, ExportListingsView, MyListingsView, MyApplicationsView, MyRoomApplicationsView, ListingApplicationsView, RoomApplicationsView, UpdateApplicationStatusView, UpdateRoomApplicationStatusView, ToggleSavedListingView, MySavedListingsView, DashboardView, ReceivedApplicationsView
@@ -22,6 +24,7 @@ from django.db.utils import OperationalError
 
 # Rate-limited login view — prevents brute-force attacks
 class ThrottledTokenObtainPairView(TokenObtainPairView):
+    serializer_class = TwoFactorTokenObtainPairSerializer
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'login'
 
@@ -54,7 +57,8 @@ router.register(r'rooms', RoomViewSet, basename='room')
 urlpatterns = [
     path('', liveness, name='liveness'),
     path('health/', health_check, name='health-check'),
-    path('admin/', admin.site.urls),
+    path('admin/', admin_site.urls),
+
     path('api/', include(router.urls)),
     path('api/token/', ThrottledTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', ThrottledTokenRefreshView.as_view(), name='token_refresh'),
@@ -64,6 +68,13 @@ urlpatterns = [
     path('api/password-reset/confirm/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
     path('api/change-password/', ChangePasswordView.as_view(), name='change_password'),
     path('api/chatbot/', ChatbotView.as_view(), name='chatbot'),
+
+    # Two-factor authentication (API)
+    path('api/token/verify-2fa/', TwoFactorLoginVerifyView.as_view(), name='token_verify_2fa'),
+    path('api/security/2fa/enable/', Enable2FAView.as_view(), name='security_2fa_enable'),
+    path('api/security/2fa/confirm/', Confirm2FAView.as_view(), name='security_2fa_confirm'),
+    path('api/security/2fa/disable/', Disable2FAView.as_view(), name='security_2fa_disable'),
+    path('api/security/2fa/status/', TwoFAStatusView.as_view(), name='security_2fa_status'),
     path('api/verify-contact-email/', VerifyContactEmailView.as_view(), name='verify-contact-email'),
     path('accounts/', include('allauth.urls')),
     
