@@ -83,11 +83,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     // Deduplicate using the server-assigned message ID (primary).
     // Falls back to sender + text + timestamp window if ID is absent.
     final isDuplicate = _messages.any((m) {
-      if (msg.id != null && m.id != null) return m.id == msg.id;
-      return m.sender == msg.sender &&
-          m.message == msg.message &&
-          m.timestamp.difference(msg.timestamp).abs() <
-              const Duration(seconds: 5);
+      if (m.id != null && msg.id != null) return m.id == msg.id;
+      return m.message == msg.message &&
+          m.sender == msg.sender &&
+          m.timestamp.difference(msg.timestamp).inSeconds.abs() < 2;
     });
     if (isDuplicate) return;
     setState(() => _messages.add(msg));

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import CustomUser, EmployerProfile, SeekerProfile, Message, UserRole
+from .models import CustomUser, EmployerProfile, SeekerProfile, Message, UserRole, RoomMessage
 
 @admin.register(CustomUser)
 class CustomUserAdmin(admin.ModelAdmin):
@@ -16,4 +16,9 @@ class UserRoleAdmin(admin.ModelAdmin):
 
 admin.site.register(EmployerProfile)
 admin.site.register(SeekerProfile)
-admin.site.register(Message)
+
+@admin.register(RoomMessage)
+class RoomMessageAdmin(admin.ModelAdmin):
+    list_display = ('room_name', 'sender_name', 'message', 'timestamp')
+    search_fields = ('room_name', 'message', 'sender_name', 'sender__email')
+    list_filter = ('timestamp',)

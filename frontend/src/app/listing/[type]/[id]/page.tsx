@@ -400,7 +400,7 @@ function ListingDetailContent() {
                                                 const fullImgUrl = getFullUrl(img);
                                                 return (
                                                     <div key={idx} className="h-44 md:h-52 w-72 md:w-80 relative shrink-0 hover:scale-[1.01] hover:shadow-lg transition-all duration-300 snap-start">
-                                                        <Image src={fullImgUrl} fill className="rounded-2xl border border-gray-100 dark:border-slate-800 object-cover shadow-sm" alt={`Gallery ${idx + 1}`} />
+                                                        <img src={fullImgUrl} className="w-full h-full rounded-2xl border border-gray-100 dark:border-slate-800 object-cover shadow-sm" alt={`Gallery ${idx + 1}`} />
                                                     </div>
                                                 );
                                             })}

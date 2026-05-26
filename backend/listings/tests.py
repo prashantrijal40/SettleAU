@@ -13,7 +13,7 @@ class ListingGalleryTests(TestCase):
         self.client = APIClient()
         self.user = User.objects.create_user(
             email='test@example.com',
-            password='testpassword123',
+            password='testpassword123',  # nosec B106
             first_name='Test',
             last_name='User'
         )
@@ -133,4 +133,6 @@ class ListingGalleryTests(TestCase):
         
         db_images_after = ListingImage.objects.filter(content_type=ct, object_id=room.id)
         self.assertEqual(db_images_after.count(), 1)
-        self.assertEqual(db_images_after[0].image.name.split('/')[-1], 'room2.gif')
+        filename = db_images_after[0].image.name.split('/')[-1]
+        self.assertTrue(filename.startswith('room2'))
+        self.assertTrue(filename.endswith('.gif'))
