@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
     Loader2, CheckCircle2, XCircle, KeyRound, Eye, EyeOff,
-    UserCircle, ChevronLeft, Settings as SettingsIcon, Shield
+    UserCircle, ChevronLeft, Settings as SettingsIcon, Shield,
+    ShieldCheck, ShieldAlert, Copy, Check
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useProfile } from '../../hooks/useProfile';
@@ -30,6 +31,27 @@ export default function SettingsPage() {
     const [saveLoading, setSaveLoading] = useState(false);
     const { showToast } = useToast();
 
+    // 2FA state
+    const [is2FAEnabled, setIs2FAEnabled] = useState(false);
+    const [checking2FA, setChecking2FA] = useState(true);
+    const [show2FASetup, setShow2FASetup] = useState(false);
+    const [setupStep, setSetupStep] = useState(1);
+    const [setupPassword, setSetupPassword] = useState('');
+    const [showSetupPassword, setShowSetupPassword] = useState(false);
+    const [provisioningUri, setProvisioningUri] = useState('');
+    const [totpSecret, setTotpSecret] = useState('');
+    const [confirmOtp, setConfirmOtp] = useState('');
+    const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+    const [copiedCodes, setCopiedCodes] = useState(false);
+    const [setupLoading, setSetupLoading] = useState(false);
+
+    // Disable 2FA state
+    const [show2FADisable, setShow2FADisable] = useState(false);
+    const [disablePassword, setDisablePassword] = useState('');
+    const [showDisablePassword, setShowDisablePassword] = useState(false);
+    const [disableOtp, setDisableOtp] = useState('');
+    const [disableLoading, setDisableLoading] = useState(false);
+
     const [pwdCurrent, setPwdCurrent] = useState('');
     const [pwdNew, setPwdNew] = useState('');
     const [pwdConfirm, setPwdConfirm] = useState('');
@@ -44,6 +66,27 @@ export default function SettingsPage() {
             router.push('/login');
         }
     }, [profileLoading, isLoggedIn, router]);
+
+    const fetch2FAStatus = async () => {
+        setChecking2FA(true);
+        try {
+            const token = localStorage.getItem('access_token');
+            const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/security/2fa/status/`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setIs2FAEnabled(res.data.is_enabled);
+        } catch (err) {
+            console.error("Failed to fetch 2FA status", err);
+        } finally {
+            setChecking2FA(false);
+        }
+    };
+
+    useEffect(() => {
+        if (isLoggedIn) {
+            fetch2FAStatus();
+        }
+    }, [isLoggedIn]);
 
     // Sync SWR profile to local state and form data
     useEffect(() => {
@@ -133,6 +176,89 @@ export default function SettingsPage() {
         } finally {
             setPwdLoading(false);
         }
+    };
+
+    const handleStart2FASetup = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!setupPassword) return;
+        setSetupLoading(true);
+        try {
+            const token = localStorage.getItem('access_token');
+            const res = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/security/2fa/enable/`, {
+                password: setupPassword
+            }, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setProvisioningUri(res.data.provisioning_uri);
+            setTotpSecret(res.data.secret);
+            setSetupStep(2);
+        } catch (err: any) {
+            showToast(err?.response?.data?.error || 'Verification failed. Please check your password.', 'error');
+        } finally {
+            setSetupLoading(false);
+        }
+    };
+
+    const handleConfirm2FASetup = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!confirmOtp) return;
+        setSetupLoading(true);
+        try {
+            const token = localStorage.getItem('access_token');
+            const res = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/security/2fa/confirm/`, {
+                otp_token: confirmOtp
+            }, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setRecoveryCodes(res.data.recovery_codes || []);
+            setSetupStep(3);
+            setIs2FAEnabled(true);
+        } catch (err: any) {
+            showToast(err?.response?.data?.error || 'Verification failed. Please check the code.', 'error');
+        } finally {
+            setSetupLoading(false);
+        }
+    };
+
+    const handleDisable2FA = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!disablePassword || !disableOtp) return;
+        setDisableLoading(true);
+        try {
+            const token = localStorage.getItem('access_token');
+            await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/security/2fa/disable/`, {
+                password: disablePassword,
+                otp_token: disableOtp
+            }, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            showToast('2FA has been disabled successfully.', 'success');
+            setShow2FADisable(false);
+            setDisablePassword('');
+            setDisableOtp('');
+            setIs2FAEnabled(false);
+        } catch (err: any) {
+            showToast(err?.response?.data?.error || 'Failed to disable 2FA. Please verify your credentials.', 'error');
+        } finally {
+            setDisableLoading(false);
+        }
+    };
+
+    const handleCopyCodes = () => {
+        navigator.clipboard.writeText(recoveryCodes.join('\n'));
+        setCopiedCodes(true);
+        showToast('Recovery codes copied to clipboard!', 'success');
+        setTimeout(() => setCopiedCodes(false), 2000);
+    };
+
+    const handleCloseSetupModal = () => {
+        setShow2FASetup(false);
+        setSetupStep(1);
+        setSetupPassword('');
+        setProvisioningUri('');
+        setTotpSecret('');
+        setConfirmOtp('');
+        setRecoveryCodes([]);
     };
 
     if (loading) {
@@ -323,6 +449,282 @@ export default function SettingsPage() {
                             </button>
                         </div>
                     </div>
+
+                    {/* Two-Factor Authentication (2FA) */}
+                    <div className="mt-10 pt-8 border-t border-gray-100 dark:border-slate-800">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-start gap-3">
+                                <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                                    is2FAEnabled
+                                        ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                                        : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400'
+                                }`}>
+                                    {is2FAEnabled ? <ShieldCheck className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
+                                </span>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <h3 className="text-base md:text-lg font-black text-gray-900 dark:text-slate-100">
+                                            Two-Factor Authentication (2FA)
+                                        </h3>
+                                        {checking2FA ? (
+                                            <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+                                        ) : (
+                                            <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                                                is2FAEnabled
+                                                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+                                                    : 'bg-gray-100 text-gray-700 dark:bg-slate-800 dark:text-slate-400'
+                                            }`}>
+                                                {is2FAEnabled ? 'ENABLED' : 'DISABLED'}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className="text-xs md:text-sm text-gray-500 dark:text-slate-400 font-medium max-w-xl mt-0.5 leading-relaxed">
+                                        Keep your account secure by requiring a 6-digit verification code from your authenticator app (Google Authenticator, Authy, etc.) when you log in.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="sm:self-center shrink-0">
+                                {is2FAEnabled ? (
+                                    <button
+                                        onClick={() => setShow2FADisable(true)}
+                                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-rose-200 dark:border-rose-955 text-rose-605 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 font-bold px-6 py-3 rounded-xl transition-all text-sm"
+                                    >
+                                        Disable 2FA
+                                    </button>
+                                ) : (
+                                    <button
+                                        onClick={() => setShow2FASetup(true)}
+                                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-black px-6 py-3 rounded-xl transition-all shadow-md text-sm hover:-translate-y-0.5"
+                                    >
+                                        Enable 2FA
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Setup 2FA Modal */}
+                    {show2FASetup && (
+                        <div className="fixed inset-0 bg-slate-950/40 dark:bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                            <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-3xl w-full max-w-md p-6 md:p-8 shadow-2xl relative overflow-hidden transition-all duration-300">
+                                <div className="text-center mb-6">
+                                    <h3 className="text-lg md:text-xl font-black text-gray-900 dark:text-slate-100 flex items-center justify-center gap-2">
+                                        <ShieldCheck className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
+                                        Enable Two-Factor Security
+                                    </h3>
+                                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                                        Step {setupStep} of 3
+                                    </p>
+                                </div>
+
+                                {setupStep === 1 && (
+                                    <form onSubmit={handleStart2FASetup} className="space-y-4">
+                                        <p className="text-sm text-gray-600 dark:text-slate-300 font-medium">
+                                            To set up two-factor authentication, please enter your password to confirm your identity.
+                                        </p>
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-2">Password</label>
+                                            <div className="relative">
+                                                <input
+                                                    type={showSetupPassword ? 'text' : 'password'}
+                                                    value={setupPassword}
+                                                    onChange={e => setSetupPassword(e.target.value)}
+                                                    required
+                                                    placeholder="Enter your current password"
+                                                    className="w-full p-3.5 pr-11 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-slate-100 font-medium placeholder-gray-400 dark:placeholder-slate-500 text-sm"
+                                                />
+                                                <button type="button" onClick={() => setShowSetupPassword(s => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 transition-colors">
+                                                    {showSetupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex gap-3 pt-2">
+                                            <button
+                                                type="button"
+                                                onClick={handleCloseSetupModal}
+                                                className="w-1/2 border border-gray-200 dark:border-slate-700 text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800 font-bold py-3 rounded-xl text-sm transition-all"
+                                            >
+                                                Cancel
+                                            </button>
+                                            <button
+                                                type="submit"
+                                                disabled={setupLoading || !setupPassword}
+                                                className="w-1/2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black py-3 rounded-xl text-sm transition-all flex items-center justify-center gap-2"
+                                            >
+                                                {setupLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                                                Continue
+                                            </button>
+                                        </div>
+                                    </form>
+                                )}
+
+                                {setupStep === 2 && (
+                                    <form onSubmit={handleConfirm2FASetup} className="space-y-4">
+                                        <div className="space-y-3">
+                                            <p className="text-xs md:text-sm text-gray-600 dark:text-slate-300 font-semibold text-center">
+                                                Scan this QR code in your Authenticator app.
+                                            </p>
+                                            <div className="flex justify-center bg-white p-4 rounded-2xl border border-gray-100 max-w-[180px] mx-auto">
+                                                <img
+                                                    src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(provisioningUri)}`}
+                                                    alt="2FA QR Code"
+                                                    className="w-full h-auto"
+                                                    crossOrigin="anonymous"
+                                                />
+                                            </div>
+                                            <div className="p-3 bg-gray-50 dark:bg-slate-950 rounded-xl text-center">
+                                                <p className="text-[10px] text-gray-400 dark:text-slate-500 uppercase tracking-widest font-black">
+                                                    Manual Secret Key
+                                                </p>
+                                                <p className="text-xs font-mono font-bold text-gray-800 dark:text-slate-200 tracking-wider break-all mt-1 select-all">
+                                                    {totpSecret}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-2">
+                                                Enter 6-digit verification code
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={confirmOtp}
+                                                onChange={e => setConfirmOtp(e.target.value.replace(/\D/g, ''))}
+                                                required
+                                                maxLength={6}
+                                                placeholder="e.g. 123456"
+                                                className="w-full p-3.5 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-slate-100 font-mono font-bold tracking-widest text-center text-lg placeholder-gray-400 dark:placeholder-slate-500 placeholder:tracking-normal"
+                                            />
+                                        </div>
+
+                                        <div className="flex gap-3 pt-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => setSetupStep(1)}
+                                                className="w-1/3 border border-gray-200 dark:border-slate-700 text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800 font-bold py-3 rounded-xl text-sm transition-all"
+                                            >
+                                                Back
+                                            </button>
+                                            <button
+                                                type="submit"
+                                                disabled={setupLoading || confirmOtp.length !== 6}
+                                                className="w-2/3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black py-3 rounded-xl text-sm transition-all flex items-center justify-center gap-2"
+                                            >
+                                                {setupLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                                                Verify & Activate
+                                            </button>
+                                        </div>
+                                    </form>
+                                )}
+
+                                {setupStep === 3 && (
+                                    <div className="space-y-4">
+                                        <div className="bg-emerald-50 dark:bg-emerald-500/10 p-4 rounded-2xl border border-emerald-100 dark:border-emerald-500/20 text-center">
+                                            <CheckCircle2 className="w-10 h-10 text-emerald-600 dark:text-emerald-400 mx-auto mb-2" />
+                                            <p className="text-sm font-black text-emerald-800 dark:text-emerald-300">
+                                                Two-Factor Authentication Enabled
+                                            </p>
+                                        </div>
+                                        
+                                        <div className="space-y-2">
+                                            <p className="text-xs text-gray-500 dark:text-slate-400 font-medium leading-relaxed text-center">
+                                                Please write down or copy these backup recovery codes. You can use them to log in if you lose access to your authenticator app. <strong>They will not be shown again.</strong>
+                                            </p>
+                                            <div className="grid grid-cols-2 gap-2 bg-gray-50 dark:bg-slate-950 p-4 rounded-2xl font-mono text-xs text-center border border-gray-100 dark:border-slate-800">
+                                                {recoveryCodes.map((code, idx) => (
+                                                    <div key={idx} className="p-1 font-bold text-gray-800 dark:text-slate-200">
+                                                        {code}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        <div className="flex gap-3 pt-2">
+                                            <button
+                                                onClick={handleCopyCodes}
+                                                className="w-1/2 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 font-bold py-3 rounded-xl text-sm transition-all flex items-center justify-center gap-2"
+                                            >
+                                                {copiedCodes ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                                                {copiedCodes ? 'Copied!' : 'Copy Codes'}
+                                            </button>
+                                            <button
+                                                onClick={handleCloseSetupModal}
+                                                className="w-1/2 bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3 rounded-xl text-sm transition-all"
+                                            >
+                                                Done
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Disable 2FA Modal */}
+                    {show2FADisable && (
+                        <div className="fixed inset-0 bg-slate-950/40 dark:bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                            <form onSubmit={handleDisable2FA} className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-3xl w-full max-w-md p-6 md:p-8 shadow-2xl relative overflow-hidden transition-all duration-300 space-y-4">
+                                <div className="text-center mb-6">
+                                    <h3 className="text-lg md:text-xl font-black text-rose-600 dark:text-rose-400 flex items-center justify-center gap-2">
+                                        <XCircle className="w-6 h-6 text-rose-600 dark:text-rose-450" />
+                                        Disable Two-Factor Security
+                                    </h3>
+                                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                                        This will reduce your account security.
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-2">Password</label>
+                                    <div className="relative">
+                                        <input
+                                            type={showDisablePassword ? 'text' : 'password'}
+                                            value={disablePassword}
+                                            onChange={e => setDisablePassword(e.target.value)}
+                                            required
+                                            placeholder="Enter your current password"
+                                            className="w-full p-3.5 pr-11 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-rose-500 text-gray-900 dark:text-slate-100 font-medium placeholder-gray-400 dark:placeholder-slate-500 text-sm"
+                                        />
+                                        <button type="button" onClick={() => setShowDisablePassword(s => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 transition-colors">
+                                            {showDisablePassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-2">Verification Code</label>
+                                    <input
+                                        type="text"
+                                        value={disableOtp}
+                                        onChange={e => setDisableOtp(e.target.value.replace(/\D/g, ''))}
+                                        required
+                                        maxLength={6}
+                                        placeholder="e.g. 123456"
+                                        className="w-full p-3.5 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-rose-500 text-gray-900 dark:text-slate-100 font-mono font-bold tracking-widest text-center text-lg placeholder-gray-400 dark:placeholder-slate-500 placeholder:tracking-normal"
+                                    />
+                                </div>
+
+                                <div className="flex gap-3 pt-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => { setShow2FADisable(false); setDisablePassword(''); setDisableOtp(''); }}
+                                        className="w-1/2 border border-gray-200 dark:border-slate-700 text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800 font-bold py-3 rounded-xl text-sm transition-all"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={disableLoading || !disablePassword || disableOtp.length !== 6}
+                                        className="w-1/2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-black py-3 rounded-xl text-sm transition-all flex items-center justify-center gap-2"
+                                    >
+                                        {disableLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                                        Disable Security
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
