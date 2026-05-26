@@ -554,6 +554,11 @@ function PostForm({ editId, editType, draftId, isEdit }: {
             formData.append('images', file);
         });
 
+        if (isEdit) {
+            const keptExisting = galleryPreviews.filter(url => !url.startsWith('blob:'));
+            formData.append('kept_gallery_images', JSON.stringify(keptExisting));
+        }
+
         try {
             if (isEdit) {
                 await axios.patch(endpoint, formData, { headers });

@@ -275,6 +275,48 @@ class JobViewSet(viewsets.ModelViewSet):
             )
         notify_users_in_location(listing, 'Job')
 
+    def perform_update(self, serializer):
+        listing = serializer.save()
+        
+        # 1. Handle deletion of removed images
+        kept_raw = self.request.data.get('kept_gallery_images')
+        if kept_raw is not None:
+            import json
+            try:
+                kept_urls = json.loads(kept_raw)
+                cleaned_kept = [url.split('?')[0] for url in kept_urls]
+                
+                ct = ContentType.objects.get_for_model(JobListing)
+                db_images = ListingImage.objects.filter(content_type=ct, object_id=listing.id)
+                for db_img in db_images:
+                    is_kept = False
+                    for url in cleaned_kept:
+                        if db_img.image.name in url:
+                            is_kept = True
+                            break
+                    if not is_kept:
+                        db_img.delete()
+            except Exception as e:
+                logger.warning("Error updating job gallery images: %s", e)
+                
+        # 2. Handle addition of new images
+        images = self.request.FILES.getlist('images')
+        ct = ContentType.objects.get_for_model(JobListing)
+        current_count = ListingImage.objects.filter(content_type=ct, object_id=listing.id).count()
+        if current_count + len(images) > MAX_GALLERY_IMAGES:
+            raise DRFValidationError({'images': f'Maximum {MAX_GALLERY_IMAGES} images allowed in gallery.'})
+            
+        for image in images:
+            try:
+                validate_image_file(image)
+            except Exception as e:
+                raise DRFValidationError({'images': str(e)})
+            ListingImage.objects.create(
+                image=image,
+                content_type=ct,
+                object_id=listing.id
+            )
+
     @action(detail=True, methods=['get', 'delete'], url_path='my-application', permission_classes=[permissions.IsAuthenticated])
     def my_application(self, request, pk=None):
         job = self.get_object()
@@ -767,6 +809,48 @@ class RoomViewSet(viewsets.ModelViewSet):
                 object_id=listing.id
             )
         notify_users_in_location(listing, 'Room')
+
+    def perform_update(self, serializer):
+        listing = serializer.save()
+        
+        # 1. Handle deletion of removed images
+        kept_raw = self.request.data.get('kept_gallery_images')
+        if kept_raw is not None:
+            import json
+            try:
+                kept_urls = json.loads(kept_raw)
+                cleaned_kept = [url.split('?')[0] for url in kept_urls]
+                
+                ct = ContentType.objects.get_for_model(RoomListing)
+                db_images = ListingImage.objects.filter(content_type=ct, object_id=listing.id)
+                for db_img in db_images:
+                    is_kept = False
+                    for url in cleaned_kept:
+                        if db_img.image.name in url:
+                            is_kept = True
+                            break
+                    if not is_kept:
+                        db_img.delete()
+            except Exception as e:
+                logger.warning("Error updating room gallery images: %s", e)
+                
+        # 2. Handle addition of new images
+        images = self.request.FILES.getlist('images')
+        ct = ContentType.objects.get_for_model(RoomListing)
+        current_count = ListingImage.objects.filter(content_type=ct, object_id=listing.id).count()
+        if current_count + len(images) > MAX_GALLERY_IMAGES:
+            raise DRFValidationError({'images': f'Maximum {MAX_GALLERY_IMAGES} images allowed in gallery.'})
+            
+        for image in images:
+            try:
+                validate_image_file(image)
+            except Exception as e:
+                raise DRFValidationError({'images': str(e)})
+            ListingImage.objects.create(
+                image=image,
+                content_type=ct,
+                object_id=listing.id
+            )
 
     @action(detail=True, methods=['get', 'delete'], url_path='my-application', permission_classes=[permissions.IsAuthenticated])
     def my_application(self, request, pk=None):
