@@ -1,7 +1,9 @@
-# Environments
+# Environments / Local Configs
 .env
 .env.local
 .env.*.local
+.env*
+**/.env*
 
 # Python
 __pycache__/
@@ -14,36 +16,67 @@ env/
 .env/
 ENV/
 
-# Database
+# Database / Dumps
 db.sqlite3
+backend/db.sqlite3
 *.dump
 *.sql
+*.sqlite3
+*.db
+*.sqlite
+marketplace_backup.dump
 
-# Node
+# Node / Build Outputs
 node_modules/
 .next/
 out/
 build/
+dist/
+.cache/
 
-# OS files
+# OS Files & Logs
 .DS_Store
 Thumbs.db
-backend/listings/__pycache__/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# IDEs & Editors
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.settings/
+
 # ECS task definitions (local reference files)
 modify_task_def.py
 new-task-def.json
 task-def.json
+backend/listings/__pycache__/
 
-# Sensitive files — NEVER commit
-*.dump
-*.sql
-*.sqlite3
+# Sensitive Files / Credentials — NEVER commit
 *.bak
 *.backup
-backend/db.sqlite3
-marketplace_backup.dump
 .jules
 .claude
+*.pem
+*.key
+*.cert
+*.cer
+*.crt
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+credentials.json
+credentials*.json
+client_secret*.json
+service_account*.json
+firebase-adminsdk*.json
 
 # Media uploads (user listings, chat attachments, chatbot logs, etc.)
 backend/media/
