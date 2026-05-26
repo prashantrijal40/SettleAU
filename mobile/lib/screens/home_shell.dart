@@ -32,10 +32,11 @@ class HomeShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
     final index = _indexFromLocation(location);
+    final hideFooter = location == AppRoutes.messages;
 
     return Scaffold(
       body: child,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: hideFooter ? null : NavigationBar(
         selectedIndex: index,
         height: 68,
         backgroundColor: Colors.white,

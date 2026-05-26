@@ -1,42 +1,101 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:settleau_mobile/core/api/api_exception.dart';
+import 'package:settleau_mobile/providers/auth_controller.dart';
+import 'package:settleau_mobile/routing/app_router.dart';
 import 'package:settleau_mobile/utils/theme.dart';
-import 'package:settleau_mobile/providers/auth_provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
+  String? _error;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   void _handleLogin() async {
-    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please fill in all fields')),
       );
       return;
     }
 
-    setState(() => _isLoading = true);
-    
-    // Simulate API call for now
-    await Future.delayed(const Duration(seconds: 2));
-    
-    if (mounted) {
-      Provider.of<AuthProvider>(context, listen: false).setAuthenticated(true);
-      Navigator.pop(context); // Go back to home
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      await ref.read(authControllerProvider.notifier).signIn(
+            email: email,
+            password: password,
+          );
+      // GoRouter automatically redirects to home upon successful login
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _error = "Invalid email or password.");
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
-    
-    setState(() => _isLoading = false);
+  }
+
+  void _handleGoogleSignIn() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      await ref.read(authControllerProvider.notifier).signInWithGoogle();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = "Google Sign-In failed. Please try again.");
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _handleFacebookSignIn() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      await ref.read(authControllerProvider.notifier).signInWithFacebook();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = "Facebook Sign-In failed. Please try again.");
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -47,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
         backgroundColor: Colors.transparent,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => context.pop(),
         ),
       ),
       body: SingleChildScrollView(
@@ -66,7 +125,11 @@ class _LoginScreenState extends State<LoginScreen> {
               style: Theme.of(context).textTheme.bodyLarge,
             ).animate().fadeIn(delay: 200.ms, duration: 600.ms),
             
-            const SizedBox(height: 40),
+            const SizedBox(height: 32),
+            if (_error != null) ...[
+              _ErrorBanner(message: _error!),
+              const SizedBox(height: 16),
+            ],
             
             // Email Field
             Text(
@@ -77,6 +140,7 @@ class _LoginScreenState extends State<LoginScreen> {
             TextField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
+              enabled: !_isLoading,
               decoration: const InputDecoration(
                 hintText: 'name@example.com',
                 prefixIcon: Icon(Icons.email_outlined),
@@ -94,6 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
             TextField(
               controller: _passwordController,
               obscureText: _obscurePassword,
+              enabled: !_isLoading,
               decoration: InputDecoration(
                 hintText: '••••••••',
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
@@ -109,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () {},
+                onPressed: _isLoading ? null : () => context.push(AppRoutes.forgotPassword),
                 child: const Text('Forgot Password?'),
               ),
             ),
@@ -157,7 +222,7 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () {},
+                    onPressed: _isLoading ? null : _handleGoogleSignIn,
                     icon: const Icon(Icons.g_mobiledata_rounded, size: 28),
                     label: const Text('Google'),
                     style: OutlinedButton.styleFrom(
@@ -169,7 +234,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () {},
+                    onPressed: _isLoading ? null : _handleFacebookSignIn,
                     icon: const Icon(Icons.facebook_rounded, size: 24),
                     label: const Text('Facebook'),
                     style: OutlinedButton.styleFrom(
@@ -189,7 +254,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   const Text('Don\'t have an account?'),
                   TextButton(
-                    onPressed: () {},
+                    onPressed: _isLoading ? null : () => context.push(AppRoutes.register),
                     child: const Text('Create Account', style: TextStyle(fontWeight: FontWeight.w800)),
                   ),
                 ],
@@ -197,6 +262,36 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.errorColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.errorColor.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline, color: AppTheme.errorColor, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(color: AppTheme.errorColor, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
       ),
     );
   }

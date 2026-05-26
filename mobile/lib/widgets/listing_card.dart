@@ -16,7 +16,7 @@ class ListingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isJob = listing.type == 'job';
+    final bool isJob = listing.isJob;
     
     return GestureDetector(
       onTap: onTap,
@@ -53,7 +53,8 @@ class ListingCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Positioned(
+              ),
+              Positioned(
                   top: 12,
                   left: 12,
                   child: Container(

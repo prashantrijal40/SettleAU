@@ -4,14 +4,34 @@ import 'package:settleau_mobile/models/listing_model.dart';
 import 'package:settleau_mobile/providers/app_providers.dart';
 import 'package:settleau_mobile/repositories/listings_repository.dart';
 
+class ListingsFilterController extends Notifier<ListingsFilter> {
+  @override
+  ListingsFilter build() => ListingsFilter.all;
+
+  void setFilter(ListingsFilter val) {
+    state = val;
+  }
+}
+
 /// User-controlled UI filter. Changing this rebuilds [filteredListingsProvider]
 /// without re-fetching the network call.
-final listingsFilterProvider = StateProvider<ListingsFilter>(
-  (_) => ListingsFilter.all,
+final listingsFilterProvider = NotifierProvider<ListingsFilterController, ListingsFilter>(
+  ListingsFilterController.new,
 );
 
+class ListingsSearchController extends Notifier<String> {
+  @override
+  String build() => '';
+
+  void setSearch(String val) {
+    state = val;
+  }
+}
+
 /// User-typed search string. Empty = no filter.
-final listingsSearchProvider = StateProvider<String>((_) => '');
+final listingsSearchProvider = NotifierProvider<ListingsSearchController, String>(
+  ListingsSearchController.new,
+);
 
 /// Source-of-truth: a single fetch of the unified feed. Consumers tap
 /// [filteredListingsProvider] for what to render.

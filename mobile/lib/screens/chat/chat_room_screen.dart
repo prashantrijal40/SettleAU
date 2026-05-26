@@ -52,7 +52,6 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
       if (!mounted) return;
       setState(() => _status = s);
     });
-    _incomingSub = socket.incoming.listen(_onIncoming);
 
     try {
       final history = await ref.read(chatHistoryProvider(widget.roomName).future);
@@ -71,10 +70,26 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
       if (!mounted) return;
       setState(() => _initialised = true);
     }
+
+    // Subscribe to incoming WebSocket messages AFTER history has loaded
+    // to prevent duplicates from the race condition.
+    if (mounted) {
+      _incomingSub = socket.incoming.listen(_onIncoming);
+    }
   }
 
   void _onIncoming(ChatMessage msg) {
     if (!mounted) return;
+    // Deduplicate using the server-assigned message ID (primary).
+    // Falls back to sender + text + timestamp window if ID is absent.
+    final isDuplicate = _messages.any((m) {
+      if (msg.id != null && m.id != null) return m.id == msg.id;
+      return m.sender == msg.sender &&
+          m.message == msg.message &&
+          m.timestamp.difference(msg.timestamp).abs() <
+              const Duration(seconds: 5);
+    });
+    if (isDuplicate) return;
     setState(() => _messages.add(msg));
     _scrollToBottom();
   }

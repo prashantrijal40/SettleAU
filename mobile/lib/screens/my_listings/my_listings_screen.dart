@@ -175,7 +175,7 @@ class _MyListingCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: accent.withOpacity(0.12),
+                            color: accent.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -237,7 +237,7 @@ class _MyListingCard extends StatelessWidget {
                     onPressed: onDelete,
                     icon: const Icon(Icons.delete_outline_rounded, color: AppTheme.errorColor),
                     style: IconButton.styleFrom(
-                      backgroundColor: AppTheme.errorColor.withOpacity(0.08),
+                      backgroundColor: AppTheme.errorColor.withValues(alpha: 0.08),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     tooltip: 'Delete',
@@ -253,7 +253,7 @@ class _MyListingCard extends StatelessWidget {
 
   Widget _placeholder(Color accent, bool isJob) {
     return Container(
-      color: accent.withOpacity(0.1),
+      color: accent.withValues(alpha: 0.1),
       child: Center(
         child: Icon(
           isJob ? Icons.work_outline_rounded : Icons.home_outlined,

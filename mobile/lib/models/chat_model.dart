@@ -39,11 +39,15 @@ class ChatSummary {
 /// the client fills in on receive).
 class ChatMessage {
   ChatMessage({
+    this.id,
     required this.sender,
     required this.message,
     required this.timestamp,
   });
 
+  /// Unique server-assigned ID (DB primary key). Null only for
+  /// optimistically-added messages that haven't been persisted yet.
+  final int? id;
   final String sender;
   final String message;
   final DateTime timestamp;
@@ -57,6 +61,7 @@ class ChatMessage {
     }
 
     return ChatMessage(
+      id: json['id'] as int?,
       sender: (json['sender'] ?? '') as String,
       message: (json['message'] ?? '') as String,
       timestamp: parseTs(json['timestamp']),

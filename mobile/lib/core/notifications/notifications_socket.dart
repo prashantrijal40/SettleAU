@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:settleau_mobile/config/env.dart';
+import 'package:settleau_mobile/core/storage/token_storage.dart';
 import 'package:settleau_mobile/models/notification_model.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:web_socket_channel/status.dart' as ws_status;
@@ -14,9 +15,13 @@ enum NotificationsSocketStatus { connecting, open, closed, error }
 /// exponential backoff. Mirrors [ChatSocket]'s lifecycle pattern but for
 /// the notifications consumer.
 class NotificationsSocket {
-  NotificationsSocket({required this.userId});
+  NotificationsSocket({
+    required this.userId,
+    required TokenStorage tokenStorage,
+  }) : _tokenStorage = tokenStorage;
 
   final int userId;
+  final TokenStorage _tokenStorage;
 
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _sub;
@@ -45,7 +50,13 @@ class NotificationsSocket {
     _reconnectTimer?.cancel();
     _setStatus(NotificationsSocketStatus.connecting);
 
-    final url = '${Env.wsBaseUrl}/notifications/$userId/';
+    final token = await _tokenStorage.readAccess();
+    if (token == null || token.isEmpty) {
+      _setStatus(NotificationsSocketStatus.error);
+      return;
+    }
+
+    final url = '${Env.wsBaseUrl}/notifications/$userId/?token=$token';
     try {
       final channel = WebSocketChannel.connect(Uri.parse(url));
       _channel = channel;

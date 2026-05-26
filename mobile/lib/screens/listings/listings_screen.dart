@@ -39,7 +39,7 @@ class _ListingsScreenState extends ConsumerState<ListingsScreen> {
   void _onSearchChanged(String value) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () {
-      ref.read(listingsSearchProvider.notifier).state = value;
+      ref.read(listingsSearchProvider.notifier).setSearch(value);
     });
   }
 
@@ -85,7 +85,7 @@ class _ListingsScreenState extends ConsumerState<ListingsScreen> {
                             icon: const Icon(Icons.clear_rounded),
                             onPressed: () {
                               _searchController.clear();
-                              ref.read(listingsSearchProvider.notifier).state = '';
+                              ref.read(listingsSearchProvider.notifier).setSearch('');
                               setState(() {});
                             },
                           ),
@@ -97,7 +97,7 @@ class _ListingsScreenState extends ConsumerState<ListingsScreen> {
               pinned: false,
               delegate: _FilterBarDelegate(
                 filter: filter,
-                onChanged: (f) => ref.read(listingsFilterProvider.notifier).state = f,
+                onChanged: (f) => ref.read(listingsFilterProvider.notifier).setFilter(f),
               ),
             ),
             ...listingsAsync.when(

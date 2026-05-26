@@ -16,9 +16,9 @@ class AppTheme {
         primary: primaryColor,
         secondary: secondaryColor,
         surface: surfaceColor,
-        background: backgroundColor,
         error: errorColor,
       ),
+      scaffoldBackgroundColor: backgroundColor,
       textTheme: GoogleFonts.outfitTextTheme().copyWith(
         displayLarge: GoogleFonts.outfit(fontWeight: FontWeight.w900, color: Colors.black),
         displayMedium: GoogleFonts.outfit(fontWeight: FontWeight.w900, color: Colors.black),

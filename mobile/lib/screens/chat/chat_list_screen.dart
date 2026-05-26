@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:settleau_mobile/core/api/api_exception.dart';
 import 'package:settleau_mobile/models/chat_model.dart';
 import 'package:settleau_mobile/providers/chat_controller.dart';
+import 'package:settleau_mobile/routing/app_router.dart';
 import 'package:settleau_mobile/utils/theme.dart';
 
 class ChatListScreen extends ConsumerWidget {
@@ -21,7 +22,13 @@ class ChatListScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(title: const Text('Messages')),
+      appBar: AppBar(
+        title: const Text('Messages'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go(AppRoutes.home),
+        ),
+      ),
       body: RefreshIndicator(
         onRefresh: () => _refresh(ref),
         child: asyncChats.when(

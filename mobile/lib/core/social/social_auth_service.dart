@@ -51,7 +51,7 @@ class SocialAuthService {
     }
     switch (result.status) {
       case LoginStatus.success:
-        final token = result.accessToken?.tokenString;
+        final token = result.accessToken?.token;
         if (token == null || token.isEmpty) {
           throw SocialAuthException('Facebook did not return an access token.');
         }

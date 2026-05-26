@@ -373,7 +373,7 @@ class _ImageGalleryState extends State<_ImageGallery> {
             fit: BoxFit.cover,
             placeholder: (_, __) => Container(color: const Color(0xFFEEF2FF)),
             errorWidget: (_, __, ___) => Container(
-              color: widget.accent.withOpacity(0.08),
+              color: widget.accent.withValues(alpha: 0.08),
               child: Icon(
                 widget.isJob ? Icons.work_outline_rounded : Icons.home_outlined,
                 size: 80,
@@ -483,7 +483,7 @@ class _OwnerCard extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 22,
-            backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+            backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
             child: Text(
               owner.displayName.isNotEmpty
                   ? owner.displayName.substring(0, 1).toUpperCase()
@@ -723,9 +723,9 @@ class _AppliedRow extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.08),
+              color: color.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: color.withOpacity(0.25)),
+              border: Border.all(color: color.withValues(alpha: 0.25)),
             ),
             child: Row(
               children: [
@@ -808,7 +808,7 @@ class _BottomBarShell extends StatelessWidget {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 14,
             offset: const Offset(0, -4),
           ),

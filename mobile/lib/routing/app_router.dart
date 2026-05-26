@@ -16,7 +16,7 @@ import 'package:settleau_mobile/screens/listings/listing_detail_screen.dart';
 import 'package:settleau_mobile/screens/listings/listings_screen.dart';
 import 'package:settleau_mobile/screens/my_listings/my_listings_screen.dart';
 import 'package:settleau_mobile/screens/notifications/notifications_screen.dart';
-import 'package:settleau_mobile/screens/placeholders/coming_soon_screen.dart';
+import 'package:settleau_mobile/screens/search/search_screen.dart';
 import 'package:settleau_mobile/screens/post/post_listing_screen.dart';
 import 'package:settleau_mobile/screens/profile/edit_profile_screen.dart';
 import 'package:settleau_mobile/screens/profile/profile_screen.dart';
@@ -132,11 +132,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: AppRoutes.search,
             pageBuilder: (_, __) => const NoTransitionPage(
-              child: ComingSoonScreen(
-                title: 'Search',
-                description: 'Advanced filters and saved searches are coming soon.',
-                icon: Icons.search_rounded,
-              ),
+              child: SearchScreen(),
             ),
           ),
           GoRoute(

@@ -89,10 +89,26 @@ class ChatSocket {
       // The server sometimes sends `{"error": "..."}` envelopes (e.g.
       // unauthorised). Skip those — chat consumer closes us afterwards.
       if (data['error'] != null) return;
+
+      // Only process actual chat messages — skip typing indicators,
+      // edit/delete events, receipt updates, etc.
+      final eventType = data['type']?.toString() ?? '';
+      if (eventType.isNotEmpty && eventType != 'chat_message') return;
+
+      // Parse server timestamp; fall back to now only if missing.
+      DateTime ts;
+      final rawTs = data['timestamp'];
+      if (rawTs is String && rawTs.isNotEmpty) {
+        ts = DateTime.tryParse(rawTs) ?? DateTime.now();
+      } else {
+        ts = DateTime.now();
+      }
+
       final msg = ChatMessage(
+        id: data['id'] as int?,
         sender: (data['sender'] ?? 'Unknown') as String,
         message: (data['message'] ?? '') as String,
-        timestamp: DateTime.now(),
+        timestamp: ts,
       );
       if (!_incoming.isClosed) _incoming.add(msg);
     } catch (e) {

@@ -48,7 +48,10 @@ class Env {
   static String get _localApiUrl {
     if (kIsWeb) return 'http://localhost:$_localPort/api';
     if (Platform.isAndroid) return 'http://10.0.2.2:$_localPort/api';
-    return 'http://localhost:$_localPort/api';
+    // When running on a physical iOS device, localhost refers to the phone.
+    // We use the host Mac's local network IP to reach the local development backend.
+    const String macIp = '10.99.0.48';
+    return 'http://$macIp:$_localPort/api';
   }
 
 

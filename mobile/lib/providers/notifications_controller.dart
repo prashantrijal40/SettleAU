@@ -92,7 +92,10 @@ class NotificationsController extends Notifier<NotificationsState> {
   }
 
   void _openSocket(int userId) {
-    _socket = NotificationsSocket(userId: userId);
+    _socket = NotificationsSocket(
+      userId: userId,
+      tokenStorage: ref.read(tokenStorageProvider),
+    );
     _sub = _socket!.incoming.listen(_onIncoming);
     _socket!.connect();
   }

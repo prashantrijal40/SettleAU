@@ -1,11 +1,24 @@
+import 'package:settleau_mobile/config/env.dart';
+
 class ApiEndpoints {
-  static const String baseUrl = 'https://settleau.com.np/api'; // Update to your production URL
+  static String get baseUrl => Env.apiBaseUrl;
   
-  static const String jobs = '$baseUrl/listings/jobs/';
-  static const String rooms = '$baseUrl/listings/rooms/';
-  static const String unified = '$baseUrl/listings/unified/';
+  static String get jobs => '$baseUrl/jobs/';
+  static String get rooms => '$baseUrl/rooms/';
+  static String get unified => '$baseUrl/listings/';
+  static String get listings => '$baseUrl/listings/';
+  static String get myListings => '$baseUrl/listings/my/';
+  static String get mySaved => '$baseUrl/listings/saved/';
   
-  static const String login = '$baseUrl/users/login/';
-  static const String register = '$baseUrl/users/register/';
-  static const String profile = '$baseUrl/users/profile/';
+  static String get login => '$baseUrl/token/';
+  static String get tokenObtain => '$baseUrl/token/';
+  static String get register => '$baseUrl/register/';
+  static String get socialLogin => '$baseUrl/social-login/';
+  static String get profile => '$baseUrl/profile/';
+  static String get passwordReset => '$baseUrl/password-reset/';
+  static String get passwordResetConfirm => '$baseUrl/password-reset/confirm/';
+
+  static String jobDetail(String idOrSlug) => '$jobs$idOrSlug/';
+  static String roomDetail(String idOrSlug) => '$rooms$idOrSlug/';
+  static String toggleSaved(String type, String idOrSlug) => '$baseUrl/listings/$type/$idOrSlug/save/';
 }

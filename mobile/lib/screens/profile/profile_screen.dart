@@ -31,7 +31,7 @@ class ProfileScreen extends ConsumerWidget {
                     children: [
                       CircleAvatar(
                         radius: 30,
-                        backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                        backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                         child: Text(
                           user.initials,
                           style: const TextStyle(
@@ -186,7 +186,7 @@ class _ContactVerificationPill extends StatelessWidget {
         ? Icons.verified_rounded
         : Icons.error_outline_rounded;
     return Material(
-      color: color.withOpacity(0.12),
+      color: color.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
