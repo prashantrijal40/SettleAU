@@ -31,40 +31,48 @@ class MessageCreateView(generics.CreateAPIView):
         SeekerProfile.objects.get_or_create(user=self.request.user)
         serializer.save(sender=self.request.user)
 
+def resolve_and_authorize_room(request, room_name):
+    """
+    Validates room_name format and verifies request.user is authorized.
+    Returns (technical_name, error_response).
+    error_response is None on success.
+    """
+    technical_name = room_name.split('--')[-1]
+    first_under = technical_name.find('_')
+    last_user_under = technical_name.rfind('_user_')
+    if first_under == -1 or last_user_under == -1 or last_user_under < first_under:
+        return None, Response({'error': 'Invalid room format'}, status=400)
+
+    listing_type = technical_name[:first_under]
+    if listing_type not in ('job', 'room'):
+        return None, Response({'error': 'Invalid room format'}, status=400)
+
+    listing_id = technical_name[first_under+1:last_user_under]
+    seeker_id = technical_name[last_user_under+6:]
+
+    is_seeker = str(request.user.id) == str(seeker_id)
+    is_owner = False
+    try:
+        if listing_type == 'job':
+            if listing_id.isdigit():
+                is_owner = JobListing.objects.get(id=int(listing_id)).owner == request.user
+            else:
+                is_owner = JobListing.objects.get(slug=listing_id).owner == request.user
+        elif listing_type == 'room':
+            if listing_id.isdigit():
+                is_owner = RoomListing.objects.get(id=int(listing_id)).owner == request.user
+            else:
+                is_owner = RoomListing.objects.get(slug=listing_id).owner == request.user
+    except (ValueError, JobListing.DoesNotExist, RoomListing.DoesNotExist):
+        pass
+
+    if not (is_seeker or is_owner or request.user.is_staff or request.user.is_superuser):
+        return None, Response({'error': 'You do not have permission to access this chat'}, status=403)
+    return technical_name, None
+
+
 class RoomHistoryView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-
-    def _resolve_room(self, request, room_name):
-        """Returns (technical_name, error_response). error_response is None on success."""
-        technical_name = room_name.split('--')[-1]
-        first_under = technical_name.find('_')
-        last_user_under = technical_name.rfind('_user_')
-        if first_under == -1 or last_user_under == -1:
-            return None, Response({'error': 'Invalid room format'}, status=400)
-
-        listing_type = technical_name[:first_under]
-        listing_id = technical_name[first_under+1:last_user_under]
-        seeker_id = technical_name[last_user_under+6:]
-
-        is_seeker = str(request.user.id) == str(seeker_id)
-        is_owner = False
-        try:
-            if listing_type == 'job':
-                if listing_id.isdigit():
-                    is_owner = JobListing.objects.get(id=int(listing_id)).owner == request.user
-                else:
-                    is_owner = JobListing.objects.get(slug=listing_id).owner == request.user
-            elif listing_type == 'room':
-                if listing_id.isdigit():
-                    is_owner = RoomListing.objects.get(id=int(listing_id)).owner == request.user
-                else:
-                    is_owner = RoomListing.objects.get(slug=listing_id).owner == request.user
-        except (ValueError, JobListing.DoesNotExist, RoomListing.DoesNotExist):
-            pass
-
-        if not (is_seeker or is_owner):
-            return None, Response({'error': 'You do not have permission to view this chat'}, status=403)
-        return technical_name, None
 
     def _sender_picture(self, msg, request):
         if not (msg.sender and msg.sender.profile_picture):
@@ -102,12 +110,7 @@ class RoomHistoryView(APIView):
         }
 
     def get(self, request, room_name):
-        # 1. Staff/Superuser bypass
-        if request.user.is_staff or request.user.is_superuser:
-            messages = RoomMessage.objects.select_related('sender').filter(room_name__contains=room_name).order_by('timestamp')
-            return Response([self._serialize_history(msg, request) for msg in messages])
-
-        technical_name, err = self._resolve_room(request, room_name)
+        technical_name, err = resolve_and_authorize_room(request, room_name)
         if err is not None:
             return err
 
@@ -118,17 +121,15 @@ class RoomHistoryView(APIView):
         return Response([self._serialize_history(msg, request) for msg in messages])
 
     def delete(self, request, room_name):
-        if request.user.is_staff or request.user.is_superuser:
-            technical_name = room_name.split('--')[-1]
-        else:
-            technical_name, err = self._resolve_room(request, room_name)
-            if err is not None:
-                return err
+        technical_name, err = resolve_and_authorize_room(request, room_name)
+        if err is not None:
+            return err
 
         deleted, _ = RoomMessage.objects.filter(
             models.Q(room_name=room_name) | models.Q(room_name=technical_name)
         ).delete()
         return Response({'deleted': deleted}, status=200)
+
 
 class RoomMessageUploadView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -147,6 +148,10 @@ class RoomMessageUploadView(APIView):
             return Response({'error': 'Message or attachment required'}, status=400)
         if len(message_text) > 4000:
             return Response({'error': 'Message cannot exceed 4000 characters.'}, status=400)
+
+        technical_name, err = resolve_and_authorize_room(request, room_name)
+        if err is not None:
+            return err
 
         msg = RoomMessage.objects.create(
             room_name=room_name,

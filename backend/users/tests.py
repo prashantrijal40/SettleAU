@@ -287,3 +287,97 @@ class API2FATests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()['is_enabled'])
+
+
+class ChatRoomPermissionTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(email="owner@example.com", password="password123")
+        self.seeker = User.objects.create_user(email="seeker@example.com", password="password123")
+        self.other_user = User.objects.create_user(email="other@example.com", password="password123")
+        
+        # Create a listing owned by the owner
+        from listings.models import JobListing
+        self.job = JobListing.objects.create(
+            owner=self.owner,
+            title="Software Engineer",
+            location="Sydney",
+            job_type="FT"
+        )
+        
+        # Room name for seeker chatting about owner's job
+        self.valid_room = f"job_{self.job.id}_user_{self.seeker.id}"
+        self.invalid_room = "job_6"
+        
+        self.client = Client()
+
+    def get_token(self, email, password):
+        res = self.client.post(
+            reverse('token_obtain_pair'),
+            {'email': email, 'password': password},
+            content_type='application/json'
+        )
+        return res.json()['access']
+
+    def test_unauthorized_user_cannot_view_history(self):
+        # Authenticate other_user
+        token = self.get_token("other@example.com", "password123")
+        headers = {'HTTP_AUTHORIZATION': f'Bearer {token}'}
+        
+        # Try to view history
+        response = self.client.get(
+            reverse('chat-history', kwargs={'room_name': self.valid_room}),
+            **headers
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_authorized_seeker_can_view_history(self):
+        token = self.get_token("seeker@example.com", "password123")
+        headers = {'HTTP_AUTHORIZATION': f'Bearer {token}'}
+        
+        response = self.client.get(
+            reverse('chat-history', kwargs={'room_name': self.valid_room}),
+            **headers
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_owner_can_view_history(self):
+        token = self.get_token("owner@example.com", "password123")
+        headers = {'HTTP_AUTHORIZATION': f'Bearer {token}'}
+        
+        response = self.client.get(
+            reverse('chat-history', kwargs={'room_name': self.valid_room}),
+            **headers
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_invalid_room_format_returns_400(self):
+        token = self.get_token("seeker@example.com", "password123")
+        headers = {'HTTP_AUTHORIZATION': f'Bearer {token}'}
+        
+        response = self.client.get(
+            reverse('chat-history', kwargs={'room_name': self.invalid_room}),
+            **headers
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_unauthorized_user_cannot_upload(self):
+        token = self.get_token("other@example.com", "password123")
+        headers = {'HTTP_AUTHORIZATION': f'Bearer {token}'}
+        
+        response = self.client.post(
+            reverse('chat-upload', kwargs={'room_name': self.valid_room}),
+            {'message': 'hello'},
+            **headers
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_authorized_seeker_can_upload(self):
+        token = self.get_token("seeker@example.com", "password123")
+        headers = {'HTTP_AUTHORIZATION': f'Bearer {token}'}
+        
+        response = self.client.post(
+            reverse('chat-upload', kwargs={'room_name': self.valid_room}),
+            {'message': 'hello'},
+            **headers
+        )
+        self.assertEqual(response.status_code, 201)

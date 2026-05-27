@@ -81,19 +81,28 @@ class ChatConsumer(AsyncWebsocketConsumer):
             first_under = self.room_name.find('_')
             last_user_under = self.room_name.rfind('_user_')
 
-            if first_under != -1 and last_user_under != -1:
-                listing_type = self.room_name[:first_under]
-                listing_id = self.room_name[first_under+1:last_user_under]
-                seeker_id = self.room_name[last_user_under+6:]
+            if first_under == -1 or last_user_under == -1 or last_user_under < first_under:
+                await self.close()
+                return
 
-                is_seeker = str(user.id) == str(seeker_id)
-                is_owner = await self.is_listing_owner(listing_type, listing_id, user)
+            listing_type = self.room_name[:first_under]
+            if listing_type not in ('job', 'room'):
+                await self.close()
+                return
 
-                if not (is_seeker or is_owner or user.is_staff or user.is_superuser):
-                    await self.close()
-                    return
+            listing_id = self.room_name[first_under+1:last_user_under]
+            seeker_id = self.room_name[last_user_under+6:]
+
+            is_seeker = str(user.id) == str(seeker_id)
+            is_owner = await self.is_listing_owner(listing_type, listing_id, user)
+
+            if not (is_seeker or is_owner or user.is_staff or user.is_superuser):
+                await self.close()
+                return
         except Exception as e:
             print(f"Error parsing room name in WebSocket: {e}")
+            await self.close()
+            return
 
         # Accept connection only after auth + authorization
         await self.accept()
