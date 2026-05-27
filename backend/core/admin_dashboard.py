@@ -1,0 +1,276 @@
+"""Dashboard data builder for the SettleAU admin index page.
+
+Wired via UNFOLD["DASHBOARD_CALLBACK"]. Keep queries cheap — this runs on every
+admin home page load.
+"""
+from __future__ import annotations
+
+from datetime import timedelta
+from html import escape
+
+from django.apps import apps
+from django.db.models import Count, Q
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.safestring import mark_safe
+
+
+def _safe_count(model_label: str, **filters) -> int:
+    """Return Model.objects.filter(**filters).count() or 0 if model unavailable."""
+    try:
+        Model = apps.get_model(model_label)
+    except LookupError:
+        return 0
+    qs = Model.objects.all()
+    if filters:
+        qs = qs.filter(**filters)
+    try:
+        return qs.count()
+    except Exception:  # nosec - defensive: never break the dashboard render
+        return 0
+
+
+def _delta(current: int, prior: int) -> dict:
+    if prior == 0 and current == 0:
+        return {"variant": "flat", "label": "no change", "value": 0}
+    if prior == 0:
+        return {"variant": "up", "label": f"+{current} new", "value": current}
+    pct = round((current - prior) / prior * 100)
+    if pct > 0:
+        return {"variant": "up", "label": f"+{pct}% vs prior", "value": pct}
+    if pct < 0:
+        return {"variant": "down", "label": f"{pct}% vs prior", "value": pct}
+    return {"variant": "flat", "label": "flat", "value": 0}
+
+
+def _initial(value: str | None) -> str:
+    if not value:
+        return "?"
+    return value.strip()[0].upper() if value.strip() else "?"
+
+
+def _truncate(value: str | None, length: int = 60) -> str:
+    if not value:
+        return ""
+    value = value.replace("\n", " ").strip()
+    return value if len(value) <= length else value[: length - 1] + "…"
+
+
+def _admin_url(viewname: str, *args) -> str:
+    try:
+        return reverse(viewname, args=args)
+    except Exception:
+        return "#"
+
+
+def dashboard_callback(request, context):
+    """Inject KPI + activity panels into the admin index context."""
+    now = timezone.now()
+    week_ago = now - timedelta(days=7)
+    two_weeks_ago = now - timedelta(days=14)
+
+    # ── KPI cards ────────────────────────────────────────────────────
+    users_total = _safe_count("users.CustomUser")
+    users_week = _safe_count("users.CustomUser", date_joined__gte=week_ago)
+    users_prior = _safe_count(
+        "users.CustomUser", date_joined__gte=two_weeks_ago, date_joined__lt=week_ago
+    )
+
+    job_active = _safe_count("listings.JobListing", is_active=True)
+    job_total = _safe_count("listings.JobListing")
+    room_active = _safe_count("listings.RoomListing", is_active=True)
+    room_total = _safe_count("listings.RoomListing")
+
+    listings_active = job_active + room_active
+    listings_total = job_total + room_total
+
+    job_apps_pending = _safe_count("listings.JobApplication", status__iexact="pending")
+    room_apps_pending = _safe_count("listings.RoomApplication", status__iexact="pending")
+    apps_pending = job_apps_pending + room_apps_pending
+
+    reports_open = _safe_count("users.FeedPostReport", is_resolved=False)
+
+    posts_week = _safe_count("users.FeedPost", created_at__gte=week_ago)
+    posts_prior = _safe_count(
+        "users.FeedPost", created_at__gte=two_weeks_ago, created_at__lt=week_ago
+    )
+
+    # 2FA coverage among staff
+    try:
+        CustomUser = apps.get_model("users.CustomUser")
+        TOTPDevice = apps.get_model("otp_totp.TOTPDevice")
+        staff_total = CustomUser.objects.filter(is_staff=True).count()
+        staff_with_2fa = (
+            TOTPDevice.objects.filter(confirmed=True, user__is_staff=True)
+            .values("user_id")
+            .distinct()
+            .count()
+        )
+        coverage_pct = round(staff_with_2fa / staff_total * 100) if staff_total else 0
+        coverage_meta = f"{staff_with_2fa} of {staff_total} staff"
+    except LookupError:
+        coverage_pct, coverage_meta = 0, "n/a"
+
+    kpis = [
+        {
+            "label": "Total Users",
+            "icon": "people",
+            "value": f"{users_total:,}",
+            "delta": _delta(users_week, users_prior),
+            "meta": f"{users_week} new this week",
+            "href": _admin_url("admin:users_customuser_changelist"),
+        },
+        {
+            "label": "Active Listings",
+            "icon": "list_alt",
+            "value": f"{listings_active:,}",
+            "delta": {"variant": "flat", "label": f"{listings_total} all-time", "value": 0},
+            "meta": f"{job_active} jobs · {room_active} rooms",
+            "href": _admin_url("admin:listings_joblisting_changelist"),
+        },
+        {
+            "label": "Pending Applications",
+            "icon": "pending_actions",
+            "value": f"{apps_pending:,}",
+            "delta": {
+                "variant": "warning" if apps_pending else "flat",
+                "label": "needs review" if apps_pending else "all clear",
+                "value": apps_pending,
+            },
+            "meta": f"{job_apps_pending} jobs · {room_apps_pending} rooms",
+            "href": _admin_url("admin:listings_jobapplication_changelist"),
+        },
+        {
+            "label": "Open Reports",
+            "icon": "report",
+            "value": f"{reports_open:,}",
+            "delta": {
+                "variant": "down" if reports_open == 0 else "up",
+                "label": "queue empty" if reports_open == 0 else "moderation queue",
+                "value": reports_open,
+            },
+            "meta": f"{posts_week} posts this week",
+            "href": _admin_url("admin:users_feedpostreport_changelist"),
+        },
+    ]
+
+    secondary_kpis = [
+        {
+            "label": "Staff 2FA Coverage",
+            "icon": "encrypted",
+            "value": f"{coverage_pct}%",
+            "delta": {
+                "variant": "up" if coverage_pct >= 80 else ("warning" if coverage_pct >= 50 else "down"),
+                "label": "good" if coverage_pct >= 80 else "needs improvement",
+                "value": coverage_pct,
+            },
+            "meta": coverage_meta,
+            "href": _admin_url("admin:otp_totp_totpdevice_changelist"),
+        },
+        {
+            "label": "Posts This Week",
+            "icon": "rss_feed",
+            "value": f"{posts_week:,}",
+            "delta": _delta(posts_week, posts_prior),
+            "meta": "community feed activity",
+            "href": _admin_url("admin:users_feedpost_changelist"),
+        },
+        {
+            "label": "Verified Users",
+            "icon": "verified",
+            "value": f"{_safe_count('users.CustomUser', is_verified=True):,}",
+            "delta": {"variant": "flat", "label": "lifetime", "value": 0},
+            "meta": "users with verified contact",
+            "href": _admin_url("admin:users_customuser_changelist") + "?is_verified__exact=1",
+        },
+        {
+            "label": "Hidden Posts",
+            "icon": "visibility_off",
+            "value": f"{_safe_count('users.FeedPost', is_hidden=True):,}",
+            "delta": {"variant": "flat", "label": "moderated", "value": 0},
+            "meta": "currently hidden from feed",
+            "href": _admin_url("admin:users_feedpost_changelist") + "?is_hidden__exact=1",
+        },
+    ]
+
+    # ── Recent activity panels ───────────────────────────────────────
+    recent_users = []
+    try:
+        CustomUser = apps.get_model("users.CustomUser")
+        for u in CustomUser.objects.order_by("-date_joined")[:6]:
+            recent_users.append({
+                "initial": _initial(u.display_name or u.email),
+                "title": u.display_name or u.email.split("@")[0],
+                "sub": u.email,
+                "time": timezone.localtime(u.date_joined).strftime("%b %d, %H:%M") if u.date_joined else "",
+                "href": _admin_url("admin:users_customuser_change", u.pk),
+            })
+    except LookupError:
+        pass
+
+    recent_reports = []
+    try:
+        Report = apps.get_model("users.FeedPostReport")
+        for r in Report.objects.select_related("reporter", "post").order_by("-created_at")[:6]:
+            recent_reports.append({
+                "initial": _initial(getattr(r.reporter, "display_name", None) or r.reporter.email),
+                "title": _truncate(r.reason, 64) or "(no reason given)",
+                "sub": f"by {r.reporter.email}" + (" · resolved" if r.is_resolved else ""),
+                "time": timezone.localtime(r.created_at).strftime("%b %d, %H:%M"),
+                "href": _admin_url("admin:users_feedpostreport_change", r.pk),
+            })
+    except LookupError:
+        pass
+
+    recent_applications = []
+    try:
+        JobApp = apps.get_model("listings.JobApplication")
+        for a in JobApp.objects.select_related("applicant", "job").order_by("-applied_at")[:6]:
+            recent_applications.append({
+                "initial": _initial(getattr(a.applicant, "display_name", None) or a.applicant.email),
+                "title": f"{a.applicant.email}",
+                "sub": f"applied to {_truncate(getattr(a.job, 'title', '—'), 36)} · {a.status}",
+                "time": timezone.localtime(a.applied_at).strftime("%b %d, %H:%M"),
+                "href": _admin_url("admin:listings_jobapplication_change", a.pk),
+            })
+    except LookupError:
+        pass
+
+    context["settleau_dashboard"] = {
+        "kpis": kpis,
+        "secondary_kpis": secondary_kpis,
+        "recent_users": recent_users,
+        "recent_reports": recent_reports,
+        "recent_applications": recent_applications,
+        "generated_at": timezone.localtime(now).strftime("%A %d %b %Y · %H:%M"),
+    }
+    return context
+
+
+def environment_callback(request):
+    """Return (label, css_class) shown as an env badge in the header.
+
+    The CSS class is consumed by our custom admin/base.html via env-ribbon styles.
+    Mapping to Unfold's expected tuple (label, tw-color-class) — we use neutral
+    classes here and style via our CSS for finer control.
+    """
+    import os
+
+    env = (os.environ.get("DJANGO_ENV") or "").lower()
+    if not env:
+        from django.conf import settings as dj_settings
+        env = "production" if not dj_settings.DEBUG else "development"
+
+    label = {
+        "production": "Production",
+        "staging": "Staging",
+        "development": "Development",
+    }.get(env, env.title() or "Local")
+
+    # Unfold expects (label, css). We pass our own classes; base.html consumes them.
+    css = {
+        "production": "env-ribbon env-production",
+        "staging": "env-ribbon env-staging",
+        "development": "env-ribbon env-development",
+    }.get(env, "env-ribbon env-development")
+    return [label, css]

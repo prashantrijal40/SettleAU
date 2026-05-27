@@ -1,0 +1,143 @@
+{% extends 'admin/base.html' %}
+
+{% load i18n static unfold %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+    {% with d=settleau_dashboard %}
+    {% if d %}
+        <div class="flex flex-col gap-1 mb-6">
+            <h1 class="text-2xl font-semibold text-font-important-light dark:text-font-important-dark tracking-tight">
+                {% if user.first_name %}{% blocktranslate with name=user.first_name %}Welcome back, {{ name }}{% endblocktranslate %}{% else %}Welcome back{% endif %}
+            </h1>
+            <p class="text-sm text-base-500 dark:text-base-400">
+                Operational snapshot · {{ d.generated_at }}
+            </p>
+        </div>
+
+        <div class="kpi-grid">
+            {% for k in d.kpis %}
+                <div class="kpi-card">
+                    {% if k.href %}<a class="kpi-link" href="{{ k.href }}" aria-label="{{ k.label }}"></a>{% endif %}
+                    <div class="kpi-label">
+                        <span class="material-symbols-outlined">{{ k.icon }}</span>
+                        {{ k.label }}
+                    </div>
+                    <div class="kpi-value">{{ k.value }}</div>
+                    <div class="kpi-meta">
+                        {% if k.delta %}<span class="kpi-delta {{ k.delta.variant }}">{{ k.delta.label }}</span>{% endif %}
+                        <span>{{ k.meta }}</span>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="kpi-grid">
+            {% for k in d.secondary_kpis %}
+                <div class="kpi-card">
+                    {% if k.href %}<a class="kpi-link" href="{{ k.href }}" aria-label="{{ k.label }}"></a>{% endif %}
+                    <div class="kpi-label">
+                        <span class="material-symbols-outlined">{{ k.icon }}</span>
+                        {{ k.label }}
+                    </div>
+                    <div class="kpi-value">{{ k.value }}</div>
+                    <div class="kpi-meta">
+                        {% if k.delta %}<span class="kpi-delta {{ k.delta.variant }}">{{ k.delta.label }}</span>{% endif %}
+                        <span>{{ k.meta }}</span>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="dash-panels">
+            <section class="dash-panel">
+                <header>
+                    <span class="flex items-center gap-2"><span class="material-symbols-outlined">person_add</span> Recent signups</span>
+                    <a class="text-xs text-primary-600 dark:text-primary-400 hover:underline" href="{% url 'admin:users_customuser_changelist' %}">View all</a>
+                </header>
+                {% if d.recent_users %}
+                    <ul class="dash-list">
+                        {% for u in d.recent_users %}
+                            <li>
+                                <span class="dash-avatar">{{ u.initial }}</span>
+                                <div class="dash-content">
+                                    <a class="dash-title" href="{{ u.href }}">{{ u.title }}</a>
+                                    <span class="dash-sub">{{ u.sub }}</span>
+                                </div>
+                                <span class="dash-time">{{ u.time }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="dash-empty">No signups yet.</div>
+                {% endif %}
+            </section>
+
+            <section class="dash-panel">
+                <header>
+                    <span class="flex items-center gap-2"><span class="material-symbols-outlined">report</span> Latest reports</span>
+                    <a class="text-xs text-primary-600 dark:text-primary-400 hover:underline" href="{% url 'admin:users_feedpostreport_changelist' %}">View all</a>
+                </header>
+                {% if d.recent_reports %}
+                    <ul class="dash-list">
+                        {% for r in d.recent_reports %}
+                            <li>
+                                <span class="dash-avatar">{{ r.initial }}</span>
+                                <div class="dash-content">
+                                    <a class="dash-title" href="{{ r.href }}">{{ r.title }}</a>
+                                    <span class="dash-sub">{{ r.sub }}</span>
+                                </div>
+                                <span class="dash-time">{{ r.time }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="dash-empty">No reports — the moderation queue is empty.</div>
+                {% endif %}
+            </section>
+
+            <section class="dash-panel">
+                <header>
+                    <span class="flex items-center gap-2"><span class="material-symbols-outlined">assignment</span> Recent job applications</span>
+                    <a class="text-xs text-primary-600 dark:text-primary-400 hover:underline" href="{% url 'admin:listings_jobapplication_changelist' %}">View all</a>
+                </header>
+                {% if d.recent_applications %}
+                    <ul class="dash-list">
+                        {% for a in d.recent_applications %}
+                            <li>
+                                <span class="dash-avatar">{{ a.initial }}</span>
+                                <div class="dash-content">
+                                    <a class="dash-title" href="{{ a.href }}">{{ a.title }}</a>
+                                    <span class="dash-sub">{{ a.sub }}</span>
+                                </div>
+                                <span class="dash-time">{{ a.time }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="dash-empty">No applications yet.</div>
+                {% endif %}
+            </section>
+
+            <section class="dash-panel">
+                <header>
+                    <span class="flex items-center gap-2"><span class="material-symbols-outlined">apps</span> Models</span>
+                </header>
+                <div class="px-2 py-2">
+                    {% include "unfold/helpers/app_list_default.html" %}
+                </div>
+            </section>
+        </div>
+    {% else %}
+        <div class="flex flex-col lg:flex-row lg:gap-8">
+            <div class="grow">{% include "unfold/helpers/app_list_default.html" %}</div>
+            {% include "unfold/helpers/history.html" %}
+        </div>
+    {% endif %}
+    {% endwith %}
+{% endblock %}

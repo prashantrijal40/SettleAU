@@ -317,6 +317,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # Use S3 only in production (when DATABASE_URL or DB_HOST is set, or DEBUG is False)
 _use_s3 = os.environ.get('AWS_STORAGE_BUCKET_NAME') and (DATABASE_URL or DB_HOST or not DEBUG)
@@ -463,17 +464,91 @@ OTP_TOTP_ISSUER = 'SettleAU'
 
 # django-unfold configuration
 from django.urls import reverse_lazy
+from django.templatetags.static import static
 
 UNFOLD = {
-    "SITE_TITLE": "SettleAU Admin Portal",
+    "SITE_TITLE": "SettleAU Admin",
     "SITE_HEADER": "SettleAU Admin",
-    "SITE_SUBHEADER": "Professional Management & Moderation Console",
+    "SITE_SUBHEADER": "Management & Moderation Console",
+    "SITE_SYMBOL": "admin_panel_settings",
+    "SITE_ICON": {
+        "light": lambda request: static("admin/img/settleau-mark.svg"),
+        "dark": lambda request: static("admin/img/settleau-mark.svg"),
+    },
+    "SITE_LOGO": {
+        "light": lambda request: static("admin/img/settleau-mark.svg"),
+        "dark": lambda request: static("admin/img/settleau-mark.svg"),
+    },
+    "SITE_FAVICONS": [
+        {
+            "rel": "icon",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "href": lambda request: static("admin/img/favicon.svg"),
+        },
+    ],
     "SHOW_HISTORY": True,
+    "SHOW_VIEW_ON_SITE": True,
     "SHOW_SIDEBAR_FILTER": True,
+    "SHOW_BACK_BUTTON": True,
+    "BORDER_RADIUS": "8px",
+    "THEME": None,  # allow user toggle between light/dark
+    "ENVIRONMENT": "core.admin_dashboard.environment_callback",
+    "DASHBOARD_CALLBACK": "core.admin_dashboard.dashboard_callback",
+    "STYLES": [
+        lambda request: static("admin/css/settleau-admin.css"),
+    ],
+    "COLORS": {
+        "base": {
+            "50":  "248 250 252",
+            "100": "241 245 249",
+            "200": "226 232 240",
+            "300": "203 213 225",
+            "400": "148 163 184",
+            "500": "100 116 139",
+            "600": "71 85 105",
+            "700": "51 65 85",
+            "800": "30 41 59",
+            "900": "15 23 42",
+            "950": "8 14 30",
+        },
+        "primary": {
+            "50":  "245 243 255",
+            "100": "237 233 254",
+            "200": "221 214 254",
+            "300": "196 181 253",
+            "400": "167 139 250",
+            "500": "139 92 246",
+            "600": "124 58 237",
+            "700": "109 40 217",
+            "800": "91 33 182",
+            "900": "76 29 149",
+            "950": "46 16 101",
+        },
+        "font": {
+            "subtle-light":      "var(--color-base-500)",
+            "subtle-dark":       "var(--color-base-400)",
+            "default-light":     "var(--color-base-700)",
+            "default-dark":      "var(--color-base-200)",
+            "important-light":   "var(--color-base-900)",
+            "important-dark":    "var(--color-base-50)",
+        },
+    },
     "SIDEBAR": {
         "show_search": True,
         "show_all_applications": False,
         "navigation": [
+            {
+                "title": "Overview",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Dashboard",
+                        "icon": "dashboard",
+                        "link": reverse_lazy("admin:index"),
+                    },
+                ],
+            },
             {
                 "title": "User Administration",
                 "separator": True,
@@ -502,16 +577,6 @@ UNFOLD = {
                         "title": "Notifications",
                         "icon": "notifications",
                         "link": reverse_lazy("admin:users_notification_changelist"),
-                    },
-                    {
-                        "title": "2FA TOTP Devices",
-                        "icon": "security",
-                        "link": reverse_lazy("admin:otp_totp_totpdevice_changelist"),
-                    },
-                    {
-                        "title": "2FA Backup Tokens",
-                        "icon": "vpn_key",
-                        "link": reverse_lazy("admin:otp_static_staticdevice_changelist"),
                     },
                 ],
             },
@@ -547,7 +612,7 @@ UNFOLD = {
                 ],
             },
             {
-                "title": "Community & Chats",
+                "title": "Community & Moderation",
                 "separator": True,
                 "items": [
                     {
@@ -569,6 +634,22 @@ UNFOLD = {
                         "title": "Chat Messages",
                         "icon": "chat",
                         "link": reverse_lazy("admin:users_roommessage_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "Security",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "2FA TOTP Devices",
+                        "icon": "encrypted",
+                        "link": reverse_lazy("admin:otp_totp_totpdevice_changelist"),
+                    },
+                    {
+                        "title": "2FA Backup Tokens",
+                        "icon": "vpn_key",
+                        "link": reverse_lazy("admin:otp_static_staticdevice_changelist"),
                     },
                 ],
             },
