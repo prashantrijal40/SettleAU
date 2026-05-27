@@ -25,22 +25,29 @@ def _badge(text: str, variant: str = "neutral") -> str:
     )
 
 
-def _avatar(user) -> str:
+def _avatar(user):
     """Render an initial-based avatar circle for the user list."""
     if not user:
         return ""
+    url = None
     if getattr(user, "profile_picture", None):
         try:
             url = user.profile_picture.url
-            return format_html('<span class="admin-avatar"><img src="{}" alt="" /></span>', url)
         except Exception:
-            pass
+            url = None  # storage backend failed — fall back to initial
+    if url:
+        return format_html('<span class="admin-avatar"><img src="{}" alt="" /></span>', url)
     initial = (user.display_name or user.email or "?").strip()[:1].upper() or "?"
     return format_html('<span class="admin-avatar">{}</span>', initial)
 
 
-_THUMB_PLACEHOLDER = mark_safe('<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">image</span></span>')
-_THUMB_BROKEN = mark_safe('<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">broken_image</span></span>')
+# Literal HTML constants — no user input, safe by construction.
+_THUMB_PLACEHOLDER = mark_safe(  # nosec B308 - static literal markup
+    '<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">image</span></span>'
+)
+_THUMB_BROKEN = mark_safe(  # nosec B308 - static literal markup
+    '<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">broken_image</span></span>'
+)
 
 
 def _thumb(image_field):
@@ -141,11 +148,12 @@ class CustomUserAdmin(CSVExportMixin, ModelAdmin):
 
     @admin.display(description="Status")
     def status_col(self, obj):
-        parts = []
-        parts.append(_badge("Active", "success") if obj.is_active else _badge("Disabled", "danger"))
+        # _badge() returns SafeString; format_html passes those through unescaped,
+        # so the composed result is safe without ever touching mark_safe directly.
+        active = _badge("Active", "success") if obj.is_active else _badge("Disabled", "danger")
         if obj.is_verified:
-            parts.append(_badge("Verified", "info"))
-        return mark_safe(" ".join(parts))
+            return format_html("{} {}", active, _badge("Verified", "info"))
+        return active
 
     @admin.display(description="Joined", ordering="date_joined")
     def joined_col(self, obj):

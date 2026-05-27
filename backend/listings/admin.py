@@ -18,8 +18,13 @@ def _badge(text: str, variant: str = "neutral") -> str:
     return format_html('<span class="badge b-{}">{}</span>', variant, text)
 
 
-_THUMB_PLACEHOLDER = mark_safe('<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">image</span></span>')
-_THUMB_BROKEN = mark_safe('<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">broken_image</span></span>')
+# Literal HTML constants — no user input, safe by construction.
+_THUMB_PLACEHOLDER = mark_safe(  # nosec B308 - static literal markup
+    '<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">image</span></span>'
+)
+_THUMB_BROKEN = mark_safe(  # nosec B308 - static literal markup
+    '<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">broken_image</span></span>'
+)
 
 
 def _thumb(image_field):

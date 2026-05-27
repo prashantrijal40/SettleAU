@@ -82,8 +82,9 @@ def _system_health() -> dict:
             cur.fetchone()
         db_latency_ms = round((time.perf_counter() - t0) * 1000, 1)
         db_ok = True
-    except Exception:
-        pass
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).debug("DB health probe failed: %s", e)
 
     db_engine = dj_settings.DATABASES.get("default", {}).get("ENGINE", "").rsplit(".", 1)[-1]
     if db_ok:
