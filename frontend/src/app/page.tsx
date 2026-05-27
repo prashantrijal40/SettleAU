@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import Hero from '../components/Hero';
 import LocationBanner from '../components/LocationBanner';
 import { useListings } from '../hooks/useListings';
+import { Search, MessageSquare, ShieldCheck } from 'lucide-react';
 
 const ListingCard = dynamic(() => import('../components/ListingCard'), {
   loading: () => <div className="h-64 bg-gray-100 rounded-2xl animate-pulse"></div>,
@@ -27,6 +28,13 @@ export default function Home() {
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
   const hasHandledInitialScroll = useRef(false);
+  const listingsRef = useRef<HTMLDivElement>(null);
+
+  const scrollToResults = () => {
+    setTimeout(() => {
+      listingsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  };
 
   const { listings, listingsLoading: loading } = useListings(currentLocation, activeFilter, currentType, locationReady, currentLat, currentLon);
 
@@ -112,6 +120,10 @@ export default function Home() {
     if (type !== currentType) {
         setActiveFilter('ALL');
     }
+
+    if (query || location) {
+        scrollToResults();
+    }
   };
 
   const handleLocationDetected = (locationName: string, lat?: number | null, lon?: number | null) => {
@@ -139,7 +151,72 @@ export default function Home() {
             initialLon={currentLon} 
           />
 
-          <div className="flex flex-col lg:flex-row justify-between items-center lg:items-center mb-8 md:mb-10 gap-6 text-center lg:text-left">
+          {!currentQuery && !currentLocation && (
+              <>
+                  {/* Trust Stats Strip */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-6 px-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/60 dark:border-slate-800/80 shadow-xs mb-10 text-center relative z-10 transition-colors duration-200">
+                      <div className="flex flex-col items-center">
+                          <span className="text-xl md:text-2xl font-black text-indigo-600 dark:text-indigo-400">12,500+</span>
+                          <span className="text-[10px] md:text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-widest mt-1">Verified Ads</span>
+                      </div>
+                      <div className="flex flex-col items-center border-l border-slate-100 dark:border-slate-800">
+                          <span className="text-xl md:text-2xl font-black text-indigo-600 dark:text-indigo-400">98.9%</span>
+                          <span className="text-[10px] md:text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-widest mt-1">Safety Rating</span>
+                      </div>
+                      <div className="flex flex-col items-center border-l border-slate-100 dark:border-slate-800">
+                          <span className="text-xl md:text-2xl font-black text-indigo-600 dark:text-indigo-400">2.5k+</span>
+                          <span className="text-[10px] md:text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-widest mt-1">Darwin Listings</span>
+                      </div>
+                      <div className="flex flex-col items-center border-l border-slate-100 dark:border-slate-800">
+                          <span className="text-xl md:text-2xl font-black text-indigo-600 dark:text-indigo-400">100% Free</span>
+                          <span className="text-[10px] md:text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-widest mt-1">No Agent Fees</span>
+                      </div>
+                  </div>
+
+                  {/* How It Works Section */}
+                  <div className="mb-14 md:mb-20">
+                      <div className="text-center max-w-xl mx-auto mb-8 md:mb-12">
+                          <h2 className="text-xl md:text-2xl font-black text-gray-900 dark:text-slate-100 tracking-tight mb-2">
+                              How SettleAU Works
+                          </h2>
+                          <p className="text-xs md:text-sm text-gray-500 dark:text-slate-400 font-medium">
+                              We help newcomers settle in Australia by offering safe, direct connections to housing and local employment opportunities.
+                          </p>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+                          <div className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl border border-slate-200/60 dark:border-slate-800/80 shadow-xs flex flex-col items-center text-center group hover:shadow-md transition-all duration-300">
+                              <div className="w-12 h-12 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-2xl flex items-center justify-center mb-5 shadow-xs group-hover:scale-105 transition-transform">
+                                  <Search className="w-5 h-5" />
+                              </div>
+                              <h3 className="font-bold text-gray-900 dark:text-slate-100 text-sm md:text-base mb-2">1. Find Opportunities</h3>
+                              <p className="text-slate-500 dark:text-slate-400 text-xs md:text-sm leading-relaxed font-medium">
+                                  Search through location-verified jobs and rooms. Filter by pay, layout type, and contract terms.
+                              </p>
+                          </div>
+                          <div className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl border border-slate-200/60 dark:border-slate-800/80 shadow-xs flex flex-col items-center text-center group hover:shadow-md transition-all duration-300">
+                              <div className="w-12 h-12 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-2xl flex items-center justify-center mb-5 shadow-xs group-hover:scale-105 transition-transform">
+                                  <MessageSquare className="w-5 h-5" />
+                              </div>
+                              <h3 className="font-bold text-gray-900 dark:text-slate-100 text-sm md:text-base mb-2">2. Chat Privately</h3>
+                              <p className="text-slate-500 dark:text-slate-400 text-xs md:text-sm leading-relaxed font-medium">
+                                  Message posters directly in real-time. Arrange interviews or inspections without disclosing your personal number.
+                              </p>
+                          </div>
+                          <div className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl border border-slate-200/60 dark:border-slate-800/80 shadow-xs flex flex-col items-center text-center group hover:shadow-md transition-all duration-300">
+                              <div className="w-12 h-12 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center mb-5 shadow-xs group-hover:scale-105 transition-transform">
+                                  <ShieldCheck className="w-5 h-5" />
+                              </div>
+                              <h3 className="font-bold text-gray-900 dark:text-slate-100 text-sm md:text-base mb-2">3. Settle Down</h3>
+                              <p className="text-slate-500 dark:text-slate-400 text-xs md:text-sm leading-relaxed font-medium">
+                                  Review compliant terms that follow Australian Fair Work minimum awards and state tenancy rules.
+                              </p>
+                          </div>
+                      </div>
+                  </div>
+              </>
+          )}
+
+          <div ref={listingsRef} className="flex flex-col lg:flex-row justify-between items-center lg:items-center mb-8 md:mb-10 gap-6 text-center lg:text-left">
               <h2 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-slate-100 tracking-tight w-full lg:w-auto">
                   {currentType === 'job' ? 'Latest Jobs' : 'Available Rooms'}
                   {currentLocation && (
@@ -177,8 +254,65 @@ export default function Home() {
               </div>
           </div>
 
+          {/* Horizontal Scrolling Quick Filter Category Pills */}
+          <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-6 pt-2 mb-4 scroll-smooth">
+              {(currentType === 'job' 
+                ? [
+                    { label: 'Hospitality', query: 'hospitality', emoji: '🍔' },
+                    { label: 'Construction', query: 'construction', emoji: '🏗️' },
+                    { label: 'Retail', query: 'retail', emoji: '📦' },
+                    { label: 'IT & Tech', query: 'tech', emoji: '💻' },
+                    { label: 'Logistics', query: 'logistics', emoji: '🚛' },
+                    { label: 'Cleaning', query: 'cleaning', emoji: '🧹' }
+                  ]
+                : [
+                    { label: 'Private Room', query: 'private', emoji: '🛌' },
+                    { label: 'Studio Apartment', query: 'studio', emoji: '🏢' },
+                    { label: 'Shared House', query: 'shared', emoji: '🏡' },
+                    { label: 'Apartment', query: 'apartment', emoji: '🏙️' },
+                    { label: 'Homestay', query: 'homestay', emoji: '🤝' }
+                  ]).map((cat) => {
+                  const isActive = currentQuery.toLowerCase() === cat.query.toLowerCase();
+                  return (
+                      <button
+                          key={cat.query}
+                          onClick={() => {
+                              if (isActive) {
+                                  setCurrentQuery(''); // Toggle off
+                              } else {
+                                  setCurrentQuery(cat.query); // Toggle on
+                                  scrollToResults();
+                              }
+                          }}
+                          className={`flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all cursor-pointer shadow-xs ${
+                              isActive
+                                  ? 'bg-indigo-600 border-indigo-600 text-white shadow-md shadow-indigo-600/10 font-bold scale-[1.02]'
+                                  : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/85 hover:border-slate-300 dark:hover:border-slate-700'
+                          }`}
+                      >
+                          <span className="text-sm">{cat.emoji}</span>
+                          <span>{cat.label}</span>
+                      </button>
+                  );
+              })}
+          </div>
+
           {loading ? (
-            <div className="text-center py-20 text-gray-500 dark:text-slate-400 font-medium">Loading listings...</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/60 dark:border-slate-800/80 p-5 space-y-4 animate-pulse shadow-xs">
+                  <div className="w-full h-44 bg-slate-100 dark:bg-slate-800 rounded-2xl"></div>
+                  <div className="space-y-2.5">
+                    <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded-md w-3/4"></div>
+                    <div className="h-3 bg-slate-100 dark:bg-slate-800/60 rounded-md w-1/2"></div>
+                  </div>
+                  <div className="flex justify-between items-center pt-2">
+                    <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded-md w-1/4"></div>
+                    <div className="h-8 bg-slate-100 dark:bg-slate-800 rounded-xl w-1/3"></div>
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : (
             viewMode === 'map' ? (
                 <ListingMap listings={filteredListings} />

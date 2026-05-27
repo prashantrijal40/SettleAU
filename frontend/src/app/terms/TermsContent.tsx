@@ -167,7 +167,7 @@ export default function TermsContent() {
     );
 
     return (
-        <main className="min-h-screen bg-gray-50 dark:bg-slate-950 font-sans antialiased text-gray-700 dark:text-slate-350">
+        <main className="min-h-screen bg-gray-50 dark:bg-slate-950 font-sans antialiased text-gray-700 dark:text-slate-300">
             {/* Custom Print Stylesheet Injection */}
             <style dangerouslySetInnerHTML={{ __html: `
                 @media print {
@@ -236,7 +236,7 @@ export default function TermsContent() {
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search legal clauses (e.g. 'refunds', '2FA')..."
-                            className="w-full pl-11 pr-4 py-2.5 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 rounded-xl text-sm font-bold text-slate-900 dark:text-slate-100 placeholder-slate-450 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/60 transition-all"
+                            className="w-full pl-11 pr-4 py-2.5 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 rounded-xl text-sm font-bold text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/60 transition-all"
                         />
                         {searchQuery && (
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase tracking-wider text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
@@ -249,7 +249,7 @@ export default function TermsContent() {
                     <div className="flex items-center gap-3 w-full md:w-auto shrink-0 justify-end">
                         <button
                             onClick={handlePrint}
-                            className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-800 transition active:scale-98 shadow-sm cursor-pointer"
+                            className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-800 transition active:scale-98 shadow-sm cursor-pointer"
                         >
                             <Printer className="w-4 h-4" />
                             Print Terms
@@ -278,7 +278,7 @@ export default function TermsContent() {
                                             className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-black text-left transition-all cursor-pointer ${
                                                 active
                                                     ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shadow-sm border border-indigo-100 dark:border-indigo-500/20'
-                                                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-850 hover:text-slate-800 dark:hover:text-slate-200 border border-transparent'
+                                                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-200 border border-transparent'
                                             }`}
                                         >
                                             <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-indigo-500 dark:text-indigo-400' : 'text-slate-400'}`} />

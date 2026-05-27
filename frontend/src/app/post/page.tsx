@@ -819,7 +819,7 @@ function PostForm({ editId, editType, draftId, isEdit }: {
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-bold text-gray-700 dark:text-slate-355 mb-2">Room Type</label>
+                                            <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Room Type</label>
                                             <div className="relative">
                                                 <Home className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-4 h-4 md:w-5 md:h-5 shrink-0" />
                                                 <select value={roomType} onChange={e => setRoomType(e.target.value)} className={`${selectFieldClass} pl-11 md:pl-12`}>

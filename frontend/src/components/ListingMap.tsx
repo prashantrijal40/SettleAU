@@ -53,7 +53,7 @@ function MapPopupCard({ listings }: { listings: any[] }) {
                 />
                 
                 {/* Price Badge */}
-                <div className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm text-[10px] font-extrabold rounded-md shadow-sm border border-gray-150/40 dark:border-slate-800/40">
+                <div className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm text-[10px] font-extrabold rounded-md shadow-sm border border-gray-200/40 dark:border-slate-800/40">
                     <span className={isJob ? "text-blue-600 dark:text-blue-400" : "text-emerald-600 dark:text-emerald-400"}>
                         {isJob ? listing.salary_range : `$${listing.price_per_week}/wk`}
                     </span>

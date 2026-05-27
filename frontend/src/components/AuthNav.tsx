@@ -421,7 +421,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                         onClick={() => setShowUserDropdown(false)}
                                         className="group flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
                                     >
-                                        <UserCircle className="w-4 h-4 text-slate-450 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
+                                        <UserCircle className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
                                         Profile Dashboard
                                     </Link>
                                     <Link
@@ -429,7 +429,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                         onClick={() => setShowUserDropdown(false)}
                                         className="group flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
                                     >
-                                        <SettingsIcon className="w-4 h-4 text-slate-450 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
+                                        <SettingsIcon className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
                                         Settings
                                     </Link>
                                 </div>
@@ -441,7 +441,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                         onClick={() => setShowUserDropdown(false)}
                                         className="group flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
                                     >
-                                        <Info className="w-4 h-4 text-slate-450 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
+                                        <Info className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
                                         About Us
                                     </Link>
                                     <Link
@@ -449,7 +449,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                         onClick={() => setShowUserDropdown(false)}
                                         className="group flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
                                     >
-                                        <Mail className="w-4 h-4 text-slate-450 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
+                                        <Mail className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
                                         Contact Us
                                     </Link>
                                     <Link
@@ -457,7 +457,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                         onClick={() => setShowUserDropdown(false)}
                                         className="group flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
                                     >
-                                        <HelpCircle className="w-4 h-4 text-slate-450 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
+                                        <HelpCircle className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
                                         Help & Support
                                     </Link>
                                 </div>
@@ -471,7 +471,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                         }}
                                         className="group w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-500 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 transition-all duration-150 text-left"
                                     >
-                                        <LogOut className="w-4 h-4 text-slate-450 group-hover:text-rose-600 dark:group-hover:text-rose-500 transition-colors" />
+                                        <LogOut className="w-4 h-4 text-slate-400 group-hover:text-rose-600 dark:group-hover:text-rose-500 transition-colors" />
                                         Logout
                                     </button>
                                 </div>

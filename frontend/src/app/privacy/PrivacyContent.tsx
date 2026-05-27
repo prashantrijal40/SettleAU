@@ -172,7 +172,7 @@ export default function PrivacyContent() {
     );
 
     return (
-        <main className="min-h-screen bg-gray-50 dark:bg-slate-950 font-sans antialiased text-gray-700 dark:text-slate-350">
+        <main className="min-h-screen bg-gray-50 dark:bg-slate-950 font-sans antialiased text-gray-700 dark:text-slate-300">
             {/* Custom Print Stylesheet Injection */}
             <style dangerouslySetInnerHTML={{ __html: `
                 @media print {
@@ -249,7 +249,7 @@ export default function PrivacyContent() {
                         {searchQuery && (
                             <button
                                 onClick={() => setSearchQuery('')}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-250 text-xs font-bold"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold"
                             >
                                 Clear
                             </button>
@@ -260,7 +260,7 @@ export default function PrivacyContent() {
                     <div className="flex items-center gap-3 w-full sm:w-auto shrink-0 justify-end">
                         <button
                             onClick={handlePrint}
-                            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-350 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-all shadow-xs cursor-pointer w-full sm:w-auto"
+                            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-all shadow-xs cursor-pointer w-full sm:w-auto"
                         >
                             <Printer className="w-4 h-4" />
                             Print Policy (PDF)
@@ -313,8 +313,8 @@ export default function PrivacyContent() {
                         {/* Empty Search Result Fallback */}
                         {filteredSections.length === 0 && (
                             <div className="text-center py-16 px-4">
-                                <HelpCircle className="w-12 h-12 text-slate-350 dark:text-slate-600 mx-auto mb-4 animate-bounce" />
-                                <h3 className="text-base font-bold text-slate-800 dark:text-slate-250 mb-1">No matches found</h3>
+                                <HelpCircle className="w-12 h-12 text-slate-400 dark:text-slate-600 mx-auto mb-4 animate-bounce" />
+                                <h3 className="text-base font-bold text-slate-800 dark:text-slate-300 mb-1">No matches found</h3>
                                 <p className="text-xs text-slate-500 dark:text-slate-500 max-w-sm mx-auto">
                                     We couldn't find any policy matches for "{searchQuery}". Try using broader terms like "cookies", "security", or "rights".
                                 </p>
@@ -331,7 +331,7 @@ export default function PrivacyContent() {
                                         className="space-y-4 md:space-y-5 scroll-mt-28 print-section animate-in fade-in slide-in-from-top-1 duration-200"
                                     >
                                         {/* Title */}
-                                        <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-850 pb-3">
+                                        <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
                                             <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
                                                 <Icon className="w-4.5 h-4.5" />
                                             </div>

@@ -667,7 +667,7 @@ export default function SettingsPage() {
                             <form onSubmit={handleDisable2FA} className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-3xl w-full max-w-md p-6 md:p-8 shadow-2xl relative overflow-hidden transition-all duration-300 space-y-4">
                                 <div className="text-center mb-6">
                                     <h3 className="text-lg md:text-xl font-black text-rose-600 dark:text-rose-400 flex items-center justify-center gap-2">
-                                        <XCircle className="w-6 h-6 text-rose-600 dark:text-rose-450" />
+                                        <XCircle className="w-6 h-6 text-rose-600 dark:text-rose-400" />
                                         Disable Two-Factor Security
                                     </h3>
                                     <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">

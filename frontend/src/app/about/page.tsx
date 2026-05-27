@@ -33,7 +33,7 @@ export default function AboutPage() {
                             Our Story
                         </p>
                         <h1 className="text-4xl md:text-6xl font-black mb-6 tracking-tight leading-tight">
-                            About <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-455 via-purple-400 to-emerald-400 dark:from-indigo-350 dark:via-purple-350 dark:to-emerald-350">SettleAU</span>
+                            About <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 via-purple-400 to-emerald-400 dark:from-indigo-300 dark:via-purple-350 dark:to-emerald-350">SettleAU</span>
                             <span className="align-super text-xs md:text-sm font-semibold text-slate-400 ml-1">™</span>
                         </h1>
                         <p className="text-base md:text-lg text-slate-300 dark:text-slate-400 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-medium">
@@ -47,12 +47,12 @@ export default function AboutPage() {
                         <div className="absolute top-4 left-6 md:left-12 w-64 bg-white/10 dark:bg-slate-900/70 backdrop-blur-md border border-white/10 dark:border-slate-800 p-5 rounded-2xl shadow-2xl rotate-[-4deg] animate-pulse duration-[4000ms]">
                             <div className="flex justify-between items-start mb-3">
                                 <span className="bg-indigo-500/20 text-indigo-200 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Jobs</span>
-                                <div className="flex items-center gap-1 bg-emerald-500/20 text-emerald-350 px-2 py-0.5 rounded-full text-[9px] font-extrabold">
-                                    <CheckCircle2 className="w-3 h-3 text-emerald-450" /> Verified
+                                <div className="flex items-center gap-1 bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full text-[9px] font-extrabold">
+                                    <CheckCircle2 className="w-3 h-3 text-emerald-400" /> Verified
                                 </div>
                             </div>
                             <h4 className="text-sm font-black text-white leading-tight">Assistant Property Manager</h4>
-                            <p className="text-[11px] text-slate-350 mt-0.5">SettleAU Realty Ltd</p>
+                            <p className="text-[11px] text-slate-300 mt-0.5">SettleAU Realty Ltd</p>
                             <div className="flex gap-4 mt-4 text-[10px] text-slate-300 font-semibold">
                                 <div className="flex items-center gap-1">
                                     <Briefcase className="w-3 h-3 text-indigo-400" /> Full-time
@@ -64,7 +64,7 @@ export default function AboutPage() {
                         </div>
 
                         {/* Room card mockup */}
-                        <div className="absolute bottom-4 right-6 md:right-12 w-64 bg-white/15 dark:bg-slate-900/80 backdrop-blur-md border border-white/20 dark:border-slate-750 p-5 rounded-2xl shadow-2xl rotate-[3deg] z-10">
+                        <div className="absolute bottom-4 right-6 md:right-12 w-64 bg-white/15 dark:bg-slate-900/80 backdrop-blur-md border border-white/20 dark:border-slate-800 p-5 rounded-2xl shadow-2xl rotate-[3deg] z-10">
                             <div className="flex justify-between items-start mb-3">
                                 <span className="bg-emerald-500/20 text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Rooms</span>
                                 <div className="flex items-center gap-0.5 text-amber-400">
@@ -72,9 +72,9 @@ export default function AboutPage() {
                                 </div>
                             </div>
                             <h4 className="text-sm font-black text-white leading-tight">Private Room close to CBD</h4>
-                            <p className="text-[11px] text-slate-350 mt-0.5">Apt 405, Mitchell Street</p>
+                            <p className="text-[11px] text-slate-300 mt-0.5">Apt 405, Mitchell Street</p>
                             <div className="flex justify-between items-baseline mt-4">
-                                <span className="text-xs font-black text-emerald-300">$320 <span className="text-[9px] font-medium text-slate-350">/ week</span></span>
+                                <span className="text-xs font-black text-emerald-300">$320 <span className="text-[9px] font-medium text-slate-300">/ week</span></span>
                                 <div className="flex items-center gap-1 text-[10px] text-slate-300 font-semibold">
                                     <Home className="w-3 h-3 text-indigo-400" /> Available Now
                                 </div>
@@ -88,12 +88,12 @@ export default function AboutPage() {
             <section className="max-w-7xl mx-auto px-6 py-16 md:py-24">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
                     <div>
-                        <p className="text-indigo-650 dark:text-indigo-405 font-bold text-xs md:text-sm uppercase tracking-widest mb-3">Our Mission</p>
+                        <p className="text-indigo-600 dark:text-indigo-400 font-bold text-xs md:text-sm uppercase tracking-widest mb-3">Our Mission</p>
                         <h2 className="text-3xl md:text-4xl font-black text-gray-900 dark:text-slate-100 mb-6 tracking-tight">Making Settlement Simple</h2>
-                        <p className="text-slate-650 dark:text-slate-350 text-base md:text-lg leading-relaxed mb-6 font-medium">
+                        <p className="text-slate-600 dark:text-slate-300 text-base md:text-lg leading-relaxed mb-6 font-medium">
                             SettleAU™ was born from a simple observation: finding a job and a place to live in Australia shouldn&apos;t be this hard. Whether you&apos;re a student arriving for the first time, a skilled migrant starting fresh, or a local looking for new opportunities — our platform brings everything together in one place.
                         </p>
-                        <p className="text-slate-650 dark:text-slate-355 text-base md:text-lg leading-relaxed font-medium">
+                        <p className="text-slate-600 dark:text-slate-300 text-base md:text-lg leading-relaxed font-medium">
                             We combine modern technology with a human touch, offering verified listings, real-time chat, and a community built on trust and transparency.
                         </p>
                     </div>
@@ -106,12 +106,12 @@ export default function AboutPage() {
                             { icon: Globe, color: 'cyan', label: 'Location Discovery', desc: 'Find accommodation and jobs near you instantly.' },
                             { icon: Zap, color: 'violet', label: 'Instant Connect', desc: 'Real-time chat with listing owners directly.' },
                         ].map((item, i) => (
-                            <div key={i} className="group bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md hover:border-indigo-250 dark:hover:border-indigo-500/25 transition-all duration-300">
+                            <div key={i} className="group bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-500/25 transition-all duration-300">
                                 <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-4 transition-transform group-hover:scale-105 shadow-sm ${
                                     item.color === 'indigo' ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400' :
                                     item.color === 'emerald' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' :
                                     item.color === 'cyan' ? 'bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-400' :
-                                    'bg-violet-50 dark:bg-violet-950/40 text-violet-650 dark:text-violet-400'
+                                    'bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400'
                                 }`}>
                                     <item.icon className="w-5 h-5" />
                                 </div>

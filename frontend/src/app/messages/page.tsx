@@ -213,7 +213,7 @@ export default function MessagesPage() {
                         <div className="relative w-20 h-20 mx-auto mb-5">
                             <div className="absolute inset-0 rounded-2xl bg-indigo-100 dark:bg-indigo-500/15 animate-ping opacity-40" />
                             <div className="relative w-20 h-20 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center">
-                                <Inbox className="w-9 h-9 text-indigo-400 dark:text-indigo-450" />
+                                <Inbox className="w-9 h-9 text-indigo-400 dark:text-indigo-400" />
                             </div>
                         </div>
                         <h3 className="text-lg md:text-xl font-black text-gray-900 dark:text-slate-100 mb-2">No conversations yet</h3>
@@ -222,7 +222,7 @@ export default function MessagesPage() {
                         </p>
                         <Link
                             href="/marketplace"
-                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black text-white bg-gradient-to-tr from-indigo-600 to-violet-650 hover:from-indigo-750 hover:to-violet-750 transition-all shadow-md shadow-indigo-500/20 hover:-translate-y-0.5 active:scale-95"
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black text-white bg-gradient-to-tr from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 transition-all shadow-md shadow-indigo-500/20 hover:-translate-y-0.5 active:scale-95"
                         >
                             Browse Marketplace
                         </Link>
@@ -239,7 +239,7 @@ export default function MessagesPage() {
                                     value={chatSearch}
                                     onChange={e => setChatSearch(e.target.value)}
                                     placeholder="Search conversations..."
-                                    className="w-full pl-10 pr-9 py-2.5 bg-gray-50/80 dark:bg-slate-950/45 border border-gray-100 dark:border-slate-800/50 rounded-xl text-sm font-bold text-gray-900 dark:text-slate-100 placeholder-gray-450 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/60 focus:bg-white dark:focus:bg-slate-950 transition-all shadow-sm"
+                                    className="w-full pl-10 pr-9 py-2.5 bg-gray-50/80 dark:bg-slate-950/45 border border-gray-100 dark:border-slate-800/50 rounded-xl text-sm font-bold text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/60 focus:bg-white dark:focus:bg-slate-950 transition-all shadow-sm"
                                 />
                                 {chatSearch && (
                                     <button
@@ -314,7 +314,7 @@ export default function MessagesPage() {
                                             className={`group relative flex items-center gap-4 p-4 rounded-2xl border transition-all duration-200 ${
                                                 unread
                                                     ? 'bg-gradient-to-r from-indigo-50/40 to-transparent dark:from-indigo-950/20 dark:to-transparent border-indigo-200 dark:border-indigo-500/40 shadow-md shadow-indigo-500/5 ring-1 ring-indigo-400/10'
-                                                    : 'bg-slate-50/30 dark:bg-slate-950/30 border-gray-100/80 dark:border-slate-800/80 shadow-sm hover:shadow-md hover:border-gray-250 dark:hover:border-slate-750 hover:bg-slate-50/60 dark:hover:bg-slate-950/50'
+                                                    : 'bg-slate-50/30 dark:bg-slate-950/30 border-gray-100/80 dark:border-slate-800/80 shadow-sm hover:shadow-md hover:border-gray-300 dark:hover:border-slate-700 hover:bg-slate-50/60 dark:hover:bg-slate-950/50'
                                             } hover:-translate-y-0.5`}
                                         >
                                             {/* Left accent bar for unread - now correctly positioned within a relative container */}
@@ -348,7 +348,7 @@ export default function MessagesPage() {
                                                 {/* Bottom row: sender + preview */}
                                                 <p className={`text-xs truncate min-w-0 flex items-center gap-1 ${unread ? 'text-gray-800 dark:text-slate-200' : 'text-gray-500 dark:text-slate-400'}`}>
                                                     {senderName && (
-                                                        <span className={`font-black shrink-0 ${fromMe ? 'text-indigo-500 dark:text-indigo-400' : 'text-gray-700 dark:text-slate-355'}`}>
+                                                        <span className={`font-black shrink-0 ${fromMe ? 'text-indigo-500 dark:text-indigo-400' : 'text-gray-700 dark:text-slate-300'}`}>
                                                             {senderName}:
                                                         </span>
                                                     )}

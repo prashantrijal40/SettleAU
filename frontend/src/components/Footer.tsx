@@ -47,11 +47,11 @@ export default function Footer() {
                                     placeholder="Enter your email address"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
-                                    className="w-full bg-gray-800/40 dark:bg-slate-900/45 border border-gray-700/50 dark:border-slate-800/80 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 rounded-xl py-3 px-4 text-xs md:text-sm text-white placeholder:text-gray-550 font-medium transition-all"
+                                    className="w-full bg-gray-800/40 dark:bg-slate-900/45 border border-gray-700/50 dark:border-slate-800/80 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 rounded-xl py-3 px-4 text-xs md:text-sm text-white placeholder:text-gray-500 font-medium transition-all"
                                 />
                                 <button
                                     type="submit"
-                                    className="bg-indigo-600 hover:bg-indigo-750 text-white font-bold py-3 px-5 rounded-xl text-xs md:text-sm transition-all shadow-md hover:shadow-lg flex items-center gap-1.5 shrink-0 cursor-pointer"
+                                    className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-5 rounded-xl text-xs md:text-sm transition-all shadow-md hover:shadow-lg flex items-center gap-1.5 shrink-0 cursor-pointer"
                                 >
                                     Subscribe
                                     <Send className="w-3.5 h-3.5" />

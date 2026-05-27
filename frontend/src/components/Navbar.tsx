@@ -50,6 +50,15 @@ export default function Navbar() {
   // Prevent body scroll when menu is open
   useScrollLock(isOpen);
 
+  const getNavLinkClass = (href: string) => {
+    const active = pathname === href;
+    return `px-5 py-2 rounded-full font-bold transition-all duration-300 ${
+      active
+        ? 'bg-indigo-50/70 text-indigo-700 border-2 border-indigo-600 shadow-xs dark:bg-[#0f1422] dark:text-[#c7d2fe] dark:border dark:border-white/95 dark:ring-2 dark:ring-inset dark:ring-blue-600 dark:shadow-md'
+        : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-100/50 dark:hover:bg-slate-800/50 border border-transparent'
+    }`;
+  };
+
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-[9999] w-full">
@@ -58,7 +67,7 @@ export default function Navbar() {
             {/* Left: mobile menu toggle + logo */}
             <div className="flex items-center gap-2">
               <button
-                className="md:hidden p-2 -ml-2 text-gray-600 dark:text-slate-300 hover:text-indigo-655 dark:hover:text-indigo-300 transition-colors flex items-center justify-center cursor-pointer"
+                className="md:hidden p-2 -ml-2 text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors flex items-center justify-center cursor-pointer"
                 onClick={() => setIsOpen(!isOpen)}
                 aria-label={isOpen ? "Close menu" : "Open menu"}
                 aria-expanded={isOpen}
@@ -72,9 +81,9 @@ export default function Navbar() {
 
             {/* Desktop Menu */}
             <div className="hidden md:flex space-x-2 font-semibold text-sm items-center">
-              <Link href="/" className={`px-3.5 py-2 rounded-full font-bold transition-all duration-300 ${pathname === '/' ? 'bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-100/40 dark:border-indigo-900/20 shadow-xs' : 'text-gray-600 dark:text-slate-350 hover:text-indigo-650 dark:hover:text-indigo-300 hover:bg-slate-100/50 dark:hover:bg-slate-800/50 border border-transparent'}`}>Home</Link>
-              <Link href="/feed" className={`px-3.5 py-2 rounded-full font-bold transition-all duration-300 ${pathname === '/feed' ? 'bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-100/40 dark:border-indigo-900/20 shadow-xs' : 'text-gray-600 dark:text-slate-350 hover:text-indigo-650 dark:hover:text-indigo-300 hover:bg-slate-100/50 dark:hover:bg-slate-800/50 border border-transparent'}`}>Feed</Link>
-              <Link href="/marketplace" className={`px-3.5 py-2 rounded-full font-bold transition-all duration-300 ${pathname === '/marketplace' ? 'bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-100/40 dark:border-indigo-900/20 shadow-xs' : 'text-gray-600 dark:text-slate-350 hover:text-indigo-650 dark:hover:text-indigo-300 hover:bg-slate-100/50 dark:hover:bg-slate-800/50 border border-transparent'}`}>Marketplace</Link>
+              <Link href="/" className={getNavLinkClass('/')}>Home</Link>
+              <Link href="/feed" className={getNavLinkClass('/feed')}>Feed</Link>
+              <Link href="/marketplace" className={getNavLinkClass('/marketplace')}>Marketplace</Link>
               <Link 
                 href="/messages" 
                 onClick={(e) => {
@@ -83,7 +92,7 @@ export default function Navbar() {
                     router.back();
                   }
                 }}
-                className={`px-3.5 py-2 rounded-full font-bold transition-all duration-300 flex items-center gap-1.5 ${pathname === '/messages' ? 'bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-100/40 dark:border-indigo-900/20 shadow-xs' : 'text-gray-600 dark:text-slate-350 hover:text-indigo-650 dark:hover:text-indigo-300 hover:bg-slate-100/50 dark:hover:bg-slate-800/50 border border-transparent'}`}
+                className={`${getNavLinkClass('/messages')} flex items-center gap-1.5`}
               >
                 <MessageCircle className="w-4 h-4" /> Messages
               </Link>
@@ -108,7 +117,7 @@ export default function Navbar() {
                   }
                 }}
                 aria-label="Messages"
-                className={`relative transition p-2 rounded-xl border shadow-xs ${pathname === '/messages' ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-500 dark:text-slate-400 hover:text-indigo-600 bg-gray-50 dark:bg-slate-950 border-gray-100/80 dark:border-slate-850'}`}
+                className={`relative transition p-2 rounded-xl border shadow-xs ${pathname === '/messages' ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-500 dark:text-slate-400 hover:text-indigo-600 bg-gray-50 dark:bg-slate-950 border-gray-100/80 dark:border-slate-800'}`}
               >
                 <MessageCircle className="w-5 h-5" />
               </Link>
@@ -136,12 +145,12 @@ export default function Navbar() {
                 setIsOpen(false);
               }
             }} className="relative w-full">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-450 dark:text-slate-500 pointer-events-none" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400 dark:text-slate-500 pointer-events-none" />
               <input
                 type="text"
                 name="mobilesearch"
                 placeholder="Search listings, rooms, jobs..."
-                className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-sm text-gray-900 dark:text-slate-100 placeholder:text-slate-450 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500/80 transition-all font-semibold outline-none"
+                className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-sm text-gray-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500/80 transition-all font-semibold outline-none"
               />
             </form>
 

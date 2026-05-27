@@ -1399,10 +1399,10 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                                     <div className="flex flex-col md:flex-row md:items-start gap-4">
                                                         <div className="flex-1 min-w-0">
                                                             <div className="flex items-center gap-2 mb-2 flex-wrap">
-                                                                <span className="px-2.5 py-0.5 bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-455 text-xs font-black rounded-lg uppercase tracking-wider">
+                                                                <span className="px-2.5 py-0.5 bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 text-xs font-black rounded-lg uppercase tracking-wider">
                                                                     Report #{report.id}
                                                                 </span>
-                                                                <span className="text-xs text-gray-405 dark:text-slate-500 tabular-nums font-semibold">
+                                                                <span className="text-xs text-gray-400 dark:text-slate-500 tabular-nums font-semibold">
                                                                     {timeAgo(report.created_at)}
                                                                 </span>
                                                             </div>
@@ -1427,13 +1427,13 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                                         </div>
                                                         <div className="w-full md:w-48 shrink-0 flex flex-col gap-2 border-t md:border-t-0 md:border-l border-gray-100 dark:border-slate-800 pt-4 md:pt-0 md:pl-4">
                                                             <span className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-wider mb-2">Actions</span>
-                                                            <button onClick={() => handleReportAction(report.id, 'hide_post')} className="w-full text-left px-3 py-2 text-xs font-black text-orange-700 bg-orange-55 hover:bg-orange-100 dark:bg-orange-950/20 dark:hover:bg-orange-950/40 rounded-xl transition-colors">
+                                                            <button onClick={() => handleReportAction(report.id, 'hide_post')} className="w-full text-left px-3 py-2 text-xs font-black text-orange-700 bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/20 dark:hover:bg-orange-950/40 rounded-xl transition-colors">
                                                                 Hide Post
                                                             </button>
-                                                            <button onClick={() => handleReportAction(report.id, 'delete_post')} className="w-full text-left px-3 py-2 text-xs font-black text-rose-700 bg-rose-55 hover:bg-rose-100 dark:bg-rose-950/20 dark:hover:bg-rose-950/40 rounded-xl transition-colors">
+                                                            <button onClick={() => handleReportAction(report.id, 'delete_post')} className="w-full text-left px-3 py-2 text-xs font-black text-rose-700 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/20 dark:hover:bg-rose-950/40 rounded-xl transition-colors">
                                                                 Delete Post
                                                             </button>
-                                                            <button onClick={() => handleReportAction(report.id, 'ban_user')} className="w-full text-left px-3 py-2 text-xs font-black text-red-700 bg-red-55 hover:bg-red-100 dark:bg-red-950/20 dark:hover:bg-red-950/40 rounded-xl transition-colors">
+                                                            <button onClick={() => handleReportAction(report.id, 'ban_user')} className="w-full text-left px-3 py-2 text-xs font-black text-red-700 bg-red-50 hover:bg-red-100 dark:bg-red-950/20 dark:hover:bg-red-950/40 rounded-xl transition-colors">
                                                                 Ban Author
                                                             </button>
                                                             <button onClick={() => handleReportAction(report.id, 'dismiss')} className="w-full text-left px-3 py-2 text-xs font-black text-gray-600 bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 rounded-xl transition-colors mt-2">

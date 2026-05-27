@@ -87,30 +87,33 @@ export default function Hero({
 
     return (
         <div className="relative text-white px-6 py-12 sm:p-20 rounded-3xl shadow-2xl mb-12 flex flex-col items-center z-30 isolate">
-            {/* Animated Gradient Background */}
-            <div className="absolute inset-0 -z-10 bg-gradient-to-br from-indigo-500 via-purple-600 to-blue-500 bg-[length:200%_200%] animate-[gradient_8s_ease_infinite] rounded-3xl" />
-            <div className="absolute inset-0 -z-10 bg-black/10 mix-blend-multiply rounded-3xl" />
+            {/* Modern dark-mesh gradient background */}
+            <div className="absolute inset-0 -z-10 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 rounded-3xl" />
+            {/* Subtle technical grid overlay */}
+            <div className="absolute inset-0 -z-10 opacity-[0.05] bg-[linear-gradient(to_right,#808080_1px,transparent_1px),linear-gradient(to_bottom,#808080_1px,transparent_1px)] bg-[size:24px_24px] rounded-3xl [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)]" />
+            {/* Extra radial color glow */}
+            <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top_right,rgba(99,102,241,0.1),transparent_50%)] rounded-3xl" />
             
             <h1 className="text-3xl sm:text-6xl font-black mb-6 md:mb-8 text-center drop-shadow-md tracking-tight leading-tight">
                 Find your next <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-cyan-300">{view === 'job' ? 'Job' : 'Room'}</span>
             </h1>
             
-            <div className="flex bg-white/20 backdrop-blur-md p-1 rounded-full mb-8 md:mb-10 shadow-inner border border-white/30">
+            <div className="flex bg-slate-900/40 dark:bg-black/35 backdrop-blur-md p-1 rounded-full mb-8 md:mb-10 shadow-inner border border-white/10 dark:border-slate-800/80">
                 <button 
-                    className={`px-5 sm:px-8 py-2.5 sm:py-3 rounded-full font-bold transition-all duration-300 text-xs sm:text-base ${view === 'job' ? 'bg-white text-indigo-900 shadow-lg scale-105' : 'text-white hover:bg-white/10'}`}
+                    className={`px-5 sm:px-8 py-2.5 sm:py-3 rounded-full font-bold transition-all duration-300 text-xs sm:text-base cursor-pointer ${view === 'job' ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white shadow-lg scale-105' : 'text-slate-400 hover:text-white'}`}
                     onClick={() => handleToggle('job')}
                 >
                     Jobs
                 </button>
                 <button 
-                    className={`px-5 sm:px-8 py-2.5 sm:py-3 rounded-full font-bold transition-all duration-300 text-xs sm:text-base ${view === 'room' ? 'bg-white text-indigo-900 shadow-lg scale-105' : 'text-white hover:bg-white/10'}`}
+                    className={`px-5 sm:px-8 py-2.5 sm:py-3 rounded-full font-bold transition-all duration-300 text-xs sm:text-base cursor-pointer ${view === 'room' ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white shadow-lg scale-105' : 'text-slate-400 hover:text-white'}`}
                     onClick={() => handleToggle('room')}
                 >
                     Rooms
                 </button>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 w-full max-w-4xl bg-white/20 backdrop-blur-xl p-3 rounded-2xl shadow-xl border border-white/40 relative z-20 transition-all">
+            <div className="flex flex-col sm:flex-row gap-3 w-full max-w-4xl bg-slate-950/20 dark:bg-black/35 backdrop-blur-xl p-3 rounded-2xl shadow-xl border border-white/10 dark:border-slate-800/80 relative z-20 transition-all focus-within:ring-4 focus-within:ring-indigo-500/10 focus-within:border-indigo-500/30">
                 <div className="flex-1 relative">
                     <input
                         type="text"
@@ -235,7 +238,7 @@ export default function Hero({
 
                 <button
                     onClick={handleSearch}
-                    className="w-full sm:w-auto bg-gray-900 hover:bg-black dark:bg-slate-800 dark:hover:bg-slate-700 text-white px-8 md:px-10 py-3 md:py-4 rounded-xl font-bold transition-all shadow-md hover:shadow-xl active:scale-95"
+                    className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-755 text-white px-8 md:px-10 py-3 md:py-4 rounded-xl font-bold transition-all shadow-md hover:shadow-lg hover:shadow-indigo-500/10 active:scale-95 cursor-pointer"
                 >
                     Search
                 </button>

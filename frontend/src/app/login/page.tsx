@@ -3,8 +3,9 @@ import { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { Mail, Lock, ArrowRight, CheckCircle2, AlertCircle, Eye, EyeOff, ShieldCheck, ArrowLeft, Loader2, Smartphone, Key } from 'lucide-react';
+import { Mail, Lock, ArrowRight, CheckCircle2, AlertCircle, Eye, EyeOff, ShieldCheck, ArrowLeft, Loader2, Smartphone, Key, Sparkles, Users, Shield, Zap } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 
 // --- SVG Icons for Social Buttons ---
 const GoogleIcon = () => (
@@ -17,10 +18,104 @@ const GoogleIcon = () => (
 );
 
 const FacebookIcon = () => (
-    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="#1877F2">
+    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="white">
         <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
     </svg>
 );
+
+// --- Testimonials Data ---
+const testimonials = [
+    { quote: "Found my first shared room in Darwin within 3 days of signing up!", author: "Priya M.", role: "International Student" },
+    { quote: "The job listings here are legit. Got a hospitality role within a week.", author: "James T.", role: "Working Holiday Visa" },
+    { quote: "Best platform for newcomers in Australia. Clean, safe, and actually works.", author: "Sarah L.", role: "Skilled Migrant" },
+];
+
+// --- Brand Showcase Left Pane ---
+function BrandPane() {
+    const [activeTestimonial, setActiveTestimonial] = useState(0);
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setActiveTestimonial(prev => (prev + 1) % testimonials.length);
+        }, 5000);
+        return () => clearInterval(interval);
+    }, []);
+
+    return (
+        <div className="hidden lg:flex flex-col justify-between relative bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 overflow-hidden">
+            {/* Grid overlay */}
+            <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")' }} />
+
+            {/* Animated gradient orbs */}
+            <div className="absolute top-20 -left-20 w-80 h-80 bg-indigo-600/20 rounded-full blur-3xl animate-pulse" />
+            <div className="absolute bottom-20 -right-20 w-72 h-72 bg-purple-600/15 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '3s' }} />
+
+            <div className="relative z-10 flex flex-col justify-center h-full px-12 xl:px-16 py-16">
+                {/* Logo & Brand */}
+                <div className="mb-12">
+                    <Link href="/" className="flex items-center gap-3 mb-8 group">
+                        <Image src="/logo.png" alt="SettleAU" width={48} height={48} className="w-11 h-11 object-contain drop-shadow-[0_0_12px_rgba(99,102,241,0.4)] group-hover:rotate-6 transition-transform duration-300" />
+                        <span className="text-2xl font-black text-white tracking-tight">
+                            Settle<span className="text-emerald-400">AU</span>
+                        </span>
+                    </Link>
+                    <h2 className="text-3xl xl:text-4xl font-black text-white leading-tight mb-4">
+                        Your journey in<br />Australia starts here.
+                    </h2>
+                    <p className="text-indigo-200/70 text-base font-medium leading-relaxed max-w-sm">
+                        Find verified housing, real jobs, and a supportive community — all in one place.
+                    </p>
+                </div>
+
+                {/* Trust Stats */}
+                <div className="grid grid-cols-3 gap-4 mb-12">
+                    {[
+                        { icon: Users, label: 'Active Users', value: '12k+' },
+                        { icon: Shield, label: 'Safety Rate', value: '98.9%' },
+                        { icon: Zap, label: 'Avg. Response', value: '<2hrs' },
+                    ].map(({ icon: Icon, label, value }) => (
+                        <div key={label} className="bg-white/5 border border-white/10 rounded-2xl p-4 backdrop-blur-sm">
+                            <Icon className="w-5 h-5 text-indigo-400 mb-2" />
+                            <p className="text-xl font-black text-white">{value}</p>
+                            <p className="text-[11px] font-semibold text-indigo-300/60 uppercase tracking-wider">{label}</p>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Testimonial Slider */}
+                <div className="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-sm">
+                    <Sparkles className="w-5 h-5 text-amber-400 mb-3" />
+                    <p className="text-white/90 font-semibold text-sm leading-relaxed mb-4 min-h-[3rem]">
+                        &ldquo;{testimonials[activeTestimonial].quote}&rdquo;
+                    </p>
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <p className="text-white font-bold text-sm">{testimonials[activeTestimonial].author}</p>
+                            <p className="text-indigo-300/60 text-xs font-semibold">{testimonials[activeTestimonial].role}</p>
+                        </div>
+                        <div className="flex gap-1.5">
+                            {testimonials.map((_, i) => (
+                                <button
+                                    key={i}
+                                    onClick={() => setActiveTestimonial(i)}
+                                    className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${i === activeTestimonial ? 'bg-indigo-400 w-6' : 'bg-white/20 hover:bg-white/40'}`}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Bottom security badge */}
+            <div className="relative z-10 px-12 xl:px-16 pb-8">
+                <div className="flex items-center gap-2 text-indigo-300/40 text-xs font-semibold">
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>256-bit SSL encrypted &bull; SOC 2 compliant</span>
+                </div>
+            </div>
+        </div>
+    );
+}
 
 function LoginForm() {
     const [email, setEmail] = useState('');
@@ -210,136 +305,137 @@ function LoginForm() {
         window.location.href = url;
     };
 
+    // Input base classes
+    const inputClass = "w-full p-4 pl-12 border border-slate-200 dark:border-slate-700/80 bg-slate-50/30 dark:bg-slate-900/50 rounded-2xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 dark:focus:border-indigo-400 text-gray-900 dark:text-slate-100 transition-all duration-200 font-medium placeholder-slate-400 dark:placeholder-slate-500 outline-none";
+
     // ── 2FA Verification Screen ──────────────────────────────────
     if (requires2FA) {
         return (
-            <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex items-center justify-center p-4 overflow-hidden relative">
-                {/* Animated background orbs */}
-                <div className="absolute top-10 left-10 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
-                <div className="absolute top-10 right-10 w-72 h-72 bg-indigo-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '2s' }}></div>
-                <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '4s' }}></div>
-
-                <div className="max-w-md w-full bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl p-8 sm:p-10 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] border border-white/20 dark:border-slate-800/60 relative z-10 transition-all duration-300">
-                    <div className="text-center mb-8">
-                        <div className="mx-auto w-16 h-16 bg-indigo-100 dark:bg-indigo-500/15 rounded-2xl flex items-center justify-center mb-4 transition-transform duration-500 hover:rotate-6">
-                            {isRecoveryMode ? (
-                                <Key className="w-8 h-8 text-indigo-600 dark:text-indigo-400" />
-                            ) : (
-                                <Smartphone className="w-8 h-8 text-indigo-600 dark:text-indigo-400 animate-bounce" style={{ animationDuration: '3s' }} />
-                            )}
+            <div className="min-h-screen grid lg:grid-cols-2">
+                <BrandPane />
+                <div className="flex items-center justify-center p-6 sm:p-10 bg-white dark:bg-slate-950">
+                    <div className="max-w-md w-full">
+                        <div className="text-center mb-8">
+                            <div className="mx-auto w-16 h-16 bg-indigo-50 dark:bg-indigo-500/10 rounded-2xl flex items-center justify-center mb-5 transition-transform duration-500 hover:rotate-6">
+                                {isRecoveryMode ? (
+                                    <Key className="w-8 h-8 text-indigo-600 dark:text-indigo-400" />
+                                ) : (
+                                    <Smartphone className="w-8 h-8 text-indigo-600 dark:text-indigo-400 animate-bounce" style={{ animationDuration: '3s' }} />
+                                )}
+                            </div>
+                            <h1 className="text-3xl font-black text-slate-900 dark:text-white mb-2">Two-Factor Verification</h1>
+                            <p className="text-slate-500 dark:text-slate-400 font-medium text-sm px-2">
+                                {isRecoveryMode
+                                    ? "Enter one of your 8-character backup recovery codes to log in."
+                                    : "Enter the 6-digit verification code from your authenticator app."}
+                            </p>
                         </div>
-                        <h1 className="text-3xl font-black text-indigo-900 dark:text-indigo-300 mb-2">Two-Factor Verification</h1>
-                        <p className="text-gray-500 dark:text-slate-400 font-medium text-sm px-2">
-                            {isRecoveryMode
-                                ? "Enter one of your 8-character backup recovery codes to log in."
-                                : "Enter the 6-digit verification code from your authenticator app."}
-                        </p>
-                    </div>
 
-                    <form onSubmit={handleVerify2FA} className="space-y-6">
-                        {!isRecoveryMode ? (
-                            <div className="space-y-4">
-                                <label className="block text-center text-sm font-bold text-gray-700 dark:text-slate-300">
-                                    Verification Code
-                                </label>
-                                <div className="flex justify-between gap-2 sm:gap-3" onPaste={handlePaste}>
-                                    {otpDigits.map((digit, idx) => (
+                        <form onSubmit={handleVerify2FA} className="space-y-6">
+                            {!isRecoveryMode ? (
+                                <div className="space-y-4">
+                                    <label className="block text-center text-sm font-bold text-slate-700 dark:text-slate-300">
+                                        Verification Code
+                                    </label>
+                                    <div className="flex justify-between gap-2 sm:gap-3" onPaste={handlePaste}>
+                                        {otpDigits.map((digit, idx) => (
+                                            <input
+                                                key={idx}
+                                                ref={el => { otpInputRefs.current[idx] = el; }}
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="[0-9]*"
+                                                maxLength={1}
+                                                value={digit}
+                                                disabled={loading}
+                                                onChange={e => handleDigitChange(e.target.value, idx)}
+                                                onKeyDown={e => handleKeyDown(e, idx)}
+                                                className="w-12 h-12 sm:w-14 sm:h-14 border-2 border-slate-200 dark:border-slate-700 bg-slate-50/30 dark:bg-slate-900/50 rounded-xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 text-gray-900 dark:text-slate-100 transition-all font-mono font-bold text-xl sm:text-2xl text-center shadow-sm disabled:opacity-50 outline-none"
+                                                autoFocus={idx === 0}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="space-y-2">
+                                    <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
+                                        Recovery Code
+                                    </label>
+                                    <div className="relative">
+                                        <Key className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5" />
                                         <input
-                                            key={idx}
-                                            ref={el => { otpInputRefs.current[idx] = el; }}
                                             type="text"
-                                            inputMode="numeric"
-                                            pattern="[0-9]*"
-                                            maxLength={1}
-                                            value={digit}
+                                            value={otpCode}
                                             disabled={loading}
-                                            onChange={e => handleDigitChange(e.target.value, idx)}
-                                            onKeyDown={e => handleKeyDown(e, idx)}
-                                            className="w-12 h-12 sm:w-14 sm:h-14 border-2 border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 dark:text-slate-100 transition-all font-mono font-bold text-xl sm:text-2xl text-center shadow-sm disabled:opacity-50"
-                                            autoFocus={idx === 0}
+                                            onChange={e => setOtpCode(e.target.value.replace(/\s/g, ''))}
+                                            required
+                                            placeholder="abcdef12"
+                                            maxLength={20}
+                                            className="w-full p-4 pl-12 border-2 border-slate-200 dark:border-slate-700 bg-slate-50/30 dark:bg-slate-900/50 rounded-xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 text-gray-900 dark:text-slate-100 transition-all font-mono text-lg tracking-wider placeholder-slate-400 dark:placeholder-slate-500 text-center shadow-sm disabled:opacity-50 outline-none"
+                                            autoFocus
                                         />
-                                    ))}
+                                    </div>
                                 </div>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={loading || (!isRecoveryMode && otpDigits.join('').length < 6) || (isRecoveryMode && !otpCode.trim())}
+                                className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:hover:bg-indigo-600 disabled:hover:translate-y-0 text-white font-black py-4 px-4 rounded-2xl transition-all duration-200 shadow-lg shadow-indigo-600/20 hover:shadow-xl hover:shadow-indigo-600/30 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] flex items-center justify-center group cursor-pointer"
+                            >
+                                {loading && <Loader2 className="w-5 h-5 animate-spin mr-2" />}
+                                {loading ? 'Verifying...' : 'Verify & Sign In'}
+                                {!loading && <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />}
+                            </button>
+
+                            <div className="text-center">
+                                {isRecoveryMode ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => { setIsRecoveryMode(false); setMessage(''); setIsError(false); }}
+                                        className="text-sm font-bold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+                                    >
+                                        Use authenticator app instead
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => { setIsRecoveryMode(true); setMessage(''); setIsError(false); }}
+                                        className="text-sm font-bold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+                                    >
+                                        Use a recovery code instead
+                                    </button>
+                                )}
                             </div>
-                        ) : (
-                            <div className="space-y-2">
-                                <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-1">
-                                    Recovery Code
-                                </label>
-                                <div className="relative">
-                                    <Key className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
-                                    <input
-                                        type="text"
-                                        value={otpCode}
-                                        disabled={loading}
-                                        onChange={e => setOtpCode(e.target.value.replace(/\s/g, ''))}
-                                        required
-                                        placeholder="abcdef12"
-                                        maxLength={20}
-                                        className="w-full p-4 pl-12 border-2 border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 dark:text-slate-100 transition-all font-mono text-lg tracking-wider placeholder-gray-400 dark:placeholder-slate-500 text-center shadow-sm disabled:opacity-50"
-                                        autoFocus
-                                    />
+
+                            {message && (
+                                <div className={`p-4 rounded-2xl flex items-center justify-center text-sm font-bold transition-all duration-300 ${
+                                    isError
+                                        ? 'bg-rose-50 text-rose-600 border border-rose-100 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20'
+                                        : 'bg-emerald-50 text-emerald-600 border border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20'
+                                }`}>
+                                    {isError ? <AlertCircle className="w-5 h-5 mr-2 shrink-0" /> : <CheckCircle2 className="w-5 h-5 mr-2 shrink-0" />}
+                                    <span>{message}</span>
                                 </div>
-                            </div>
-                        )}
+                            )}
+                        </form>
 
                         <button
-                            type="submit"
-                            disabled={loading || (!isRecoveryMode && otpDigits.join('').length < 6) || (isRecoveryMode && !otpCode.trim())}
-                            className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:hover:bg-indigo-600 disabled:hover:translate-y-0 text-white font-black py-4 px-4 rounded-xl transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 flex items-center justify-center group"
+                            onClick={() => {
+                                setRequires2FA(false);
+                                setOtpDigits(['', '', '', '', '', '']);
+                                setOtpCode('');
+                                setPreSessionToken('');
+                                setMessage('');
+                                setIsError(false);
+                                setIsRecoveryMode(false);
+                            }}
+                            className="mt-6 w-full flex items-center justify-center gap-2 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold text-sm transition-colors cursor-pointer"
                         >
-                            {loading && <Loader2 className="w-5 h-5 animate-spin mr-2" />}
-                            {loading ? 'Verifying...' : 'Verify & Sign In'}
-                            {!loading && <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />}
+                            <ArrowLeft className="w-4 h-4" />
+                            Back to login
                         </button>
-
-                        <div className="text-center">
-                            {isRecoveryMode ? (
-                                <button
-                                    type="button"
-                                    onClick={() => { setIsRecoveryMode(false); setMessage(''); setIsError(false); }}
-                                    className="text-sm font-bold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors"
-                                >
-                                    Use authenticator app instead
-                                </button>
-                            ) : (
-                                <button
-                                    type="button"
-                                    onClick={() => { setIsRecoveryMode(true); setMessage(''); setIsError(false); }}
-                                    className="text-sm font-bold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors"
-                                >
-                                    Use a recovery code instead
-                                </button>
-                            )}
-                        </div>
-
-                        {message && (
-                            <div className={`p-4 rounded-xl flex items-center justify-center text-sm font-bold transition-all duration-300 ${
-                                isError
-                                    ? 'bg-rose-50 text-rose-600 border border-rose-100 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20'
-                                    : 'bg-emerald-50 text-emerald-600 border border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20'
-                            }`}>
-                                {isError ? <AlertCircle className="w-5 h-5 mr-2 shrink-0 animate-bounce" /> : <CheckCircle2 className="w-5 h-5 mr-2 shrink-0" />}
-                                <span>{message}</span>
-                            </div>
-                        )}
-                    </form>
-
-                    <button
-                        onClick={() => {
-                            setRequires2FA(false);
-                            setOtpDigits(['', '', '', '', '', '']);
-                            setOtpCode('');
-                            setPreSessionToken('');
-                            setMessage('');
-                            setIsError(false);
-                            setIsRecoveryMode(false);
-                        }}
-                        className="mt-6 w-full flex items-center justify-center gap-2 text-gray-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold text-sm transition-colors"
-                    >
-                        <ArrowLeft className="w-4 h-4" />
-                        Back to login
-                    </button>
+                    </div>
                 </div>
             </div>
         );
@@ -347,107 +443,122 @@ function LoginForm() {
 
     // ── Standard Login Screen ───────────────────────────────────
     return (
-        <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex items-center justify-center p-4 overflow-hidden relative">
-            {/* Animated background orbs */}
-            <div className="absolute top-10 left-10 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
-            <div className="absolute top-10 right-10 w-72 h-72 bg-indigo-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '2s' }}></div>
-            <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '4s' }}></div>
+        <div className="min-h-screen grid lg:grid-cols-2">
+            <BrandPane />
 
-            <div className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/40 dark:border-slate-800 relative z-10">
-                <div className="text-center mb-8">
-                    <h1 className="text-4xl font-black text-indigo-900 dark:text-indigo-300 mb-2">Welcome Back</h1>
-                    <p className="text-gray-500 dark:text-slate-400 font-medium">Sign in to continue to SettleAU</p>
+            <div className="flex items-center justify-center p-6 sm:p-10 bg-white dark:bg-slate-950 relative">
+                {/* Mobile-only logo */}
+                <div className="lg:hidden absolute top-6 left-6">
+                    <Link href="/" className="flex items-center gap-2 group">
+                        <Image src="/logo.png" alt="SettleAU" width={36} height={36} className="w-8 h-8 object-contain" />
+                        <span className="text-xl font-black text-indigo-700 dark:text-indigo-300 tracking-tight">
+                            Settle<span className="text-emerald-500 dark:text-emerald-400">AU</span>
+                        </span>
+                    </Link>
                 </div>
 
-                {/* Social Login Buttons */}
-                <div className="space-y-3 mb-6">
-                    <button
-                        onClick={handleGoogleLogin}
-                        disabled={socialLoading === 'google'}
-                        className="w-full flex items-center justify-center gap-3 bg-white dark:bg-slate-900 border-2 border-gray-200 dark:border-slate-700 hover:border-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300 font-bold py-3.5 px-4 rounded-xl transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                        <GoogleIcon />
-                        {socialLoading === 'google' ? 'Connecting...' : 'Continue with Google'}
-                    </button>
+                <div className="max-w-md w-full">
+                    <div className="mb-8">
+                        <h1 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white mb-2">Welcome back</h1>
+                        <p className="text-slate-500 dark:text-slate-400 font-medium">Sign in to continue to SettleAU</p>
+                    </div>
 
-                    <button
-                        onClick={handleFacebookLogin}
-                        disabled={socialLoading === 'facebook'}
-                        className="w-full flex items-center justify-center gap-3 bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold py-3.5 px-4 rounded-xl transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                        <FacebookIcon />
-                        {socialLoading === 'facebook' ? 'Connecting...' : 'Continue with Facebook'}
-                    </button>
+                    {/* Social Login Buttons */}
+                    <div className="grid grid-cols-2 gap-3 mb-6">
+                        <button
+                            onClick={handleGoogleLogin}
+                            disabled={socialLoading === 'google'}
+                            className="flex items-center justify-center gap-2.5 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold py-3.5 px-4 rounded-2xl transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                            {socialLoading === 'google' ? <Loader2 className="w-5 h-5 animate-spin" /> : <GoogleIcon />}
+                            <span className="text-sm">Google</span>
+                        </button>
+
+                        <button
+                            onClick={handleFacebookLogin}
+                            disabled={socialLoading === 'facebook'}
+                            className="flex items-center justify-center gap-2.5 bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold py-3.5 px-4 rounded-2xl transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                            {socialLoading === 'facebook' ? <Loader2 className="w-5 h-5 animate-spin" /> : <FacebookIcon />}
+                            <span className="text-sm">Facebook</span>
+                        </button>
+                    </div>
+
+                    {/* Divider */}
+                    <div className="relative my-6">
+                        <div className="absolute inset-0 flex items-center">
+                            <div className="w-full border-t border-slate-200 dark:border-slate-800" />
+                        </div>
+                        <div className="relative flex justify-center text-xs">
+                            <span className="px-4 bg-white dark:bg-slate-950 text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider">or continue with email</span>
+                        </div>
+                    </div>
+                    
+                    <form onSubmit={handleLogin} className="space-y-5">
+                        <div>
+                            <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Email Address</label>
+                            <div className="relative">
+                                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5" />
+                                <input 
+                                    type="email" 
+                                    value={email} 
+                                    onChange={e => setEmail(e.target.value)} 
+                                    required 
+                                    placeholder="you@example.com"
+                                    className={inputClass}
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <div className="flex justify-between items-center mb-2">
+                                <label className="block text-sm font-bold text-slate-700 dark:text-slate-300">Password</label>
+                                <Link href="/forgot-password" title="Reset your password" className="text-sm font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors">Forgot password?</Link>
+                            </div>
+                            <div className="relative">
+                                <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5" />
+                                <input
+                                    type={showPassword ? 'text' : 'password'}
+                                    value={password}
+                                    onChange={e => setPassword(e.target.value)}
+                                    required
+                                    placeholder="••••••••"
+                                    className={`${inputClass} pr-12`}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(s => !s)}
+                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                >
+                                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" disabled={loading} className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:hover:bg-indigo-600 disabled:hover:translate-y-0 text-white font-black py-4 px-4 rounded-2xl transition-all duration-200 shadow-lg shadow-indigo-600/20 hover:shadow-xl hover:shadow-indigo-600/30 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] flex items-center justify-center group cursor-pointer">
+                            {loading && <Loader2 className="w-5 h-5 animate-spin mr-2" />}
+                            {loading ? 'Signing in...' : 'Sign In'}
+                            {!loading && <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />}
+                        </button>
+
+                        {message && (
+                            <div className={`p-4 rounded-2xl flex items-center justify-center text-sm font-bold ${isError ? 'bg-rose-50 text-rose-600 border border-rose-100 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20' : 'bg-emerald-50 text-emerald-600 border border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20'}`}>
+                                {isError ? <AlertCircle className="w-5 h-5 mr-2 shrink-0" /> : <CheckCircle2 className="w-5 h-5 mr-2 shrink-0" />}
+                                <span>{message}</span>
+                            </div>
+                        )}
+                    </form>
+
+                    <p className="mt-8 text-center text-slate-500 dark:text-slate-400 font-medium text-sm">
+                        Don&apos;t have an account? <Link href="/register" className="text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 font-bold ml-1 transition-colors">Sign up</Link>
+                    </p>
+
+                    {/* Bottom security note */}
+                    <div className="mt-6 flex items-center justify-center gap-2 text-slate-400 dark:text-slate-500 text-xs font-semibold">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>Protected by industry-standard encryption</span>
+                    </div>
                 </div>
-
-                {/* Divider */}
-                <div className="relative my-6">
-                    <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-gray-200 dark:border-slate-700"></div>
-                    </div>
-                    <div className="relative flex justify-center text-sm">
-                        <span className="px-4 bg-white/80 dark:bg-slate-900/80 text-gray-400 dark:text-slate-500 font-semibold">or sign in with email</span>
-                    </div>
-                </div>
-                
-                <form onSubmit={handleLogin} className="space-y-5">
-                    <div>
-                        <label className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-2">Email Address</label>
-                        <div className="relative">
-                            <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
-                            <input 
-                                type="email" 
-                                value={email} 
-                                onChange={e => setEmail(e.target.value)} 
-                                required 
-                                placeholder="you@example.com"
-                                className="w-full p-4 pl-12 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 dark:text-slate-100 transition-all font-medium placeholder-gray-400 dark:placeholder-slate-500" 
-                            />
-                        </div>
-                    </div>
-                    <div>
-                        <div className="flex justify-between items-center mb-2">
-                            <label className="block text-sm font-bold text-gray-700 dark:text-slate-300">Password</label>
-                            <Link href="/forgot-password" title="Reset your password" className="text-sm font-semibold text-indigo-600 hover:text-indigo-500 transition-colors">Forgot password?</Link>
-                        </div>
-                        <div className="relative">
-                            <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
-                            <input
-                                type={showPassword ? 'text' : 'password'}
-                                value={password}
-                                onChange={e => setPassword(e.target.value)}
-                                required
-                                placeholder="••••••••"
-                                className="w-full p-4 pl-12 pr-12 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 dark:text-slate-100 transition-all font-medium placeholder-gray-400 dark:placeholder-slate-500"
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword(s => !s)}
-                                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
-                            >
-                                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                            </button>
-                        </div>
-                    </div>
-
-                    <button type="submit" disabled={loading} className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:hover:bg-indigo-600 disabled:hover:translate-y-0 text-white font-black py-4 px-4 rounded-xl transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 flex items-center justify-center group">
-                        {loading && <Loader2 className="w-5 h-5 animate-spin mr-2" />}
-                        {loading ? 'Signing in...' : 'Sign In with Email'}
-                        {!loading && <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />}
-                    </button>
-
-                    {message && (
-                        <div className={`mt-4 p-4 rounded-xl flex items-center justify-center text-sm font-bold ${isError ? 'bg-rose-50 text-rose-600 border border-rose-100 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20' : 'bg-emerald-50 text-emerald-600 border border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20'}`}>
-                            {isError ? <AlertCircle className="w-5 h-5 mr-2 shrink-0 animate-bounce" /> : <CheckCircle2 className="w-5 h-5 mr-2 shrink-0" />}
-                            <span>{message}</span>
-                        </div>
-                    )}
-                </form>
-
-                <p className="mt-8 text-center text-gray-500 dark:text-slate-400 font-medium text-sm">
-                    Don't have an account? <Link href="/register" className="text-indigo-600 hover:text-indigo-800 font-bold ml-1 transition-colors">Sign up</Link>
-                </p>
             </div>
         </div>
     );
@@ -455,7 +566,7 @@ function LoginForm() {
 
 export default function Login() {
     return (
-        <Suspense fallback={<div className="min-h-screen bg-gray-50 dark:bg-slate-950 flex items-center justify-center p-4 text-indigo-600 font-bold">Loading...</div>}>
+        <Suspense fallback={<div className="min-h-screen bg-white dark:bg-slate-950 flex items-center justify-center p-4 text-indigo-600 font-bold">Loading...</div>}>
             <LoginForm />
         </Suspense>
     );

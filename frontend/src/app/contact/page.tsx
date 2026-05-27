@@ -93,9 +93,9 @@ function ContactContent() {
                         Get In Touch
                     </p>
                     <h1 className="text-4xl md:text-5xl font-black mb-6 tracking-tight leading-tight">
-                        Contact <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-emerald-400 dark:from-indigo-350 dark:via-purple-350 dark:to-emerald-350">Us</span>
+                        Contact <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-emerald-400 dark:from-indigo-300 dark:via-purple-300 dark:to-emerald-350">Us</span>
                     </h1>
-                    <p className="text-base md:text-lg text-slate-350 dark:text-slate-400 max-w-xl mx-auto leading-relaxed px-4 font-medium">
+                    <p className="text-base md:text-lg text-slate-300 max-w-xl mx-auto leading-relaxed px-4 font-medium">
                         Have a question, feedback, or need support? Drop us a line and our team will get back to you shortly.
                     </p>
                 </div>
@@ -111,54 +111,54 @@ function ContactContent() {
                         </div>
 
                         {/* Email Card */}
-                        <div className="group relative bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md hover:border-indigo-250 dark:hover:border-indigo-500/30 transition-all duration-300">
+                        <div className="group relative bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-500/30 transition-all duration-300">
                             <div className="flex justify-between items-start mb-5">
-                                <div className="w-11 h-11 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-650 dark:text-indigo-400 rounded-xl flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+                                <div className="w-11 h-11 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-xl flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
                                     <Mail className="w-5 h-5" />
                                 </div>
                                 <button
                                     onClick={() => handleCopy('info@settleau.com', 'info')}
-                                    className="text-slate-400 hover:text-indigo-650 dark:text-slate-500 dark:hover:text-indigo-400 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+                                    className="text-slate-400 hover:text-indigo-600 dark:text-slate-500 dark:hover:text-indigo-400 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
                                     title="Copy to clipboard"
                                 >
                                     {copiedEmail ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
                                 </button>
                             </div>
                             <h3 className="font-bold text-gray-900 dark:text-slate-100 text-base md:text-lg mb-1">Email Us</h3>
-                            <p className="text-slate-550 dark:text-slate-400 text-xs md:text-sm mb-4 font-medium">For general and support inquiries.</p>
+                            <p className="text-slate-500 dark:text-slate-400 text-xs md:text-sm mb-4 font-medium">For general and support inquiries.</p>
                             <a href="mailto:info@settleau.com" className="text-indigo-600 dark:text-indigo-400 font-bold text-sm md:text-base hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors">
                                 info@settleau.com
                             </a>
                         </div>
 
                         {/* Trust & Safety Card */}
-                        <div className="group relative bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md hover:border-rose-250 dark:hover:border-rose-500/30 transition-all duration-300">
+                        <div className="group relative bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md hover:border-rose-300 dark:hover:border-rose-500/30 transition-all duration-300">
                             <div className="flex justify-between items-start mb-5">
-                                <div className="w-11 h-11 bg-rose-50 dark:bg-rose-950/40 text-rose-650 dark:text-rose-450 rounded-xl flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+                                <div className="w-11 h-11 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
                                     <ShieldAlert className="w-5 h-5" />
                                 </div>
                                 <button
                                     onClick={() => handleCopy('safety@settleau.com', 'safety')}
-                                    className="text-slate-400 hover:text-rose-650 dark:text-slate-500 dark:hover:text-rose-450 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+                                    className="text-slate-400 hover:text-rose-600 dark:text-slate-500 dark:hover:text-rose-400 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
                                     title="Copy to clipboard"
                                 >
                                     {copiedSafety ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
                                 </button>
                             </div>
                             <h3 className="font-bold text-gray-900 dark:text-slate-100 text-base md:text-lg mb-1">Trust & Safety</h3>
-                            <p className="text-slate-550 dark:text-slate-400 text-xs md:text-sm mb-4 font-medium">Report scams, fraud, underpayment, or abuse.</p>
-                            <a href="mailto:safety@settleau.com" className="text-rose-600 dark:text-rose-400 font-bold text-sm md:text-base hover:text-rose-700 dark:hover:text-rose-350 transition-colors">
+                            <p className="text-slate-500 dark:text-slate-400 text-xs md:text-sm mb-4 font-medium">Report scams, fraud, underpayment, or abuse.</p>
+                            <a href="mailto:safety@settleau.com" className="text-rose-600 dark:text-rose-400 font-bold text-sm md:text-base hover:text-rose-700 dark:hover:text-rose-300 transition-colors">
                                 safety@settleau.com
                             </a>
                         </div>
 
                         {/* Visit Card */}
-                        <div className="group relative bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md hover:border-purple-250 dark:hover:border-purple-500/30 transition-all duration-300">
-                            <div className="w-11 h-11 bg-purple-50 dark:bg-purple-950/40 text-purple-650 dark:text-purple-400 rounded-xl flex items-center justify-center mb-5 shadow-sm group-hover:scale-105 transition-transform">
+                        <div className="group relative bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md hover:border-purple-300 dark:hover:border-purple-500/30 transition-all duration-300">
+                            <div className="w-11 h-11 bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 rounded-xl flex items-center justify-center mb-5 shadow-sm group-hover:scale-105 transition-transform">
                                 <MapPin className="w-5 h-5" />
                             </div>
                             <h3 className="font-bold text-gray-900 dark:text-slate-100 text-base md:text-lg mb-1">Visit Us</h3>
-                            <p className="text-slate-550 dark:text-slate-400 text-xs md:text-sm font-medium">
+                            <p className="text-slate-500 dark:text-slate-400 text-xs md:text-sm font-medium">
                                 Darwin, Northern Territory<br />Australia 0800
                             </p>
                         </div>
@@ -168,7 +168,7 @@ function ContactContent() {
                     <div className="lg:col-span-3">
                         {submitted ? (
                             <div className="bg-white dark:bg-slate-900 p-8 md:p-12 rounded-3xl border border-emerald-100/50 dark:border-emerald-950/20 shadow-lg text-center flex flex-col items-center justify-center min-h-[460px] animate-in zoom-in-95 duration-200">
-                                <div className="w-16 h-16 bg-emerald-50 dark:bg-emerald-950/45 rounded-2xl flex items-center justify-center mb-6 text-emerald-600 dark:text-emerald-450 shadow-sm border border-emerald-100/50 dark:border-emerald-900/10">
+                                <div className="w-16 h-16 bg-emerald-50 dark:bg-emerald-950/45 rounded-2xl flex items-center justify-center mb-6 text-emerald-600 dark:text-emerald-400 shadow-sm border border-emerald-100/50 dark:border-emerald-900/10">
                                     <CheckCircle2 className="w-10 h-10 animate-bounce" />
                                 </div>
                                 <h2 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-slate-100 mb-3 tracking-tight">Message Sent!</h2>
@@ -185,7 +185,7 @@ function ContactContent() {
                         ) : (
                             <div className="bg-white dark:bg-slate-900 p-6 md:p-10 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm">
                                 <div className="flex items-center gap-4 mb-8">
-                                    <div className="w-11 h-11 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-650 dark:text-indigo-400 rounded-xl flex items-center justify-center shadow-sm">
+                                    <div className="w-11 h-11 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-xl flex items-center justify-center shadow-sm">
                                         <MessageSquare className="w-5 h-5" />
                                     </div>
                                     <div>
@@ -280,7 +280,7 @@ function ContactContent() {
                                             />
                                         </div>
                                         <div className="flex justify-between items-center mt-2 px-1">
-                                            <span className="text-[10px] text-gray-450 dark:text-slate-500 font-bold uppercase tracking-wider">
+                                            <span className="text-[10px] text-gray-400 dark:text-slate-500 font-bold uppercase tracking-wider">
                                                 Max 1000 characters
                                             </span>
                                             <span className={`text-xs font-bold transition-colors ${formData.message.length > 900

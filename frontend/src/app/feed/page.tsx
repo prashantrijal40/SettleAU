@@ -263,7 +263,7 @@ export default function FeedPage() {
                         key={idx}
                         type="button"
                         onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
-                        className="text-indigo-650 dark:text-indigo-400 font-bold hover:underline cursor-pointer focus:outline-none bg-transparent border-none p-0 inline"
+                        className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline cursor-pointer focus:outline-none bg-transparent border-none p-0 inline"
                     >
                         {part}
                     </button>
@@ -895,7 +895,7 @@ export default function FeedPage() {
                     <button
                         type="button"
                         onClick={handleRefreshFeed}
-                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-indigo-650 to-violet-650 hover:from-indigo-700 hover:to-violet-750 text-white rounded-2xl font-black text-xs md:text-sm shadow-md transition-all duration-300 transform hover:scale-[1.005] hover:shadow-lg active:scale-[0.995] cursor-pointer mb-4 animate-in slide-in-from-top-4 duration-300 border-none"
+                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white rounded-2xl font-black text-xs md:text-sm shadow-md transition-all duration-300 transform hover:scale-[1.005] hover:shadow-lg active:scale-[0.995] cursor-pointer mb-4 animate-in slide-in-from-top-4 duration-300 border-none"
                     >
                         <ArrowUp className="w-4 h-4 animate-bounce" />
                         <span>{newPostsCount} new {newPostsCount === 1 ? 'post' : 'posts'} available. Click to view</span>
@@ -1045,15 +1045,15 @@ export default function FeedPage() {
                                                 className={`group/btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs md:text-sm font-bold transition-all duration-300 ${
                                                     post.liked_by_me
                                                         ? post.my_reaction === 'love'
-                                                            ? 'text-rose-650 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30'
+                                                            ? 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30'
                                                             : post.my_reaction === 'like'
-                                                            ? 'text-blue-650 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20'
+                                                            ? 'text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20'
                                                             : post.my_reaction === 'insightful'
-                                                            ? 'text-amber-650 dark:text-amber-400 bg-amber-50/50 dark:bg-amber-950/20'
+                                                            ? 'text-amber-600 dark:text-amber-400 bg-amber-50/50 dark:bg-amber-950/20'
                                                             : post.my_reaction === 'celebrate'
-                                                            ? 'text-emerald-650 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20'
-                                                            : 'text-violet-650 dark:text-violet-400 bg-violet-50/50 dark:bg-violet-950/20'
-                                                        : 'text-gray-650 dark:text-slate-300 bg-gray-50 hover:bg-gray-100 dark:bg-slate-800/40 dark:hover:bg-slate-800/80 active:scale-[0.96]'
+                                                            ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20'
+                                                            : 'text-violet-600 dark:text-violet-400 bg-violet-50/50 dark:bg-violet-950/20'
+                                                        : 'text-gray-600 dark:text-slate-300 bg-gray-50 hover:bg-gray-100 dark:bg-slate-800/40 dark:hover:bg-slate-800/80 active:scale-[0.96]'
                                                 }`}
                                             >
                                                 {post.liked_by_me && post.my_reaction ? (
@@ -1184,7 +1184,7 @@ export default function FeedPage() {
                                     <span>Loading older posts...</span>
                                 </div>
                             ) : posts.length < totalCount ? (
-                                <span className="text-xs font-bold text-gray-405 dark:text-slate-500 uppercase tracking-wider">Scroll down to load more</span>
+                                <span className="text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">Scroll down to load more</span>
                             ) : (
                                 <span className="text-xs font-bold text-gray-300 dark:text-slate-600 uppercase tracking-wider">You've reached the end of the feed</span>
                             )}
@@ -1261,7 +1261,7 @@ export default function FeedPage() {
                         ].map((item, idx) => (
                             <div
                                 key={idx}
-                                className="group flex items-start gap-2.5 text-xs font-bold text-gray-600 dark:text-slate-350"
+                                className="group flex items-start gap-2.5 text-xs font-bold text-gray-600 dark:text-slate-300"
                             >
                                 <button
                                     onClick={() => toggleChecklistItem(idx)}

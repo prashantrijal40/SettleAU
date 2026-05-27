@@ -102,7 +102,7 @@ export default function HelpPage() {
     return (
         <main className="min-h-screen bg-gray-50 dark:bg-slate-950 pb-16">
             {/* Hero Section */}
-            <section className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-850 text-white py-16 md:py-24 px-6">
+            <section className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white py-16 md:py-24 px-6">
                 <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_50%_120%,white_1px,transparent_1px)] bg-[length:20px_20px]" />
                 <div className="max-w-4xl mx-auto text-center relative z-10">
                     <p className="text-indigo-200 font-bold text-xs md:text-sm uppercase tracking-widest mb-4">
@@ -150,7 +150,7 @@ export default function HelpPage() {
                                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs md:text-sm font-bold border transition-all duration-200 ${
                                     isSelected 
                                         ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/10 scale-[1.02]' 
-                                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-750 hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40'
                                 }`}
                             >
                                 <Icon className="w-4 h-4 shrink-0" />
@@ -164,8 +164,8 @@ export default function HelpPage() {
             {/* FAQ Accordions */}
             <section className="max-w-3xl mx-auto px-6 mt-10 md:mt-14">
                 {filteredFAQs.length === 0 ? (
-                    <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-slate-250/50 dark:border-slate-800/85 p-8 shadow-sm">
-                        <HelpCircle className="w-12 h-12 text-slate-350 dark:text-slate-650 mx-auto mb-4 stroke-[1.5]" />
+                    <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/50 dark:border-slate-800/85 p-8 shadow-sm">
+                        <HelpCircle className="w-12 h-12 text-slate-400 dark:text-slate-600 mx-auto mb-4 stroke-[1.5]" />
                         <h3 className="font-bold text-gray-900 dark:text-slate-100 text-lg mb-1">No results found</h3>
                         <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
                             We couldn&apos;t find any FAQs matching &quot;{searchQuery}&quot;. Try using different terms or browse another category.
@@ -187,7 +187,7 @@ export default function HelpPage() {
                                         <span className="text-sm md:text-base leading-snug">{faq.question}</span>
                                         <div className={`p-1.5 rounded-lg transition-colors shrink-0 ${
                                             isExpanded 
-                                                ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-650 dark:text-indigo-400' 
+                                                ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400' 
                                                 : 'bg-slate-50 dark:bg-slate-800/60 text-slate-400 dark:text-slate-500'
                                         }`}>
                                             {isExpanded ? (
@@ -202,7 +202,7 @@ export default function HelpPage() {
                                     <div className={`transition-all duration-200 ease-in-out ${
                                         isExpanded ? 'max-h-[500px] opacity-100 border-t border-slate-100 dark:border-slate-800/50' : 'max-h-0 opacity-0 pointer-events-none'
                                     }`}>
-                                        <div className="p-5 md:p-6 text-sm text-slate-650 dark:text-slate-350 leading-relaxed font-medium">
+                                        <div className="p-5 md:p-6 text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
                                             {faq.answer}
                                         </div>
                                     </div>
@@ -219,7 +219,7 @@ export default function HelpPage() {
                     <h2 className="text-xl md:text-2xl font-black text-gray-900 dark:text-slate-100 mb-3 tracking-tight">
                         Still need assistance?
                     </h2>
-                    <p className="text-sm md:text-base text-slate-550 dark:text-slate-400 max-w-md mx-auto leading-relaxed mb-6 font-medium">
+                    <p className="text-sm md:text-base text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed mb-6 font-medium">
                         If you can&apos;t find the answer you need in our FAQs, please send a message to our friendly customer support team.
                     </p>
                     <Link 
