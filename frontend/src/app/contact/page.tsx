@@ -3,7 +3,6 @@ import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
     Mail,
-    Phone,
     MapPin,
     Send,
     CheckCircle2,
@@ -14,7 +13,8 @@ import {
     Check,
     ChevronDown,
     Loader2,
-    Sparkles
+    Sparkles,
+    ShieldAlert
 } from 'lucide-react';
 import axios from 'axios';
 import { useToast } from '../../context/ToastContext';
@@ -25,7 +25,7 @@ function ContactContent() {
     const [submitting, setSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState(false);
     const [copiedEmail, setCopiedEmail] = useState(false);
-    const [copiedPhone, setCopiedPhone] = useState(false);
+    const [copiedSafety, setCopiedSafety] = useState(false);
     const { showToast } = useToast();
 
     const subjectLabels: { [key: string]: string } = {
@@ -45,15 +45,15 @@ function ContactContent() {
         }
     }, [searchParams]);
 
-    const handleCopy = (text: string, type: 'email' | 'phone') => {
+    const handleCopy = (text: string, type: 'info' | 'safety') => {
         navigator.clipboard.writeText(text);
-        showToast(`${type === 'email' ? 'Email address' : 'Phone number'} copied to clipboard!`, 'success');
-        if (type === 'email') {
+        showToast(`${type === 'info' ? 'Info email address' : 'Safety email address'} copied to clipboard!`, 'success');
+        if (type === 'info') {
             setCopiedEmail(true);
             setTimeout(() => setCopiedEmail(false), 2000);
         } else {
-            setCopiedPhone(true);
-            setTimeout(() => setCopiedPhone(false), 2000);
+            setCopiedSafety(true);
+            setTimeout(() => setCopiedSafety(false), 2000);
         }
     };
 
@@ -107,7 +107,7 @@ function ContactContent() {
                     <div className="lg:col-span-2 space-y-5 md:space-y-6">
                         <div className="px-2">
                             <h2 className="text-xl md:text-2xl font-black text-gray-900 dark:text-slate-100 mb-1 tracking-tight">Direct Channels</h2>
-                            <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 font-medium">Reach out directly via email, phone, or visit our office.</p>
+                            <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 font-medium">Reach out directly via email or visit our office.</p>
                         </div>
 
                         {/* Email Card */}
@@ -117,7 +117,7 @@ function ContactContent() {
                                     <Mail className="w-5 h-5" />
                                 </div>
                                 <button
-                                    onClick={() => handleCopy('info@settleau.com', 'email')}
+                                    onClick={() => handleCopy('info@settleau.com', 'info')}
                                     className="text-slate-400 hover:text-indigo-650 dark:text-slate-500 dark:hover:text-indigo-400 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
                                     title="Copy to clipboard"
                                 >
@@ -125,30 +125,30 @@ function ContactContent() {
                                 </button>
                             </div>
                             <h3 className="font-bold text-gray-900 dark:text-slate-100 text-base md:text-lg mb-1">Email Us</h3>
-                            <p className="text-slate-550 dark:text-slate-400 text-xs md:text-sm mb-4 font-medium">We respond within 24 hours.</p>
+                            <p className="text-slate-550 dark:text-slate-400 text-xs md:text-sm mb-4 font-medium">For general and support inquiries.</p>
                             <a href="mailto:info@settleau.com" className="text-indigo-600 dark:text-indigo-400 font-bold text-sm md:text-base hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors">
                                 info@settleau.com
                             </a>
                         </div>
 
-                        {/* Phone Card */}
-                        <div className="group relative bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md hover:border-emerald-250 dark:hover:border-emerald-500/30 transition-all duration-300">
+                        {/* Trust & Safety Card */}
+                        <div className="group relative bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md hover:border-rose-250 dark:hover:border-rose-500/30 transition-all duration-300">
                             <div className="flex justify-between items-start mb-5">
-                                <div className="w-11 h-11 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-650 dark:text-emerald-400 rounded-xl flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-                                    <Phone className="w-5 h-5" />
+                                <div className="w-11 h-11 bg-rose-50 dark:bg-rose-950/40 text-rose-650 dark:text-rose-450 rounded-xl flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+                                    <ShieldAlert className="w-5 h-5" />
                                 </div>
                                 <button
-                                    onClick={() => handleCopy('+61403242203', 'phone')}
-                                    className="text-slate-400 hover:text-emerald-650 dark:text-slate-500 dark:hover:text-emerald-400 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+                                    onClick={() => handleCopy('safety@settleau.com', 'safety')}
+                                    className="text-slate-400 hover:text-rose-650 dark:text-slate-500 dark:hover:text-rose-450 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
                                     title="Copy to clipboard"
                                 >
-                                    {copiedPhone ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                                    {copiedSafety ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
                                 </button>
                             </div>
-                            <h3 className="font-bold text-gray-900 dark:text-slate-100 text-base md:text-lg mb-1">Call Us</h3>
-                            <p className="text-slate-550 dark:text-slate-400 text-xs md:text-sm mb-4 font-medium">Mon-Fri 9am to 5pm ACST.</p>
-                            <a href="tel:+61403242203" className="text-emerald-600 dark:text-emerald-400 font-bold text-sm md:text-base hover:text-emerald-755 dark:hover:text-emerald-300 transition-colors">
-                                +61 403 242 203
+                            <h3 className="font-bold text-gray-900 dark:text-slate-100 text-base md:text-lg mb-1">Trust & Safety</h3>
+                            <p className="text-slate-550 dark:text-slate-400 text-xs md:text-sm mb-4 font-medium">Report scams, fraud, underpayment, or abuse.</p>
+                            <a href="mailto:safety@settleau.com" className="text-rose-600 dark:text-rose-400 font-bold text-sm md:text-base hover:text-rose-700 dark:hover:text-rose-350 transition-colors">
+                                safety@settleau.com
                             </a>
                         </div>
 
