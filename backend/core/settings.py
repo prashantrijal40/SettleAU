@@ -638,7 +638,7 @@ UNFOLD = {
                 ],
             },
             {
-                "title": "Security",
+                "title": "Security & Audit",
                 "separator": True,
                 "items": [
                     {
@@ -650,6 +650,11 @@ UNFOLD = {
                         "title": "2FA Backup Tokens",
                         "icon": "vpn_key",
                         "link": reverse_lazy("admin:otp_static_staticdevice_changelist"),
+                    },
+                    {
+                        "title": "Audit Log",
+                        "icon": "fact_check",
+                        "link": reverse_lazy("admin:admin_logentry_changelist"),
                     },
                 ],
             },

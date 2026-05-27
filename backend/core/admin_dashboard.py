@@ -5,14 +5,15 @@ admin home page load.
 """
 from __future__ import annotations
 
+import os
+import time
 from datetime import timedelta
-from html import escape
 
 from django.apps import apps
-from django.db.models import Count, Q
+from django.conf import settings as dj_settings
+from django.db import connection
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.safestring import mark_safe
 
 
 def _safe_count(model_label: str, **filters) -> int:
@@ -61,6 +62,126 @@ def _admin_url(viewname: str, *args) -> str:
         return reverse(viewname, args=args)
     except Exception:
         return "#"
+
+
+def _system_health() -> dict:
+    """Lightweight system probes for the dashboard health widget.
+
+    Each probe must be fast (<50ms) and never raise — degraded subsystems are
+    reported as items in the returned `items` list with their own status.
+    """
+    items = []
+    overall = "ok"  # ok | warn | down
+
+    # Database — time a SELECT 1
+    db_ok, db_latency_ms = False, None
+    try:
+        t0 = time.perf_counter()
+        with connection.cursor() as cur:
+            cur.execute("SELECT 1")
+            cur.fetchone()
+        db_latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+        db_ok = True
+    except Exception:
+        pass
+
+    db_engine = dj_settings.DATABASES.get("default", {}).get("ENGINE", "").rsplit(".", 1)[-1]
+    if db_ok:
+        if db_latency_ms is not None and db_latency_ms > 200:
+            status, variant = "Slow", "warning"
+            overall = "warn" if overall == "ok" else overall
+        else:
+            status, variant = "Healthy", "success"
+        detail = f"{db_engine} · {db_latency_ms} ms"
+    else:
+        status, variant, detail = "Unreachable", "danger", db_engine or "no connection"
+        overall = "down"
+    items.append({
+        "label": "Database", "icon": "database",
+        "status": status, "variant": variant, "detail": detail,
+    })
+
+    # Redis (cache) — best-effort PING via django_redis if available
+    redis_url = os.environ.get("REDIS_URL")
+    if redis_url:
+        try:
+            from django_redis import get_redis_connection  # type: ignore
+            t0 = time.perf_counter()
+            r = get_redis_connection("default")
+            r.ping()
+            ms = round((time.perf_counter() - t0) * 1000, 1)
+            items.append({
+                "label": "Redis", "icon": "memory",
+                "status": "Healthy", "variant": "success",
+                "detail": f"ping {ms} ms",
+            })
+        except Exception:
+            items.append({
+                "label": "Redis", "icon": "memory",
+                "status": "Unreachable", "variant": "danger",
+                "detail": "ping failed",
+            })
+            overall = "down"
+    else:
+        items.append({
+            "label": "Redis", "icon": "memory",
+            "status": "Not configured", "variant": "neutral",
+            "detail": "REDIS_URL unset — using in-memory channel layer",
+        })
+
+    # Sentry
+    if os.environ.get("SENTRY_DSN"):
+        items.append({
+            "label": "Sentry", "icon": "bug_report",
+            "status": "Connected", "variant": "success",
+            "detail": "errors are being reported",
+        })
+    else:
+        items.append({
+            "label": "Sentry", "icon": "bug_report",
+            "status": "Not configured", "variant": "neutral",
+            "detail": "SENTRY_DSN unset — errors are not being shipped",
+        })
+        if overall == "ok":
+            overall = "warn"
+
+    # Email backend
+    backend = (dj_settings.EMAIL_BACKEND or "").rsplit(".", 1)[-1]
+    if backend == "EmailBackend" and getattr(dj_settings, "EMAIL_HOST", "") == "smtp.sendgrid.net":
+        items.append({
+            "label": "Email", "icon": "outgoing_mail",
+            "status": "SendGrid", "variant": "success",
+            "detail": "SMTP via SendGrid",
+        })
+    elif "console" in backend.lower() or backend == "ConsoleEmailBackend":
+        items.append({
+            "label": "Email", "icon": "outgoing_mail",
+            "status": "Console only", "variant": "warning",
+            "detail": "outbound mail prints to stdout",
+        })
+        if overall == "ok":
+            overall = "warn"
+    else:
+        items.append({
+            "label": "Email", "icon": "outgoing_mail",
+            "status": backend or "Unknown", "variant": "neutral",
+            "detail": "non-SendGrid backend",
+        })
+
+    # Recent admin-side errors via LogEntry (deletions are surrogate "errors of intent")
+    try:
+        LogEntry = apps.get_model("admin.LogEntry")
+        since = timezone.now() - timedelta(hours=24)
+        recent_changes = LogEntry.objects.filter(action_time__gte=since).count()
+        items.append({
+            "label": "Admin Activity (24h)", "icon": "history",
+            "status": f"{recent_changes} changes", "variant": "info" if recent_changes else "neutral",
+            "detail": "tracked in audit log",
+        })
+    except LookupError:
+        pass
+
+    return {"items": items, "overall": overall}
 
 
 def dashboard_callback(request, context):
@@ -242,6 +363,7 @@ def dashboard_callback(request, context):
         "recent_users": recent_users,
         "recent_reports": recent_reports,
         "recent_applications": recent_applications,
+        "system_health": _system_health(),
         "generated_at": timezone.localtime(now).strftime("%A %d %b %Y · %H:%M"),
     }
     return context
@@ -254,11 +376,8 @@ def environment_callback(request):
     Mapping to Unfold's expected tuple (label, tw-color-class) — we use neutral
     classes here and style via our CSS for finer control.
     """
-    import os
-
     env = (os.environ.get("DJANGO_ENV") or "").lower()
     if not env:
-        from django.conf import settings as dj_settings
         env = "production" if not dj_settings.DEBUG else "development"
 
     label = {

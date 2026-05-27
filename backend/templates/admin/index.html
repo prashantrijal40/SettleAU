@@ -54,6 +54,32 @@
             {% endfor %}
         </div>
 
+        {% if d.system_health %}
+        <section class="health-panel">
+            <div class="health-panel-header">
+                <span class="title"><span class="material-symbols-outlined">monitoring</span> System health</span>
+                <span class="health-overall {{ d.system_health.overall }}">
+                    {% if d.system_health.overall == 'ok' %}All systems operational
+                    {% elif d.system_health.overall == 'warn' %}Degraded
+                    {% else %}Issues detected
+                    {% endif %}
+                </span>
+            </div>
+            <div class="health-grid">
+                {% for item in d.system_health.items %}
+                    <div class="health-item">
+                        <div class="health-label">
+                            <span class="material-symbols-outlined">{{ item.icon }}</span>
+                            {{ item.label }}
+                        </div>
+                        <div class="health-status b-{{ item.variant }}">{{ item.status }}</div>
+                        <div class="health-detail">{{ item.detail }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
         <div class="dash-panels">
             <section class="dash-panel">
                 <header>

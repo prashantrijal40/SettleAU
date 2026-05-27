@@ -5,6 +5,7 @@ from django.utils.safestring import mark_safe
 from unfold.admin import ModelAdmin, TabularInline
 
 from core.admin_site import admin_site
+from core.admin_actions import CSVExportMixin
 from .models import (
     CustomUser, UserRole, EmployerProfile, SeekerProfile, Message,
     RoomMessage, Notification, FeedPost, FeedPostImage, FeedPostReport,
@@ -58,7 +59,7 @@ def _truncate(value, length=60):
 # Users
 # ──────────────────────────────────────────────────────────────────────
 @admin.register(CustomUser, site=admin_site)
-class CustomUserAdmin(ModelAdmin):
+class CustomUserAdmin(CSVExportMixin, ModelAdmin):
     list_display = (
         "avatar_col",
         "identity_col",
@@ -75,6 +76,23 @@ class CustomUserAdmin(ModelAdmin):
     date_hierarchy = "date_joined"
     autocomplete_fields = ()  # email is the natural key — search works fine
     actions = ("activate_users", "deactivate_users", "mark_verified", "mark_unverified")
+    csv_export_fields = (
+        "id", "email", "display_name", "is_active", "is_staff", "is_superuser",
+        "is_verified", "is_contact_email_verified", "location", "company_name",
+        "phone_number", "contact_email", "date_joined", "last_login",
+    )
+
+    def get_readonly_fields(self, request, obj=None):
+        ro = list(super().get_readonly_fields(request, obj))
+        if obj is not None:
+            # Lock down the natural key on existing users; never editable via admin.
+            for name in ("email", "date_joined"):
+                if name not in ro:
+                    ro.append(name)
+            # Non-superusers cannot escalate themselves or others to superuser.
+            if not request.user.is_superuser:
+                ro.extend(["is_superuser", "user_permissions", "groups"])
+        return ro
 
     fieldsets = (
         ("Identity", {
@@ -166,6 +184,16 @@ class UserRoleAdmin(ModelAdmin):
     list_per_page = 50
     ordering = ("-granted_at",)
     date_hierarchy = "granted_at"
+    readonly_fields = ("granted_at",)
+
+    def get_readonly_fields(self, request, obj=None):
+        ro = list(super().get_readonly_fields(request, obj))
+        # Once a role is granted, the (user, role) tuple is the natural key.
+        if obj is not None:
+            for name in ("user", "role"):
+                if name not in ro:
+                    ro.append(name)
+        return ro
 
     @admin.display(description="User", ordering="user__email")
     def user_email(self, obj):

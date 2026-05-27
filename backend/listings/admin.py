@@ -3,6 +3,7 @@ from django.utils.html import format_html
 from unfold.admin import ModelAdmin, GenericTabularInline
 
 from core.admin_site import admin_site
+from core.admin_actions import CSVExportMixin
 from .models import (
     JobListing, RoomListing, ListingImage,
     JobApplication, RoomApplication, SavedListing,
@@ -58,7 +59,7 @@ class ListingImageInline(GenericTabularInline):
 # ──────────────────────────────────────────────────────────────────────
 # Listings (Job + Room)
 # ──────────────────────────────────────────────────────────────────────
-class _BaseListingAdmin(ModelAdmin):
+class _BaseListingAdmin(CSVExportMixin, ModelAdmin):
     list_display_links = ("title_col",)
     list_filter = ("is_active", "location")
     actions = ("activate_listings", "deactivate_listings")
@@ -68,6 +69,9 @@ class _BaseListingAdmin(ModelAdmin):
     date_hierarchy = "created_at"
     ordering = ("-created_at",)
     readonly_fields = ("slug", "latitude", "longitude", "created_at")
+    csv_export_fields = (
+        "id", "owner__email", "title", "location", "is_active", "created_at",
+    )
 
     @admin.display(description="")
     def thumb_col(self, obj):
@@ -171,7 +175,7 @@ class RoomListingAdmin(_BaseListingAdmin):
 # ──────────────────────────────────────────────────────────────────────
 # Applications
 # ──────────────────────────────────────────────────────────────────────
-class _BaseApplicationAdmin(ModelAdmin):
+class _BaseApplicationAdmin(CSVExportMixin, ModelAdmin):
     list_filter = ("status", "applied_at")
     actions = ("accept_applications", "reject_applications", "mark_pending", "shortlist_applications")
     list_per_page = 25
@@ -217,6 +221,10 @@ class JobApplicationAdmin(_BaseApplicationAdmin):
     search_fields = ("applicant__email", "job__title", "contact_email", "phone")
     autocomplete_fields = ("applicant", "job")
     readonly_fields = ("applied_at",)
+    csv_export_fields = (
+        "id", "applicant__email", "job__title", "status",
+        "contact_email", "phone", "years_experience", "available_start", "applied_at",
+    )
 
     fieldsets = (
         ("Application", {"fields": ("job", "applicant", "status")}),
@@ -239,6 +247,10 @@ class RoomApplicationAdmin(_BaseApplicationAdmin):
     search_fields = ("applicant__email", "room__title", "contact_email", "phone")
     autocomplete_fields = ("applicant", "room")
     readonly_fields = ("applied_at",)
+    csv_export_fields = (
+        "id", "applicant__email", "room__title", "status",
+        "contact_email", "phone", "occupation", "monthly_income", "move_in_date", "applied_at",
+    )
 
     fieldsets = (
         ("Application", {"fields": ("room", "applicant", "status")}),
