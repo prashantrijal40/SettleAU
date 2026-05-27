@@ -498,6 +498,9 @@ UNFOLD = {
     "STYLES": [
         lambda request: static("admin/css/settleau-admin.css"),
     ],
+    "SCRIPTS": [
+        lambda request: static("admin/js/settleau-admin.js"),
+    ],
     "COLORS": {
         "base": {
             "50":  "248 250 252",

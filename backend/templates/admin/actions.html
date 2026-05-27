@@ -1,0 +1,201 @@
+{% load i18n %}
+
+{% comment %}
+SettleAU override of unfold's admin/actions.html.
+
+Replaces the native <select> action picker (which renders as an unstyled OS popup
+on macOS / mobile and gets clipped by the fixed bottom action bar) with a fully
+themed, accessible dropdown that:
+  • Opens upward above the action bar — never clipped by the viewport.
+  • Scrolls when there are many actions (max-height = min(360px, viewport - 200px)).
+  • Has per-action icons inferred from the action name.
+  • Tints destructive actions (delete / deactivate / reject / hide) red on hover.
+  • Includes a live search filter when there are many actions.
+  • Keyboard accessible: Esc closes, click-outside closes, focus rings.
+
+Submission contract preserved: hidden <input name="action"> bound via x-model to
+the same Alpine state vars unfold's surrounding UI already watches.
+{% endcomment %}
+
+<div id="changelist-actions"
+     class="actions mx-1 text-white {% if not cl.model_admin.list_fullwidth %}mx-auto{% endif %}"
+     x-bind:style="'width: ' + changeListWidth + 'px'">
+    <div class="bg-primary-600 flex flex-col gap-3 mx-3 p-1.5 rounded-default dark:bg-primary-500 sm:flex-row sm:items-center lg:items-center">
+        {% block actions %}
+            <div class="group primary changelist-actions flex flex-row gap-2 lg:flex-row"
+                 x-data="{
+                    action: '',
+                    actionLabel: '{% translate "Select action"|escapejs %}',
+                    selectAcross: 0,
+                    open: false,
+                    query: '',
+                    matches(label) { return !this.query || label.toLowerCase().includes(this.query.toLowerCase()); },
+                 }">
+                {% block actions-form %}
+                    <div class="sau-action"
+                         x-bind:data-open="open"
+                         @keydown.escape.window="open = false"
+                         @click.outside="open = false">
+                        <button type="button"
+                                class="sau-action-trigger"
+                                @click="open = !open; if (open) { $nextTick(() => { const s = $el.parentElement.querySelector('.sau-action-search input'); if (s) s.focus(); }); }"
+                                aria-haspopup="listbox"
+                                x-bind:aria-expanded="open">
+                            <span class="sau-action-label" x-text="actionLabel"></span>
+                            <span class="material-symbols-outlined sau-action-caret">expand_less</span>
+                        </button>
+
+                        <div x-show="open"
+                             x-cloak
+                             x-transition.opacity.duration.100ms
+                             role="listbox"
+                             class="sau-action-menu">
+                            {% with choice_count=action_form.action.field.choices|length %}
+                            {% if choice_count > 7 %}
+                                <div class="sau-action-search">
+                                    <span class="material-symbols-outlined">search</span>
+                                    <input type="text"
+                                           x-model="query"
+                                           @click.stop
+                                           @keydown.escape.stop="open = false; query = ''"
+                                           placeholder="{% translate "Filter actions…" %}"
+                                           aria-label="{% translate "Filter actions" %}">
+                                </div>
+                            {% endif %}
+                            {% endwith %}
+
+                            <button type="button"
+                                    class="sau-action-item is-reset"
+                                    x-show="!query && action !== ''"
+                                    @click="action=''; actionLabel='{% translate "Select action"|escapejs %}'; open=false; query=''">
+                                <span class="material-symbols-outlined">close</span>
+                                <span>{% translate "Clear selection" %}</span>
+                            </button>
+
+                            <div class="sau-action-divider" x-show="!query && action !== ''"></div>
+
+                            {% for choice_value, choice_label in action_form.action.field.choices %}
+                                {% if choice_value %}
+                                    {# Choose a Material icon + danger flag from the action name #}
+                                    {% with v=choice_value %}
+                                    {% if "delete" in v %}
+                                        {% with icon="delete" danger=1 %}
+                                        <button type="button" class="sau-action-item is-danger" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">{{ icon }}</span><span>{{ choice_label }}</span>
+                                        </button>
+                                        {% endwith %}
+                                    {% elif "deactivate" in v or "reject" in v or "reopen" in v %}
+                                        <button type="button" class="sau-action-item is-danger" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">{% if "deactivate" in v %}block{% elif "reject" in v %}cancel{% else %}replay{% endif %}</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% elif "hide" in v and "unhide" not in v %}
+                                        <button type="button" class="sau-action-item is-danger" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">visibility_off</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% elif "activate" in v %}
+                                        <button type="button" class="sau-action-item" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">check_circle</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% elif "verified" in v or "mark_verified" in v %}
+                                        <button type="button" class="sau-action-item" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">verified</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% elif "unverified" in v %}
+                                        <button type="button" class="sau-action-item" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">gpp_maybe</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% elif "accept" in v %}
+                                        <button type="button" class="sau-action-item" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">task_alt</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% elif "shortlist" in v %}
+                                        <button type="button" class="sau-action-item" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">stars</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% elif "pending" in v %}
+                                        <button type="button" class="sau-action-item" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">pending</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% elif "unhide" in v %}
+                                        <button type="button" class="sau-action-item" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">visibility</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% elif "resolve" in v %}
+                                        <button type="button" class="sau-action-item" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">done_all</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% elif "read" in v and "unread" not in v %}
+                                        <button type="button" class="sau-action-item" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">drafts</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% elif "unread" in v %}
+                                        <button type="button" class="sau-action-item" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">mark_as_unread</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% elif "export" in v or "csv" in v %}
+                                        <button type="button" class="sau-action-item" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">download</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% else %}
+                                        <button type="button" class="sau-action-item" x-show="matches('{{ choice_label|escapejs }}')" @click="action='{{ v|escapejs }}'; actionLabel='{{ choice_label|escapejs }}'; open=false; query=''">
+                                            <span class="material-symbols-outlined">play_arrow</span><span>{{ choice_label }}</span>
+                                        </button>
+                                    {% endif %}
+                                    {% endwith %}
+                                {% endif %}
+                            {% endfor %}
+
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="action" x-model="action" aria-label="{% translate "Selected action" %}">
+                    <input type="hidden" name="select_across" x-model="selectAcross">
+                {% endblock %}
+
+                {% block actions-submit %}
+                    <button type="submit"
+                            x-show="action"
+                            x-cloak
+                            class="bg-primary-900 cursor-pointer flex font-medium items-center justify-center px-3 py-1 rounded-default text-sm text-white whitespace-nowrap"
+                            title="{% translate "Run the selected action" %}"
+                            name="index"
+                            value="{{ action_index|default:0 }}">
+                        {% trans "Run" %}
+                    </button>
+                {% endblock %}
+            </div>
+
+            {% block actions-counter %}
+                {% if actions_selection_counter %}
+                    <div class="flex grow flex-col sm:flex-row sm:items-center">
+                        <span class="action-counter" data-actions-icnt="{{ cl.result_list|length }}">
+                            {{ selection_note }}
+                        </span>
+
+                        {% if cl.result_count != cl.result_list|length %}
+                            <span class="all hidden">
+                                {{ selection_note_all }}
+                            </span>
+
+                            {% if not cl.model_admin.list_disable_select_all %}
+                                <div class="mt-3 sm:ml-auto sm:mt-0">
+                                    <span class="question hidden">
+                                        <a href="#" class="bg-white/20 block border border-transparent font-medium px-3 py-1 rounded-default text-white transition-colors hover:bg-white/30" title="{% translate "Click here to select the objects across all pages" %}">
+                                            {% blocktranslate with cl.result_count as total_count %}Select all {{ total_count }} {{ module_name }}{% endblocktranslate %}
+                                        </a>
+                                    </span>
+
+                                    <span class="clear hidden">
+                                        <a href="#" class="bg-white/20 block border border-transparent font-medium px-3 py-1 rounded-default text-white transition-colors hover:bg-white/30">
+                                            {% translate "Clear selection" %}
+                                        </a>
+                                    </span>
+                                </div>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% endblock %}
+        {% endblock %}
+    </div>
+</div>

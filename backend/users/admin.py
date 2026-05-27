@@ -39,13 +39,17 @@ def _avatar(user) -> str:
     return format_html('<span class="admin-avatar">{}</span>', initial)
 
 
-def _thumb(image_field) -> str:
+_THUMB_PLACEHOLDER = mark_safe('<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">image</span></span>')
+_THUMB_BROKEN = mark_safe('<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">broken_image</span></span>')
+
+
+def _thumb(image_field):
     if not image_field:
-        return format_html('<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">image</span></span>')
+        return _THUMB_PLACEHOLDER
     try:
         return format_html('<img class="admin-thumb" src="{}" alt="" loading="lazy" />', image_field.url)
     except Exception:
-        return format_html('<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">broken_image</span></span>')
+        return _THUMB_BROKEN
 
 
 def _truncate(value, length=60):

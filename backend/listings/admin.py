@@ -1,5 +1,6 @@
 from django.contrib import admin, messages
 from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 from unfold.admin import ModelAdmin, GenericTabularInline
 
 from core.admin_site import admin_site
@@ -17,13 +18,17 @@ def _badge(text: str, variant: str = "neutral") -> str:
     return format_html('<span class="badge b-{}">{}</span>', variant, text)
 
 
+_THUMB_PLACEHOLDER = mark_safe('<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">image</span></span>')
+_THUMB_BROKEN = mark_safe('<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">broken_image</span></span>')
+
+
 def _thumb(image_field):
     if not image_field:
-        return format_html('<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">image</span></span>')
+        return _THUMB_PLACEHOLDER
     try:
         return format_html('<img class="admin-thumb" src="{}" alt="" loading="lazy" />', image_field.url)
     except Exception:
-        return format_html('<span class="admin-thumb-placeholder"><span class="material-symbols-outlined">broken_image</span></span>')
+        return _THUMB_BROKEN
 
 
 def _truncate(value, length=60):
