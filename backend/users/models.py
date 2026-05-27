@@ -213,8 +213,16 @@ class FeedPostReport(models.Model):
 
 
 class FeedLike(models.Model):
+    REACTION_CHOICES = [
+        ('like', 'Like'),
+        ('love', 'Love'),
+        ('insightful', 'Insightful'),
+        ('celebrate', 'Celebrate'),
+        ('support', 'Support'),
+    ]
     user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='feed_likes')
     post = models.ForeignKey(FeedPost, on_delete=models.CASCADE, related_name='likes')
+    reaction_type = models.CharField(max_length=20, choices=REACTION_CHOICES, default='like')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

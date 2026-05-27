@@ -17,7 +17,8 @@ export function useFeed() {
         }
     );
     return {
-        posts: data?.results ?? data ?? EMPTY_ARRAY,
+        posts: data?.results ?? (Array.isArray(data) ? data : EMPTY_ARRAY),
+        total: data?.total ?? (Array.isArray(data) ? data.length : 0),
         feedError: error,
         feedLoading: isLoading,
         mutateFeed: mutate,

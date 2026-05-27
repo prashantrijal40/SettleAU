@@ -4,7 +4,8 @@ import axios from 'axios';
 import Link from 'next/link';
 import {
     Send, Heart, MessageCircle, MoreHorizontal, Trash2, ImagePlus, X, Loader2, BadgeCheck, Newspaper,
-    Pencil, EyeOff, Flag, Globe, User, Compass, Store, TrendingUp, HelpCircle, FileText, ChevronRight
+    Pencil, EyeOff, Flag, Globe, User, Compass, Store, TrendingUp, HelpCircle, FileText, ChevronRight,
+    ChevronLeft, ArrowUp, Check
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -65,6 +66,7 @@ type Post = {
     comments_count: number;
     is_mine: boolean;
     liked_by_me?: boolean;
+    my_reaction?: 'like' | 'love' | 'insightful' | 'celebrate' | 'support' | null;
     images?: string[];
     is_anonymous?: boolean;
     is_hidden?: boolean;
@@ -81,10 +83,107 @@ type Comment = {
 };
 
 
+type ImageCarouselProps = {
+    images: string[];
+};
+
+function ImageCarousel({ images }: ImageCarouselProps) {
+    const [currentIndex, setCurrentIndex] = useState(0);
+
+    if (!images || images.length === 0) return null;
+    if (images.length === 1) {
+        return (
+            <div className="group relative w-full bg-gray-100 dark:bg-slate-950 rounded-2xl overflow-hidden border border-gray-100 dark:border-slate-800/60 shadow-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={images[0]} alt="Post image" className="w-full max-h-[500px] object-cover transition-all duration-500 group-hover:scale-[1.025]" />
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 dark:group-hover:bg-black/10 transition-colors duration-300 pointer-events-none" />
+            </div>
+        );
+    }
+
+    const prevSlide = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+    };
+
+    const nextSlide = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setCurrentIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
+    };
+
+    const setSlide = (index: number, e: React.MouseEvent) => {
+        e.stopPropagation();
+        setCurrentIndex(index);
+    };
+
+    return (
+        <div className="group relative w-full bg-gray-100 dark:bg-slate-950 rounded-2xl overflow-hidden border border-gray-100 dark:border-slate-800/60 shadow-sm">
+            {/* Slide Container */}
+            <div className="relative w-full max-h-[500px] aspect-[4/3] overflow-hidden">
+                <div
+                    className="flex w-full h-full transition-transform duration-500 ease-in-out"
+                    style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+                >
+                    {images.map((img, i) => (
+                        <div key={i} className="min-w-full h-full relative shrink-0">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={img} alt={`Post image ${i + 1}`} className="w-full h-full object-cover transition-all duration-500 group-hover:scale-[1.015]" />
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* Navigation Arrows */}
+            <button
+                type="button"
+                onClick={prevSlide}
+                className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 dark:bg-slate-900/80 text-gray-800 dark:text-slate-200 hover:bg-white shadow-md active:scale-90 transition-all opacity-0 group-hover:opacity-100 z-10 cursor-pointer border-none"
+                aria-label="Previous image"
+            >
+                <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+                type="button"
+                onClick={nextSlide}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 dark:bg-slate-900/80 text-gray-800 dark:text-slate-200 hover:bg-white shadow-md active:scale-90 transition-all opacity-0 group-hover:opacity-100 z-10 cursor-pointer border-none"
+                aria-label="Next image"
+            >
+                <ChevronRight className="w-4 h-4" />
+            </button>
+
+            {/* Pagination Indicator Dots */}
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10">
+                {images.map((_, i) => (
+                    <button
+                        key={i}
+                        type="button"
+                        onClick={(e) => setSlide(i, e)}
+                        className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer border-none ${
+                            currentIndex === i ? 'w-4 bg-indigo-600' : 'w-1.5 bg-white/60 dark:bg-slate-700/60 hover:bg-white'
+                        }`}
+                        aria-label={`Go to slide ${i + 1}`}
+                    />
+                ))}
+            </div>
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 dark:group-hover:bg-black/10 transition-colors duration-300 pointer-events-none" />
+        </div>
+    );
+}
+
+
+const REACTION_TYPES = [
+    { type: 'like', emoji: '👍', label: 'Like' },
+    { type: 'love', emoji: '❤️', label: 'Love' },
+    { type: 'insightful', emoji: '💡', label: 'Insightful' },
+    { type: 'celebrate', emoji: '👏', label: 'Celebrate' },
+    { type: 'support', emoji: '🤝', label: 'Support' }
+] as const;
+
+
 export default function FeedPage() {
     const { showConfirm } = useConfirm();
     const { profile: me, profileLoading } = useProfile();
-    const { posts: swrPosts, feedLoading, mutateFeed } = useFeed();
+    const { posts: swrPosts, total: swrTotal, feedLoading, mutateFeed } = useFeed();
     const [posts, setPosts] = useState<Post[]>([]);
     const loading = feedLoading;
     const [mounted, setMounted] = useState(false);
@@ -95,10 +194,84 @@ export default function FeedPage() {
     const [composerPreviews, setComposerPreviews] = useState<string[]>([]);
     const [isAnonymous, setIsAnonymous] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+
+    // Draft, Infinite scroll, & WebSocket states
+    const [totalCount, setTotalCount] = useState(0);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [newPostsCount, setNewPostsCount] = useState(0);
+    const sentinelRef = useRef<HTMLDivElement>(null);
+    const feedSocketRef = useRef<WebSocket | null>(null);
+
+    // Reaction hover states and timeouts
+    const [hoveredPostId, setHoveredPostId] = useState<number | null>(null);
+    const hoverTimeoutRef = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
+
+    useEffect(() => {
+        return () => {
+            Object.values(hoverTimeoutRef.current).forEach(clearTimeout);
+        };
+    }, []);
+
+    // Auto-Save Draft: retrieve draft on mount
+    useEffect(() => {
+        const savedDraft = localStorage.getItem('settle_feed_draft');
+        if (savedDraft) {
+            setComposer(savedDraft);
+        }
+    }, []);
+
+    // Auto-Save Draft: save draft on composer change
+    useEffect(() => {
+        if (mounted) {
+            localStorage.setItem('settle_feed_draft', composer);
+        }
+    }, [composer, mounted]);
     
     // Sidebar Filters
     const [filterMode, setFilterMode] = useState<'all' | 'mine'>('all');
     const [selectedTag, setSelectedTag] = useState<string | null>(null);
+
+    // Settle Checklist state
+    const [checklist, setChecklist] = useState<Record<number, boolean>>({});
+
+    // Load checklist from localStorage
+    useEffect(() => {
+        const saved = localStorage.getItem('settle_checklist');
+        if (saved) {
+            try {
+                setChecklist(JSON.parse(saved));
+            } catch (e) {
+                console.error(e);
+            }
+        }
+    }, []);
+
+    const toggleChecklistItem = (idx: number) => {
+        const updated = { ...checklist, [idx]: !checklist[idx] };
+        setChecklist(updated);
+        localStorage.setItem('settle_checklist', JSON.stringify(updated));
+    };
+
+    const renderPostContent = (content: string) => {
+        if (!content) return null;
+        const parts = content.split(/(#[a-zA-Z0-9_]+)/g);
+        return parts.map((part, idx) => {
+            if (part.startsWith('#')) {
+                const tag = part.substring(1);
+                return (
+                    <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
+                        className="text-indigo-650 dark:text-indigo-400 font-bold hover:underline cursor-pointer focus:outline-none bg-transparent border-none p-0 inline"
+                    >
+                        {part}
+                    </button>
+                );
+            }
+            return part;
+        });
+    };
 
     // Sync SWR feed data to local state (local state enables optimistic updates)
     useEffect(() => {
@@ -106,6 +279,135 @@ export default function FeedPage() {
             setPosts(swrPosts);
         }
     }, [swrPosts]);
+
+    // Sync SWR total count
+    useEffect(() => {
+        if (swrTotal !== undefined) {
+            setTotalCount(swrTotal);
+        }
+    }, [swrTotal]);
+
+    // Infinite Scroll fetcher
+    const loadMorePosts = async () => {
+        if (loadingMore || feedLoading || posts.length >= totalCount) return;
+        setLoadingMore(true);
+        try {
+            const offset = posts.length;
+            const res = await axios.get(`${API}/api/feed/?offset=${offset}&limit=20`, {
+                headers: authHeaders(),
+            });
+            setPosts(prev => {
+                const existingIds = new Set(prev.map(p => p.id));
+                const newPosts = (res.data.results || []).filter((p: Post) => !existingIds.has(p.id));
+                return [...prev, ...newPosts];
+            });
+            if (res.data.total !== undefined) {
+                setTotalCount(res.data.total);
+            }
+        } catch (err) {
+            console.error("Failed to fetch more feed posts:", err);
+        } finally {
+            setLoadingMore(false);
+        }
+    };
+
+    // Infinite Scroll Intersection Observer
+    useEffect(() => {
+        if (!mounted) return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0].isIntersecting && posts.length < totalCount && !loadingMore && !feedLoading) {
+                    loadMorePosts();
+                }
+            },
+            { threshold: 0.1, rootMargin: '100px' }
+        );
+        const currentSentinel = sentinelRef.current;
+        if (currentSentinel) {
+            observer.observe(currentSentinel);
+        }
+        return () => {
+            if (currentSentinel) {
+                observer.unobserve(currentSentinel);
+            }
+        };
+    }, [posts, totalCount, loadingMore, feedLoading, mounted]);
+
+    // WebSocket Live Updates Connection
+    useEffect(() => {
+        if (!mounted) return;
+
+        let wsBase = process.env.NEXT_PUBLIC_WS_URL;
+        if (!wsBase && typeof window !== 'undefined') {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            wsBase = `${protocol}//${window.location.host}`;
+        } else if (wsBase && wsBase.startsWith('http')) {
+            wsBase = wsBase.replace(/^http/, 'ws');
+        }
+
+        const wsUrl = `${wsBase}/ws/feed/`;
+        console.log(`Connecting to Feed WebSocket: ${wsUrl}`);
+
+        let socket: WebSocket;
+        let reconnectTimeout: ReturnType<typeof setTimeout>;
+
+        const connect = () => {
+            socket = new WebSocket(wsUrl);
+            feedSocketRef.current = socket;
+
+            socket.onopen = () => {
+                console.log("Feed WebSocket Connected");
+            };
+
+            socket.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'feed_post_created') {
+                        // Check if the author is not the current user
+                        const isMeAuthor = me && (
+                            data.author_id === me.id ||
+                            data.author_name === me.display_name ||
+                            data.author_name === `${me.first_name} ${me.last_name}`
+                        );
+                        if (!isMeAuthor) {
+                            setNewPostsCount(prev => prev + 1);
+                        }
+                    }
+                } catch (err) {
+                    console.error("Error parsing Feed WebSocket event:", err);
+                }
+            };
+
+            socket.onclose = (e) => {
+                console.log("Feed WebSocket Closed. Reconnecting in 5s...", e.reason);
+                if (feedSocketRef.current === socket) {
+                    reconnectTimeout = setTimeout(connect, 5000);
+                }
+            };
+
+            socket.onerror = (err) => {
+                console.error("Feed WebSocket error:", err);
+            };
+        };
+
+        connect();
+
+        return () => {
+            if (feedSocketRef.current) {
+                const s = feedSocketRef.current;
+                feedSocketRef.current = null;
+                s.onclose = null;
+                s.onerror = null;
+                s.close();
+            }
+            clearTimeout(reconnectTimeout);
+        };
+    }, [mounted, me]);
+
+    const handleRefreshFeed = () => {
+        setNewPostsCount(0);
+        mutateFeed();
+    };
 
     // Calculated Feed Posts
     const filteredPosts = posts.filter(post => {
@@ -170,6 +472,7 @@ export default function FeedPage() {
             });
             setPosts(prev => [res.data, ...prev]);
             setComposer('');
+            localStorage.removeItem('settle_feed_draft');
             setComposerImages([]);
             composerPreviews.forEach(p => URL.revokeObjectURL(p));
             setComposerPreviews([]);
@@ -183,22 +486,37 @@ export default function FeedPage() {
         }
     };
 
-    const toggleLike = async (post: Post) => {
+    const toggleLike = async (post: Post, reactionType: 'like' | 'love' | 'insightful' | 'celebrate' | 'support' = 'like') => {
         if (!me) {
-            showToast('Please log in to like posts.', 'warning');
+            showToast('Please log in to react to posts.', 'warning');
             return;
         }
+        const isTogglingOff = post.liked_by_me && post.my_reaction === reactionType;
+        const newReaction = isTogglingOff ? null : reactionType;
+        const newLikedByMe = !isTogglingOff;
+        let countDiff = 0;
+        if (isTogglingOff) {
+            countDiff = -1;
+        } else if (!post.liked_by_me) {
+            countDiff = 1;
+        }
+
         // Optimistic
         setPosts(prev => prev.map(p => p.id === post.id ? {
             ...p,
-            liked_by_me: !p.liked_by_me,
-            likes_count: p.likes_count + (p.liked_by_me ? -1 : 1),
+            liked_by_me: newLikedByMe,
+            my_reaction: newReaction,
+            likes_count: p.likes_count + countDiff,
         } : p));
+
         try {
-            const res = await axios.post(`${API}/api/feed/${post.id}/like/`, {}, { headers: authHeaders() });
+            const res = await axios.post(`${API}/api/feed/${post.id}/like/`, {
+                reaction_type: reactionType
+            }, { headers: authHeaders() });
             setPosts(prev => prev.map(p => p.id === post.id ? {
                 ...p,
                 liked_by_me: res.data.liked,
+                my_reaction: res.data.my_reaction,
                 likes_count: res.data.likes_count,
             } : p));
         } catch (err) {
@@ -206,6 +524,7 @@ export default function FeedPage() {
             setPosts(prev => prev.map(p => p.id === post.id ? {
                 ...p,
                 liked_by_me: post.liked_by_me,
+                my_reaction: post.my_reaction,
                 likes_count: post.likes_count,
             } : p));
         }
@@ -331,7 +650,7 @@ export default function FeedPage() {
                     {/* Left Sidebar - hidden on mobile/tablet */}
                     <div className="hidden lg:block lg:col-span-1 space-y-6">
                         {/* Profile Card */}
-                        <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/85 rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+                        <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-white/20 dark:border-slate-800/60 rounded-3xl p-5 shadow-[0_8px_30px_rgb(0,0,0,0.02)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.3)]">
                             {me ? (
                                 <div className="space-y-4">
                                     <div className="flex items-center gap-3">
@@ -359,7 +678,7 @@ export default function FeedPage() {
                         </div>
 
                         {/* Navigation Card */}
-                        <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/85 rounded-3xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+                        <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-white/20 dark:border-slate-800/60 rounded-3xl p-4 shadow-[0_8px_30px_rgb(0,0,0,0.02)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.3)]">
                             <nav className="space-y-1">
                                 <button
                                     onClick={() => {
@@ -459,7 +778,7 @@ export default function FeedPage() {
 
                 {/* Composer */}
                 {me ? (
-                    <form onSubmit={submitPost} className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] dark:shadow-none border border-gray-100 dark:border-slate-800/85 p-4 md:p-5 mb-5 focus-within:shadow-[0_4px_22px_-4px_rgba(99,102,241,0.08)] dark:focus-within:border-indigo-500/30 transition-all duration-300">
+                    <form onSubmit={submitPost} className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl rounded-2xl md:rounded-3xl border border-white/20 dark:border-slate-800/60 shadow-[0_8px_30px_rgb(0,0,0,0.02)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.3)] p-4 md:p-5 mb-5 focus-within:border-indigo-500/40 dark:focus-within:border-indigo-500/30 transition-all duration-300">
                         <div className="flex items-start gap-3">
                             <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${avatarGradientFor(me.display_name || me.first_name)} flex items-center justify-center font-black text-xs shadow-sm shrink-0`}>
                                 {initialsFor(me.display_name || me.first_name)}
@@ -571,6 +890,18 @@ export default function FeedPage() {
                     </div>
                 )}
 
+                {/* Real-time New Posts Banner */}
+                {newPostsCount > 0 && (
+                    <button
+                        type="button"
+                        onClick={handleRefreshFeed}
+                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-indigo-650 to-violet-650 hover:from-indigo-700 hover:to-violet-750 text-white rounded-2xl font-black text-xs md:text-sm shadow-md transition-all duration-300 transform hover:scale-[1.005] hover:shadow-lg active:scale-[0.995] cursor-pointer mb-4 animate-in slide-in-from-top-4 duration-300 border-none"
+                    >
+                        <ArrowUp className="w-4 h-4 animate-bounce" />
+                        <span>{newPostsCount} new {newPostsCount === 1 ? 'post' : 'posts'} available. Click to view</span>
+                    </button>
+                )}
+
                 {/* Posts */}
                 {loading ? (
                     <div className="flex items-center justify-center py-16 text-gray-400 dark:text-slate-500">
@@ -603,7 +934,7 @@ export default function FeedPage() {
                             const open = openComments.has(post.id);
                             const comments = commentsByPost[post.id] || [];
                             return (
-                                <article key={post.id} className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:shadow-none border border-gray-100 dark:border-slate-800/85 overflow-hidden transition-all duration-300">
+                                <article key={post.id} className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl rounded-2xl md:rounded-3xl border border-white/20 dark:border-slate-800/60 shadow-[0_8px_30px_rgb(0,0,0,0.02)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.3)] overflow-hidden transition-all duration-300 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:hover:shadow-[0_8px_30px_rgb(0,0,0,0.4)]">
                                     {/* Header */}
                                     <div className="flex items-start justify-between p-4 md:p-5 pb-3">
                                         <div className="flex items-center gap-3 min-w-0">
@@ -683,33 +1014,85 @@ export default function FeedPage() {
 
                                     {/* Content */}
                                     {post.content && (
-                                        <p className="px-4 md:px-5 pb-3 text-sm md:text-base text-gray-800 dark:text-slate-200 whitespace-pre-wrap break-words leading-relaxed">{post.content}</p>
+                                        <p className="px-4 md:px-5 pb-3 text-sm md:text-base text-gray-800 dark:text-slate-200 whitespace-pre-wrap break-words leading-relaxed">
+                                            {renderPostContent(post.content)}
+                                        </p>
                                     )}
                                     {post.images && post.images.length > 0 && (
-                                        <div className={`grid gap-2 px-4 md:px-5 pb-3 ${post.images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                                            {post.images.map((img, i) => (
-                                                <div key={i} className={`group relative w-full bg-gray-100 dark:bg-slate-950 rounded-2xl overflow-hidden border border-gray-100 dark:border-slate-800/60 shadow-sm ${post.images && post.images.length === 3 && i === 0 ? 'col-span-2' : ''}`}>
-                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                    <img src={img} alt="Post image" className="w-full max-h-[500px] object-cover transition-all duration-500 group-hover:scale-[1.025]" />
-                                                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 dark:group-hover:bg-black/10 transition-colors duration-300 pointer-events-none" />
-                                                </div>
-                                            ))}
+                                        <div className="px-4 md:px-5 pb-3">
+                                            <ImageCarousel images={post.images} />
                                         </div>
                                     )}
 
                                     {/* Action Row */}
                                     <div className="flex items-center gap-3 px-4 md:px-5 py-3 border-t border-gray-100 dark:border-slate-800/80 mt-1">
-                                        <button
-                                            onClick={() => toggleLike(post)}
-                                            className={`group flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs md:text-sm font-bold transition-all duration-300 ${
-                                                post.liked_by_me
-                                                    ? 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30'
-                                                    : 'text-gray-600 dark:text-slate-300 bg-gray-50 hover:bg-gray-100 dark:bg-slate-800/40 dark:hover:bg-slate-800/80 active:scale-[0.96]'
-                                            }`}
+                                        <div
+                                            className="relative"
+                                            onMouseEnter={() => {
+                                                if (hoverTimeoutRef.current[post.id]) {
+                                                    clearTimeout(hoverTimeoutRef.current[post.id]);
+                                                }
+                                                setHoveredPostId(post.id);
+                                            }}
+                                            onMouseLeave={() => {
+                                                hoverTimeoutRef.current[post.id] = setTimeout(() => {
+                                                    setHoveredPostId(prev => prev === post.id ? null : prev);
+                                                }, 350);
+                                            }}
                                         >
-                                            <Heart className={`w-4 h-4 transition-transform duration-355 ${post.liked_by_me ? 'fill-current animate-heart-pop text-rose-500' : 'group-hover:scale-110 text-gray-400 dark:text-slate-500'}`} />
-                                            <span className="tabular-nums">{post.likes_count}</span>
-                                        </button>
+                                            <button
+                                                onClick={() => toggleLike(post, post.my_reaction || 'like')}
+                                                className={`group/btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs md:text-sm font-bold transition-all duration-300 ${
+                                                    post.liked_by_me
+                                                        ? post.my_reaction === 'love'
+                                                            ? 'text-rose-650 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30'
+                                                            : post.my_reaction === 'like'
+                                                            ? 'text-blue-650 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20'
+                                                            : post.my_reaction === 'insightful'
+                                                            ? 'text-amber-650 dark:text-amber-400 bg-amber-50/50 dark:bg-amber-950/20'
+                                                            : post.my_reaction === 'celebrate'
+                                                            ? 'text-emerald-650 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20'
+                                                            : 'text-violet-650 dark:text-violet-400 bg-violet-50/50 dark:bg-violet-950/20'
+                                                        : 'text-gray-650 dark:text-slate-300 bg-gray-50 hover:bg-gray-100 dark:bg-slate-800/40 dark:hover:bg-slate-800/80 active:scale-[0.96]'
+                                                }`}
+                                            >
+                                                {post.liked_by_me && post.my_reaction ? (
+                                                    post.my_reaction === 'love' ? <span className="scale-110">❤️</span> :
+                                                    post.my_reaction === 'like' ? <span className="scale-110">👍</span> :
+                                                    post.my_reaction === 'insightful' ? <span className="scale-110">💡</span> :
+                                                    post.my_reaction === 'celebrate' ? <span className="scale-110">👏</span> :
+                                                    <span className="scale-110">🤝</span>
+                                                ) : (
+                                                    <Heart className="w-4 h-4 text-gray-400 dark:text-slate-500 group-hover/btn:scale-110 transition-transform" />
+                                                )}
+                                                <span className="tabular-nums">{post.likes_count}</span>
+                                            </button>
+
+                                            {/* Hover reaction panel */}
+                                            {hoveredPostId === post.id && (
+                                                <div 
+                                                    className="absolute bottom-full left-0 mb-2.5 flex items-center gap-2 px-2 py-1.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-gray-200/80 dark:border-slate-800/80 rounded-2xl shadow-xl z-30 animate-in fade-in slide-in-from-bottom-2 duration-200"
+                                                    onMouseEnter={() => {
+                                                        if (hoverTimeoutRef.current[post.id]) {
+                                                            clearTimeout(hoverTimeoutRef.current[post.id]);
+                                                        }
+                                                        setHoveredPostId(post.id);
+                                                    }}
+                                                >
+                                                    {REACTION_TYPES.map(r => (
+                                                        <button
+                                                            key={r.type}
+                                                            type="button"
+                                                            onClick={() => toggleLike(post, r.type)}
+                                                            className="text-lg md:text-xl transform hover:scale-130 active:scale-95 transition-transform duration-150 cursor-pointer p-1 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 border-none bg-transparent"
+                                                            title={r.label}
+                                                        >
+                                                            {r.emoji}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
                                         <button
                                             onClick={() => toggleComments(post.id)}
                                             className={`group flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs md:text-sm font-bold transition-all duration-300 ${
@@ -792,6 +1175,20 @@ export default function FeedPage() {
                                 </article>
                             );
                         })}
+
+                        {/* Sentinel for Infinite Scroll */}
+                        <div ref={sentinelRef} className="py-6 flex justify-center text-gray-400 dark:text-slate-500">
+                            {loadingMore ? (
+                                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+                                    <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />
+                                    <span>Loading older posts...</span>
+                                </div>
+                            ) : posts.length < totalCount ? (
+                                <span className="text-xs font-bold text-gray-405 dark:text-slate-500 uppercase tracking-wider">Scroll down to load more</span>
+                            ) : (
+                                <span className="text-xs font-bold text-gray-300 dark:text-slate-600 uppercase tracking-wider">You've reached the end of the feed</span>
+                            )}
+                        </div>
                     </div>
                 )}
             </div>
@@ -828,11 +1225,32 @@ export default function FeedPage() {
                 </div>
 
                 {/* Settling Resource Checklist Card */}
-                <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800/85 rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-                    <div className="flex items-center gap-2 mb-4">
+                <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-white/20 dark:border-slate-800/60 rounded-3xl p-5 shadow-[0_8px_30px_rgb(0,0,0,0.02)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.3)]">
+                    <div className="flex items-center gap-2 mb-3">
                         <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                         <h3 className="text-xs font-black text-gray-900 dark:text-slate-100 uppercase tracking-wider text-[11px]">Settling Checklist</h3>
                     </div>
+
+                    {/* Checklist progress bar */}
+                    {(() => {
+                        const checkedCount = Object.values(checklist).filter(Boolean).length;
+                        const progressPct = Math.round((checkedCount / 5) * 100);
+                        return (
+                            <div className="mb-4">
+                                <div className="flex justify-between items-center text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-wider mb-1.5">
+                                    <span>Progress</span>
+                                    <span className="text-indigo-600 dark:text-indigo-400 font-extrabold">{progressPct}%</span>
+                                </div>
+                                <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden shadow-inner">
+                                    <div
+                                        className="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all duration-500"
+                                        style={{ width: `${progressPct}%` }}
+                                    />
+                                </div>
+                            </div>
+                        );
+                    })()}
+
                     <div className="space-y-3.5">
                         {[
                             { text: 'Apply for Tax File Number (TFN)', link: 'https://www.ato.gov.au/individuals-and-families/tax-file-number' },
@@ -841,16 +1259,38 @@ export default function FeedPage() {
                             { text: 'Get a Transport Card (Opal/Myki)', link: 'https://www.transportnsw.info' },
                             { text: 'Find Temporary Accommodation', link: '/marketplace?category=rooms' },
                         ].map((item, idx) => (
-                            <a
+                            <div
                                 key={idx}
-                                href={item.link}
-                                target={item.link.startsWith('http') ? '_blank' : '_self'}
-                                rel="noopener noreferrer"
-                                className="group flex items-start gap-2.5 text-xs font-bold text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                                className="group flex items-start gap-2.5 text-xs font-bold text-gray-600 dark:text-slate-350"
                             >
-                                <span className="w-4.5 h-4.5 rounded-full bg-indigo-50 dark:bg-slate-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-[10px] shrink-0 font-extrabold group-hover:bg-indigo-600 group-hover:text-white transition-colors duration-200">{idx + 1}</span>
-                                <span className="leading-tight pt-0.5">{item.text}</span>
-                            </a>
+                                <button
+                                    onClick={() => toggleChecklistItem(idx)}
+                                    type="button"
+                                    className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 border border-transparent transition-all cursor-pointer focus:outline-none bg-transparent p-0"
+                                >
+                                    {checklist[idx] ? (
+                                        <div className="w-5 h-5 rounded-full bg-emerald-50 text-white flex items-center justify-center shadow-sm">
+                                            <Check className="w-3 h-3 stroke-[3]" />
+                                        </div>
+                                    ) : (
+                                        <div className="w-5 h-5 rounded-full bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-800/80 flex items-center justify-center text-[10px] font-extrabold group-hover:border-indigo-500 group-hover:text-indigo-500 transition-colors">
+                                            {idx + 1}
+                                        </div>
+                                    )}
+                                </button>
+                                <a
+                                    href={item.link}
+                                    target={item.link.startsWith('http') ? '_blank' : '_self'}
+                                    rel="noopener noreferrer"
+                                    className={`leading-tight pt-0.5 transition-all hover:text-indigo-600 dark:hover:text-indigo-400 ${
+                                        checklist[idx]
+                                            ? 'text-gray-400 dark:text-slate-600 line-through font-medium'
+                                            : 'text-gray-600 dark:text-slate-300'
+                                    }`}
+                                >
+                                    {item.text}
+                                </a>
+                            </div>
                         ))}
                     </div>
                 </div>

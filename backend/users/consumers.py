@@ -601,3 +601,28 @@ class NotificationConsumer(AsyncWebsocketConsumer):
             'message': event['message'],
             'target_url': event['target_url']
         }))
+
+
+class FeedConsumer(AsyncWebsocketConsumer):
+    async def connect(self):
+        self.group_name = 'feed'
+        await self.channel_layer.group_add(
+            self.group_name,
+            self.channel_name
+        )
+        await self.accept()
+
+    async def disconnect(self, close_code):
+        await self.channel_layer.group_discard(
+            self.group_name,
+            self.channel_name
+        )
+
+    async def feed_post_created(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'feed_post_created',
+            'post_id': event.get('post_id'),
+            'author_name': event.get('author_name'),
+            'author_id': event.get('author_id'),
+        }))
+

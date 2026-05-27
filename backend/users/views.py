@@ -625,6 +625,7 @@ def _serialize_feed_post(post, request, user):
     likes_count = len(likes_list)
     comments_count = len(comments_list)
     liked_by_me = bool(user and user.is_authenticated and any(like.user_id == user.id for like in likes_list))
+    my_reaction = next((like.reaction_type for like in likes_list if user and user.is_authenticated and like.user_id == user.id), None)
     
     is_admin = bool(user and getattr(user, 'is_staff', False))
     hide_identity = post.is_anonymous and not is_admin
@@ -642,6 +643,7 @@ def _serialize_feed_post(post, request, user):
         'likes_count': likes_count,
         'comments_count': comments_count,
         'liked_by_me': liked_by_me,
+        'my_reaction': my_reaction,
         'is_mine': bool(user and user.is_authenticated and post.author_id == user.id),
     }
 
@@ -716,6 +718,25 @@ class FeedListCreateView(APIView):
             
         # Refetch with relations
         post = FeedPost.objects.prefetch_related('likes', 'comments', 'images').get(id=post.id)
+        
+        # Broadcast to channel layer
+        try:
+            from asgiref.sync import async_to_sync
+            from channels.layers import get_channel_layer
+            channel_layer = get_channel_layer()
+            if channel_layer:
+                async_to_sync(channel_layer.group_send)(
+                    'feed',
+                    {
+                        'type': 'feed_post_created',
+                        'post_id': post.id,
+                        'author_name': "Anonymous" if post.is_anonymous else (post.author.display_name or post.author.email.split('@')[0]),
+                        'author_id': None if post.is_anonymous else post.author_id,
+                    }
+                )
+        except Exception as e:
+            logger.error("Failed to broadcast new feed post: %s", e)
+
         return Response(_serialize_feed_post(post, request, request.user), status=201)
 
 
@@ -769,14 +790,28 @@ class FeedLikeToggleView(APIView):
             post = FeedPost.objects.get(pk=pk)
         except FeedPost.DoesNotExist:
             return Response({'error': 'Post not found'}, status=404)
-        like, created = FeedLike.objects.get_or_create(user=request.user, post=post)
-        if not created:
-            like.delete()
-            liked = False
+        
+        reaction_type = request.data.get('reaction_type', 'like')
+        like = FeedLike.objects.filter(user=request.user, post=post).first()
+        
+        if like:
+            if like.reaction_type == reaction_type:
+                like.delete()
+                liked = False
+                my_reaction = None
+            else:
+                like.reaction_type = reaction_type
+                like.save()
+                liked = True
+                my_reaction = reaction_type
         else:
+            like = FeedLike.objects.create(user=request.user, post=post, reaction_type=reaction_type)
             liked = True
+            my_reaction = reaction_type
+
         return Response({
             'liked': liked,
+            'my_reaction': my_reaction,
             'likes_count': post.likes.count(),
         })
 
