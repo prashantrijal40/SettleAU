@@ -109,9 +109,9 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
     return (
         <>
             <style>{`
-                @keyframes slideUp {
+                @keyframes slideDown {
                     0% {
-                        transform: translateY(2rem) scale(0.95);
+                        transform: translateY(-2rem) scale(0.95);
                         opacity: 0;
                     }
                     100% {
@@ -120,10 +120,10 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
                     }
                 }
                 .banner-animate-in {
-                    animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                    animation: slideDown 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
                 }
             `}</style>
-            <div className="fixed bottom-6 right-4 sm:right-8 w-[calc(100vw-2rem)] sm:w-[380px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/60 dark:border-slate-800/80 rounded-3xl p-5 md:p-6 shadow-[0_20px_50px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.4)] z-[9999] banner-animate-in flex flex-col gap-4">
+            <div className="fixed top-24 right-4 sm:right-8 w-[calc(100vw-2rem)] sm:w-[380px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/60 dark:border-slate-800/80 rounded-3xl p-5 md:p-6 shadow-[0_20px_50px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.4)] z-[9999] banner-animate-in flex flex-col gap-4">
                 <div className="flex items-start justify-between gap-3">
                     <div className="flex gap-4">
                         <div className="relative shrink-0">
