@@ -57,17 +57,26 @@ class ChatConsumer(AsyncWebsocketConsumer):
         self.room_name = self.scope['url_route']['kwargs']['room_name']
         self.room_group_name = 'chat_%s' % self.room_name
 
-        # 1. Get user from scope or token — BEFORE accepting
-        user = self.scope.get('user')
-        if not (user and user.is_authenticated):
-            query_string = self.scope.get('query_string', b'').decode()
-            from urllib.parse import parse_qs
-            params = parse_qs(query_string)
-            jwt_list = params.get('token', [None])
-            jwt_val = jwt_list[0] if jwt_list else None
+        # Authenticate — prioritize the JWT token from the query string (the frontend's
+        # active identity) over any Django session cookie AuthMiddlewareStack attached.
+        # A Django-admin login in the same browser can be a DIFFERENT account; trusting it
+        # here would save messages under the wrong user and break the client's
+        # "is this message mine?" check (own messages would render as the other party's).
+        from urllib.parse import parse_qs
+        query_string = self.scope.get('query_string', b'').decode()
+        params = parse_qs(query_string)
+        jwt_list = params.get('token', [None])
+        jwt_val = jwt_list[0] if jwt_list else None
 
-            if jwt_val and jwt_val != 'null' and jwt_val != 'undefined':
-                user = await self.get_user_from_token(jwt_val)
+        user = None
+        if jwt_val and jwt_val not in ('null', 'undefined', ''):
+            user = await self.get_user_from_token(jwt_val)
+
+        # Fall back to the session user only when no valid token was supplied.
+        if not (user and user.is_authenticated):
+            session_user = self.scope.get('user')
+            if session_user and session_user.is_authenticated:
+                user = session_user
 
         # Security: reject unauthenticated connections BEFORE accept()
         if not (user and user.is_authenticated):
@@ -86,7 +95,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 return
 
             listing_type = self.room_name[:first_under]
-            if listing_type not in ('job', 'room'):
+            if listing_type not in ('job', 'room', 'item', 'vehicle', 'service', 'event'):
                 await self.close()
                 return
 
@@ -129,8 +138,18 @@ class ChatConsumer(AsyncWebsocketConsumer):
     @database_sync_to_async
     def is_listing_owner(self, l_type, l_id, user):
         try:
-            from listings.models import JobListing, RoomListing
-            model = JobListing if l_type == 'job' else RoomListing
+            from listings.models import JobListing, RoomListing, ItemListing, VehicleListing, ServiceListing, EventListing
+            MODEL_MAP = {
+                'job': JobListing,
+                'room': RoomListing,
+                'item': ItemListing,
+                'vehicle': VehicleListing,
+                'service': ServiceListing,
+                'event': EventListing,
+            }
+            model = MODEL_MAP.get(l_type)
+            if not model:
+                return False
 
             if l_id.isdigit():
                 try:
@@ -309,7 +328,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
             # 2. Notification logic (wrapped in try-except to be safe)
             try:
-                from listings.models import JobListing, RoomListing
+                from listings.models import JobListing, RoomListing, ItemListing, VehicleListing, ServiceListing, EventListing
                 from users.models import Notification, CustomUser
                 from asgiref.sync import async_to_sync
                 from channels.layers import get_channel_layer
@@ -318,7 +337,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 owner = None
                 title = room_name
 
-                if room_name.startswith('job_') or room_name.startswith('room_'):
+                prefixes = ('job', 'room', 'item', 'vehicle', 'service', 'event')
+                if any(room_name.startswith(f"{prefix}_") for prefix in prefixes):
                     first_under = room_name.find('_')
                     last_user_under = room_name.rfind('_user_')
 
@@ -327,26 +347,25 @@ class ChatConsumer(AsyncWebsocketConsumer):
                         listing_id = room_name[first_under+1:last_user_under]
                         seeker_id_str = room_name[last_user_under+6:]
 
-                        if l_type == 'job':
+                        MODEL_MAP = {
+                            'job': JobListing,
+                            'room': RoomListing,
+                            'item': ItemListing,
+                            'vehicle': VehicleListing,
+                            'service': ServiceListing,
+                            'event': EventListing,
+                        }
+                        model = MODEL_MAP.get(l_type)
+                        if model:
                             if listing_id.isdigit():
                                 try:
-                                    job = JobListing.objects.get(id=int(listing_id))
-                                except JobListing.DoesNotExist:
-                                    job = JobListing.objects.get(slug=listing_id)
+                                    listing = model.objects.get(id=int(listing_id))
+                                except model.DoesNotExist:
+                                    listing = model.objects.get(slug=listing_id)
                             else:
-                                job = JobListing.objects.get(slug=listing_id)
-                            owner = job.owner
-                            title = job.title
-                        elif l_type == 'room':
-                            if listing_id.isdigit():
-                                try:
-                                    room = RoomListing.objects.get(id=int(listing_id))
-                                except RoomListing.DoesNotExist:
-                                    room = RoomListing.objects.get(slug=listing_id)
-                            else:
-                                room = RoomListing.objects.get(slug=listing_id)
-                            owner = room.owner
-                            title = room.title
+                                listing = model.objects.get(slug=listing_id)
+                            owner = listing.owner
+                            title = listing.title
 
                 def send_notif_event(user, msg, target_url):
                     try:
@@ -556,17 +575,23 @@ class NotificationConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.user_id = self.scope['url_route']['kwargs'].get('user_id')
 
-        # Authenticate via JWT before accepting
-        user = self.scope.get('user')
-        if not (user and user.is_authenticated):
-            query_string = self.scope.get('query_string', b'').decode()
-            from urllib.parse import parse_qs
-            params = parse_qs(query_string)
-            jwt_list = params.get('token', [None])
-            jwt_val = jwt_list[0] if jwt_list else None
+        # Authenticate — prioritize the JWT token (frontend identity) over the Django
+        # session cookie, so a Django-admin login in the same browser can't shadow the
+        # frontend user and fail the IDOR check below for a legitimately-subscribed user.
+        from urllib.parse import parse_qs
+        query_string = self.scope.get('query_string', b'').decode()
+        params = parse_qs(query_string)
+        jwt_list = params.get('token', [None])
+        jwt_val = jwt_list[0] if jwt_list else None
 
-            if jwt_val and jwt_val != 'null' and jwt_val != 'undefined':
-                user = await self._get_user_from_token(jwt_val)
+        user = None
+        if jwt_val and jwt_val not in ('null', 'undefined', ''):
+            user = await self._get_user_from_token(jwt_val)
+
+        if not (user and user.is_authenticated):
+            session_user = self.scope.get('user')
+            if session_user and session_user.is_authenticated:
+                user = session_user
 
         # Reject unauthenticated connections
         if not (user and user.is_authenticated):

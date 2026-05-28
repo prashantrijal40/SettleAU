@@ -1,17 +1,19 @@
 "use client";
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useState, Suspense, useCallback, useMemo } from 'react';
 import axios from 'axios';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ListingCard from '../../components/ListingCard';
-import { UserProfile, Listing, Application, RoomApplication, ReceivedApplication } from '../../types';
-import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Briefcase, Home, Eye, BadgeCheck, Clock, Pencil, Lock, Unlock, Layers, FileText, Search, X, Settings, Inbox, Shield, ChevronRight, AlertTriangle, Mail, Phone, MapPin, Building, Camera, Upload, Check, Loader2 } from 'lucide-react';
+import { UserProfile, Listing, Application, RoomApplication, ReceivedApplication, MarketplaceInquiry } from '../../types';
+import { PlusCircle, UserCircle, MessageCircle, Trash2, CheckCircle2, XCircle, Briefcase, Home, Eye, BadgeCheck, Clock, Pencil, Lock, Unlock, Layers, FileText, Search, X, Settings, Inbox, Shield, ChevronRight, AlertTriangle, Mail, Phone, MapPin, Building, Camera, Upload, Check, Loader2, MessageSquare, ShoppingBag, Car, Wrench, Calendar } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useProfile } from '../../hooks/useProfile';
 import { validateAustralianPhone, validateMaxLength } from '../../lib/validation';
+import { InquiriesPanel } from './_components/InquiriesPanel';
+import { ProfileStatsStrip } from './_components/ProfileStatsStrip';
 
-const ALLOWED_TABS = ['listings', 'applications', 'room-applications', 'received', 'saved', 'reports'] as const;
+const ALLOWED_TABS = ['listings', 'applications', 'room-applications', 'received', 'inquiries', 'saved', 'reports'] as const;
 type TabId = typeof ALLOWED_TABS[number];
 
 function ProfileDashboardContent() {
@@ -29,8 +31,49 @@ function ProfileDashboardContent() {
     const [savedListings, setSavedListings] = useState<Listing[]>([]);
     const [receivedApps, setReceivedApps] = useState<ReceivedApplication[]>([]);
     const [reports, setReports] = useState<any[]>([]);
+    const [inquiries, setInquiries] = useState<MarketplaceInquiry[]>([]);
+    const [inquiriesLoading, setInquiriesLoading] = useState(true);
+
+    const fetchInquiries = useCallback(async () => {
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
+        try {
+            const res = await axios.get<{ total: number; results: MarketplaceInquiry[] }>(
+                `${process.env.NEXT_PUBLIC_API_URL}/api/marketplace/inquiries/mine/`,
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+            setInquiries(res.data.results || []);
+        } catch (err) {
+            console.error('Failed to load inquiries:', err);
+        } finally {
+            setInquiriesLoading(false);
+        }
+    }, []);
+
+    const inquiriesTotal = inquiries.length;
+    const inquiriesUnread = useMemo(() => inquiries.filter(i => !i.is_read).length, [inquiries]);
+
+    useEffect(() => {
+        fetchInquiries();
+    }, [fetchInquiries]);
+
+    useEffect(() => {
+        const interval = setInterval(() => { fetchInquiries(); }, 30_000);
+        const onFocus = () => { fetchInquiries(); };
+        window.addEventListener('focus', onFocus);
+        const handleNotification = () => {
+            fetchInquiries();
+        };
+        window.addEventListener('notification-received', handleNotification);
+
+        return () => {
+            clearInterval(interval);
+            window.removeEventListener('focus', onFocus);
+            window.removeEventListener('notification-received', handleNotification);
+        };
+    }, [fetchInquiries]);
     const [activeTab, setActiveTab] = useState<TabId>(initialTab);
-    const [listingFilter, setListingFilter] = useState<'all' | 'job' | 'room'>('all');
+    const [listingFilter, setListingFilter] = useState<'all' | 'job' | 'room' | 'item' | 'vehicle' | 'service' | 'event'>('all');
     // Per-tab search inputs (kept separate so switching tabs doesn't carry stale searches across)
     const [listingSearch, setListingSearch] = useState('');
     const [applicationSearch, setApplicationSearch] = useState('');
@@ -39,7 +82,7 @@ function ProfileDashboardContent() {
     // Status filters for applications + type filter for saved
     const [appStatusFilter, setAppStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
     const [roomAppStatusFilter, setRoomAppStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
-    const [savedFilter, setSavedFilter] = useState<'all' | 'job' | 'room'>('all');
+    const [savedFilter, setSavedFilter] = useState<'all' | 'job' | 'room' | 'item' | 'vehicle' | 'service' | 'event'>('all');
     const [receivedSearch, setReceivedSearch] = useState('');
     const [receivedStatusFilter, setReceivedStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
     const [receivedTypeFilter, setReceivedTypeFilter] = useState<'all' | 'job' | 'room'>('all');
@@ -53,6 +96,9 @@ function ProfileDashboardContent() {
     const [isEditingContact, setIsEditingContact] = useState(false);
     const [contactForm, setContactForm] = useState({ phone_number: '', location: '', company_name: '' });
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
+    /** On mobile/tablet, bio + contact are collapsed by default; toggled by a button.
+     *  On lg+ they're always shown (CSS override). */
+    const [showSidebarDetails, setShowSidebarDetails] = useState(false);
 
     useEffect(() => {
         setMounted(true);
@@ -356,6 +402,8 @@ function ProfileDashboardContent() {
         wrap(fetchTab('/api/listings/my-room-applications/', setRoomApplications));
         wrap(fetchTab('/api/listings/saved/', setSavedListings));
         wrap(fetchTab('/api/listings/received-applications/', setReceivedApps));
+
+        // Note: Marketplace inquiries are now fetched and handled by the lifted inquiries state effect.
     }, [profile?.id, profile?.is_staff]);
 
     // Refetch received applications when its tab activates so newly-received apps appear without a page reload
@@ -378,7 +426,7 @@ function ProfileDashboardContent() {
             type: 'danger'
         })) {
             const token = localStorage.getItem('access_token');
-            const endpoint = type === 'job' ? 'jobs' : 'rooms';
+            const endpoint = `${type}s`;
             axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${id}/`, {
                 headers: { Authorization: `Bearer ${token}` }
             }).then(() => {
@@ -400,7 +448,7 @@ function ProfileDashboardContent() {
             type: 'info'
         })) {
             const token = localStorage.getItem('access_token');
-            const endpoint = type === 'job' ? 'jobs' : 'rooms';
+            const endpoint = `${type}s`;
             axios.patch(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${id}/`, 
                 { is_active: newStatus },
                 { headers: { Authorization: `Bearer ${token}` } }
@@ -449,60 +497,88 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
         <div className="min-h-screen bg-gray-50 dark:bg-slate-950 py-6 md:py-12 px-4 font-sans">
             <div className="max-w-7xl mx-auto">
                 {/* Welcome Banner */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl shadow-sm border border-gray-100 dark:border-slate-800 p-6 md:p-8 mb-6 md:mb-8 flex flex-col md:flex-row items-center justify-between gap-6">
-                    <div className="flex items-center space-x-4 md:space-x-6">
-                        <div className="p-1 bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-full shrink-0 animate-pulse">
-                            <div className="bg-white dark:bg-slate-900 p-1 rounded-full">
-                                <UserCircle className="w-12 h-12 md:w-20 md:h-20 text-indigo-600 dark:text-indigo-400" />
+                <div className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl shadow-sm border border-gray-100 dark:border-slate-800 p-4 sm:p-5 md:p-7 mb-4 md:mb-5">
+                    {/* Slim accent gradient on top */}
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500" />
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-5">
+                        <div className="flex items-center gap-3 sm:gap-4 md:gap-5 min-w-0">
+                            <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-500 p-0.5">
+                                <div className="w-full h-full rounded-[14px] bg-white dark:bg-slate-900 flex items-center justify-center overflow-hidden">
+                                    {profile.profile_picture ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img src={profile.profile_picture} alt={profile.display_name || 'Profile'} className="w-full h-full object-cover rounded-[12px]" />
+                                    ) : (
+                                        <UserCircle className="w-7 h-7 sm:w-9 sm:h-9 md:w-11 md:h-11 text-indigo-600 dark:text-indigo-400" />
+                                    )}
+                                </div>
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <h1 className="text-base sm:text-lg md:text-2xl font-black text-gray-900 dark:text-slate-100 tracking-tight flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                                    <span className="truncate">Welcome, {profile.display_name || profile.first_name || 'User'}</span>
+                                    {profile.is_verified && (
+                                        <span title="Verified user" className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 text-[9px] md:text-[10px] font-black uppercase tracking-wider">
+                                            <BadgeCheck className="w-3 h-3 md:w-3.5 md:h-3.5" />
+                                            Verified
+                                        </span>
+                                    )}
+                                </h1>
+                                <p className="text-[11px] sm:text-xs md:text-sm text-gray-500 dark:text-slate-400 font-medium mt-0.5 line-clamp-2 sm:truncate">
+                                    Manage your listings, applicants, inquiries and saved items.
+                                </p>
                             </div>
                         </div>
-                        <div>
-                            <h1 className="text-xl md:text-3xl font-black text-gray-900 dark:text-slate-100 tracking-tight flex items-center gap-2 flex-wrap">
-                                <span>Welcome, {profile.display_name || profile.first_name || 'User'}</span>
-                                {profile.is_verified && (
-                                    <span title="Verified user" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 text-[10px] md:text-xs font-black uppercase tracking-wider">
-                                        <BadgeCheck className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                                        Verified
-                                    </span>
-                                )}
-                                <Link
-                                    href="/settings"
-                                    aria-label="Profile settings"
-                                    title="Profile settings"
-                                    className="ml-1 inline-flex items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-300 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 transition-colors active:scale-95"
+                        <div className="flex items-center gap-2 shrink-0 w-full md:w-auto">
+                            <Link
+                                href="/settings"
+                                aria-label="Profile settings"
+                                title="Profile settings"
+                                className="inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                            >
+                                <Settings className="w-4 h-4" />
+                            </Link>
+                            {profile.is_staff && (
+                                <a
+                                    href={`${process.env.NEXT_PUBLIC_API_URL}/admin/`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    aria-label="Open admin console"
+                                    title="Admin console"
+                                    className="inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-xl bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 hover:bg-rose-600 hover:text-white dark:hover:bg-rose-600 transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                                 >
-                                    <Settings className="w-4 h-4 md:w-[18px] md:h-[18px]" />
-                                </Link>
-                                {profile.is_staff && (
-                                    <a
-                                        href={`${process.env.NEXT_PUBLIC_API_URL}/admin/`}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        aria-label="Open admin console"
-                                        title="Admin console"
-                                        className="inline-flex items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-xl bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 hover:bg-rose-600 hover:text-white dark:hover:bg-rose-600 transition-colors active:scale-95"
-                                    >
-                                        <Shield className="w-4 h-4 md:w-[18px] md:h-[18px]" />
-                                    </a>
-                                )}
-                            </h1>
-                            <p className="text-xs md:text-base text-gray-500 dark:text-slate-400 font-medium">Manage your listings, applications, bio and contact preferences.</p>
+                                    <Shield className="w-4 h-4" />
+                                </a>
+                            )}
+                            <Link
+                                href="/post"
+                                className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-sm font-black text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 active:scale-95 transition-all shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 whitespace-nowrap"
+                            >
+                                <PlusCircle className="w-4 h-4" />
+                                <span>Post a listing</span>
+                            </Link>
                         </div>
                     </div>
-                    <Link href="/post" className="w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 md:py-4 rounded-xl md:rounded-2xl font-black transition-all shadow-lg hover:shadow-xl flex items-center justify-center group">
-                        <PlusCircle className="w-5 h-5 mr-2 group-hover:rotate-90 transition-transform duration-300" /> Add New Post
-                    </Link>
                 </div>
 
-                {/* Split Column Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                    
-                    {/* Left Sticky Sidebar */}
-                    <div className="lg:col-span-4 lg:sticky lg:top-6 space-y-6">
-                        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-100 dark:border-slate-800/80 p-6 shadow-sm flex flex-col items-center">
-                            
+                {/* Stats strip */}
+                <div className="mb-6 md:mb-8">
+                    <ProfileStatsStrip stats={[
+                        { id: 'listings',  label: 'My listings',      value: listings.length,        onClick: () => setActiveTab('listings') },
+                        { id: 'received',  label: 'Applicants',       value: receivedApps.length,    urgent: receivedPendingCount, onClick: () => setActiveTab('received') },
+                        { id: 'inquiries', label: 'Inquiries',        value: inquiriesTotal,          urgent: inquiriesUnread, onClick: () => setActiveTab('inquiries') },
+                        { id: 'saved',     label: 'Saved listings',   value: savedListings.length,    onClick: () => setActiveTab('saved') },
+                    ]} />
+                </div>
+
+                {/* Split Column Grid — on mobile/tablet the main panels come first;
+                    the profile sidebar drops below so users hit the actionable tabs sooner. */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 items-start">
+
+                    {/* Left Sticky Sidebar (visual order on lg+; pushed to end on <lg) */}
+                    <div className="order-2 lg:order-1 lg:col-span-4 lg:sticky lg:top-6 space-y-6">
+                        <div className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl border border-gray-100 dark:border-slate-800/80 p-4 sm:p-5 md:p-6 shadow-sm flex flex-col items-center">
+
                             {/* Avatar section */}
-                            <div className="relative w-28 h-28 md:w-32 md:h-32 rounded-full group overflow-hidden border-4 border-indigo-50/50 dark:border-slate-800 shadow-inner flex items-center justify-center bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-black text-3xl md:text-4xl">
+                            <div className="relative w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full group overflow-hidden border-4 border-indigo-50/50 dark:border-slate-800 shadow-inner flex items-center justify-center bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-black text-3xl md:text-4xl">
                                 {profile.profile_picture ? (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img 
@@ -550,13 +626,31 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                 </button>
                             )}
 
-                            <h2 className="text-xl md:text-2xl font-black text-gray-900 dark:text-slate-100 mt-4 flex items-center gap-1.5 text-center">
+                            <h2 className="text-lg sm:text-xl md:text-2xl font-black text-gray-900 dark:text-slate-100 mt-3 sm:mt-4 flex items-center gap-1.5 text-center">
                                 <span>{profile.display_name || `${profile.first_name || ''} ${profile.last_name || ''}`.trim() || 'User Account'}</span>
                                 {profile.is_verified && <BadgeCheck className="w-5 h-5 text-blue-500 shrink-0" />}
                             </h2>
-                            <p className="text-xs text-gray-400 dark:text-slate-500 font-semibold tracking-wider uppercase mt-1">
+                            <p className="text-[11px] sm:text-xs text-gray-400 dark:text-slate-500 font-semibold tracking-wider uppercase mt-1">
                                 {profile.is_staff ? 'Administrator' : 'Community Member'}
                             </p>
+
+                            {/* Compact "Show details" toggle (visible only <lg) */}
+                            <button
+                                type="button"
+                                onClick={() => setShowSidebarDetails((v) => !v)}
+                                aria-expanded={showSidebarDetails}
+                                aria-controls="sidebar-details"
+                                className="lg:hidden mt-4 inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-black uppercase tracking-wider bg-gray-50 dark:bg-slate-800/60 text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                            >
+                                <ChevronRight className={`w-3.5 h-3.5 transition-transform ${showSidebarDetails ? 'rotate-90' : ''}`} />
+                                {showSidebarDetails ? 'Hide profile details' : 'Show profile details'}
+                            </button>
+
+                            {/* Bio + Contact wrapper — collapsed on <lg, always visible on lg+ */}
+                            <div
+                                id="sidebar-details"
+                                className={`${showSidebarDetails ? 'block' : 'hidden'} lg:block w-full`}
+                            >
 
                             {/* Bio / About section */}
                             <div className="w-full border-t border-gray-100 dark:border-slate-800/80 pt-5 mt-5">
@@ -721,15 +815,19 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                 )}
                             </div>
 
+                            </div>
+                            {/* /sidebar-details */}
+
                         </div>
                     </div>
 
-                    {/* Right Panels */}
-                    <div className="lg:col-span-8 space-y-6">
+                    {/* Right Panels (main content — appears first on <lg, second on lg+) */}
+                    <div className="order-1 lg:order-2 lg:col-span-8 space-y-6">
                         
-                        {/* Tabs Header */}
-                        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 p-1.5 shadow-sm overflow-x-auto no-scrollbar">
-                            <nav className="flex space-x-1">
+                        {/* Tabs Header — horizontally scrollable on narrow screens with a soft fade hint at the right edge. */}
+                        <div className="relative bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 p-1.5 shadow-sm overflow-hidden">
+                            <div className="overflow-x-auto no-scrollbar -mx-1.5 px-1.5">
+                                <nav className="flex space-x-1 w-max">
                                 <button 
                                     onClick={() => setActiveTab('listings')}
                                     className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all whitespace-nowrap ${
@@ -741,21 +839,40 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                     My Listings ({listings.length})
                                 </button>
                                 
-                                <button 
+                                <button
                                     onClick={() => setActiveTab('received')}
                                     className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                                        activeTab === 'received' 
-                                            ? 'bg-indigo-600 text-white shadow-md' 
+                                        activeTab === 'received'
+                                            ? 'bg-indigo-600 text-white shadow-md'
                                             : 'text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800/50'
                                     }`}
                                 >
-                                    <Inbox className="w-3.5 h-3.5" /> 
+                                    <Inbox className="w-3.5 h-3.5" />
                                     <span>Applicants ({receivedApps.length})</span>
                                     {receivedPendingCount > 0 && (
                                         <span className={`ml-1 px-1.5 py-0.5 rounded-full text-[9px] font-black ${
                                             activeTab === 'received' ? 'bg-white text-indigo-600' : 'bg-amber-500 text-white'
                                         }`}>
                                             {receivedPendingCount}
+                                        </span>
+                                    )}
+                                </button>
+
+                                <button
+                                    onClick={() => setActiveTab('inquiries')}
+                                    className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all whitespace-nowrap flex items-center gap-1.5 ${
+                                        activeTab === 'inquiries'
+                                            ? 'bg-indigo-600 text-white shadow-md'
+                                            : 'text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800/50'
+                                    }`}
+                                >
+                                    <MessageSquare className="w-3.5 h-3.5" />
+                                    <span>Inquiries ({inquiriesTotal})</span>
+                                    {inquiriesUnread > 0 && (
+                                        <span className={`ml-1 px-1.5 py-0.5 rounded-full text-[9px] font-black ${
+                                            activeTab === 'inquiries' ? 'bg-white text-indigo-600' : 'bg-amber-500 text-white'
+                                        }`}>
+                                            {inquiriesUnread}
                                         </span>
                                     )}
                                 </button>
@@ -805,7 +922,10 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                         <AlertTriangle className="w-3.5 h-3.5" /> Reports ({reports.length})
                                     </button>
                                 )}
-                            </nav>
+                                </nav>
+                            </div>
+                            {/* Scroll-hint fade on the right (hidden on lg+ when all tabs fit) */}
+                            <div aria-hidden className="pointer-events-none absolute top-0 right-0 bottom-0 w-8 bg-gradient-to-l from-white dark:from-slate-900 to-transparent rounded-r-2xl lg:hidden" />
                         </div>
 
                         {/* Panels Wrapper */}
@@ -916,13 +1036,13 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                                                     {app.applicant_is_verified && <BadgeCheck className="w-4.5 h-4.5 text-blue-500 shrink-0" />}
                                                                     <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest shrink-0 ${statusBadgeClass(app.status)}`}>{app.status || 'pending'}</span>
                                                                 </div>
-                                                                <p className="flex items-center gap-1.5 text-xs text-gray-505 dark:text-slate-400 font-medium mt-0.5 truncate">
+                                                                <p className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-slate-400 font-medium mt-0.5 truncate">
                                                                     <span className={`text-[9px] uppercase tracking-widest font-black px-1.5 py-0.5 rounded-md shrink-0 ${
                                                                         isJobApp ? 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300' : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400'
                                                                     }`}>{isJobApp ? 'Job' : 'Room'}</span>
                                                                     <span className="truncate text-gray-700 dark:text-slate-300">{app.listing_title}</span>
                                                                 </p>
-                                                                <p className="flex items-center gap-1 text-[10px] text-gray-400 dark:text-slate-505 mt-1 font-semibold">
+                                                                <p className="flex items-center gap-1 text-[10px] text-gray-400 dark:text-slate-500 mt-1 font-semibold">
                                                                     <Clock className="w-3.5 h-3.5" /> Received {formatDate(app.applied_at || app.created_at)}
                                                                 </p>
                                                             </div>
@@ -952,6 +1072,16 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                     )}
                                     </div>
                                 )
+                            )}
+
+                            {/* Marketplace Inquiries Tab */}
+                            {activeTab === 'inquiries' && (
+                                <InquiriesPanel
+                                    inquiries={inquiries}
+                                    setInquiries={setInquiries}
+                                    loading={inquiriesLoading}
+                                    fetchInquiries={fetchInquiries}
+                                />
                             )}
 
                             {/* Job Applications Tab */}
@@ -1206,9 +1336,13 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                         </div>
                                         <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-stretch sm:items-center gap-1 sm:ml-auto bg-white dark:bg-slate-900 p-1 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm w-full sm:w-fit">
                                             {[
-                                                { id: 'all',  label: 'All',   Icon: Layers,    count: savedListings.length },
-                                                { id: 'job',  label: 'Jobs',  Icon: Briefcase, count: savedListings.filter(l => l.type === 'job').length },
-                                                { id: 'room', label: 'Rooms', Icon: Home,      count: savedListings.filter(l => l.type === 'room').length },
+                                                { id: 'all',     label: 'All',      Icon: Layers,      count: savedListings.length },
+                                                { id: 'job',     label: 'Jobs',     Icon: Briefcase,   count: savedListings.filter(l => l.type === 'job').length },
+                                                { id: 'room',    label: 'Rooms',    Icon: Home,        count: savedListings.filter(l => l.type === 'room').length },
+                                                { id: 'item',    label: 'Items',    Icon: ShoppingBag, count: savedListings.filter(l => l.type === 'item').length },
+                                                { id: 'vehicle', label: 'Vehicles', Icon: Car,         count: savedListings.filter(l => l.type === 'vehicle').length },
+                                                { id: 'service', label: 'Services', Icon: Wrench,      count: savedListings.filter(l => l.type === 'service').length },
+                                                { id: 'event',   label: 'Events',   Icon: Calendar,    count: savedListings.filter(l => l.type === 'event').length },
                                             ].map(({ id, label, Icon, count }) => {
                                                 const active = savedFilter === id;
                                                 return (
@@ -1266,9 +1400,13 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                         </div>
                                         <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-stretch sm:items-center gap-1 sm:ml-auto bg-white dark:bg-slate-900 p-1 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm w-full sm:w-fit">
                                             {[
-                                                { id: 'all',  label: 'All',   short: 'All',   Icon: Layers,    count: listings.length },
-                                                { id: 'job',  label: 'Jobs',  short: 'Jobs',  Icon: Briefcase, count: listings.filter(l => l.type === 'job').length },
-                                                { id: 'room', label: 'Rooms', short: 'Rooms', Icon: Home,      count: listings.filter(l => l.type === 'room').length },
+                                                { id: 'all',     label: 'All',      short: 'All',      Icon: Layers,      count: listings.length },
+                                                { id: 'job',     label: 'Jobs',     short: 'Jobs',     Icon: Briefcase,   count: listings.filter(l => l.type === 'job').length },
+                                                { id: 'room',    label: 'Rooms',    short: 'Rooms',    Icon: Home,        count: listings.filter(l => l.type === 'room').length },
+                                                { id: 'item',    label: 'Items',    short: 'Items',    Icon: ShoppingBag, count: listings.filter(l => l.type === 'item').length },
+                                                { id: 'vehicle', label: 'Vehicles', short: 'Vehicles', Icon: Car,         count: listings.filter(l => l.type === 'vehicle').length },
+                                                { id: 'service', label: 'Services', short: 'Services', Icon: Wrench,      count: listings.filter(l => l.type === 'service').length },
+                                                { id: 'event',   label: 'Events',   short: 'Events',   Icon: Calendar,    count: listings.filter(l => l.type === 'event').length },
                                             ].map(({ id, label, short, Icon, count }) => {
                                                 const active = listingFilter === id;
                                                 return (
@@ -1337,13 +1475,15 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
 
                                                     {/* Management bar */}
                                                     <div className="flex flex-col border-t border-gray-100 dark:border-slate-800/85 mt-auto">
-                                                        <Link
-                                                            href={`/listing/${listing.type}/${listing.slug || listing.id}/applications`}
-                                                            className="w-full flex items-center justify-center gap-1.5 py-3 text-xs font-black text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
-                                                        >
-                                                            <FileText className="w-4 h-4" /> View Applications
-                                                        </Link>
-                                                        <div className="grid grid-cols-2 divide-x divide-gray-100 dark:divide-slate-800 border-t border-gray-100 dark:border-slate-800">
+                                                        {(listing.type === 'job' || listing.type === 'room') && (
+                                                            <Link
+                                                                href={`/listing/${listing.type}/${listing.slug || listing.id}/applications`}
+                                                                className="w-full flex items-center justify-center gap-1.5 py-3 text-xs font-black text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
+                                                            >
+                                                                <FileText className="w-4 h-4" /> View Applications
+                                                            </Link>
+                                                        )}
+                                                        <div className={`grid grid-cols-2 divide-x divide-gray-100 dark:divide-slate-800 ${(listing.type === 'job' || listing.type === 'room') ? 'border-t border-gray-100 dark:border-slate-800' : ''}`}>
                                                             <Link
                                                                 href={`/post?edit=${listing.id}&type=${listing.type}`}
                                                                 className="flex items-center justify-center gap-1.5 py-3 text-xs font-black text-gray-705 dark:text-slate-300 bg-gray-50/50 dark:bg-slate-800/40 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
@@ -1406,10 +1546,10 @@ return `/chat/${slugify(title || kind)}--${tech}?from=${kind === 'job' ? 'applic
                                                                     {timeAgo(report.created_at)}
                                                                 </span>
                                                             </div>
-                                                            <h4 className="text-xs font-black uppercase text-gray-400 dark:text-slate-505 mb-1">Reason for report:</h4>
+                                                            <h4 className="text-xs font-black uppercase text-gray-400 dark:text-slate-500 mb-1">Reason for report:</h4>
                                                             <p className="text-sm text-rose-600 dark:text-rose-400 font-bold mb-3">{report.reason}</p>
                                                             
-                                                            <h4 className="text-xs font-black uppercase text-gray-400 dark:text-slate-505 mb-1">Post Content:</h4>
+                                                            <h4 className="text-xs font-black uppercase text-gray-400 dark:text-slate-500 mb-1">Post Content:</h4>
                                                             <p className="text-sm text-gray-700 dark:text-slate-300 bg-gray-50 dark:bg-slate-950 p-4 rounded-xl border border-gray-100 dark:border-slate-800 break-words leading-relaxed">
                                                                 {report.post_content || "(No text content)"}
                                                             </p>

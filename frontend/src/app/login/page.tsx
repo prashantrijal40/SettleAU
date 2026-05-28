@@ -53,9 +53,15 @@ function BrandPane() {
             <div className="relative z-10 flex flex-col justify-center h-full px-12 xl:px-16 py-16">
                 {/* Logo & Brand */}
                 <div className="mb-12">
-                    <Link href="/" className="flex items-center gap-3 mb-8 group">
-                        <Image src="/logo.png" alt="SettleAU" width={48} height={48} className="w-11 h-11 object-contain drop-shadow-[0_0_12px_rgba(99,102,241,0.4)] group-hover:rotate-6 transition-transform duration-300" />
-                        <span className="text-2xl font-black text-white tracking-tight">
+                    <Link href="/" className="flex items-center gap-4 mb-10 group w-fit">
+                        <Image 
+                            src="/logo.png" 
+                            alt="SettleAU" 
+                            width={64} 
+                            height={64} 
+                            className="w-14 h-14 md:w-16 md:h-16 object-contain drop-shadow-[0_0_16px_rgba(99,102,241,0.5)] group-hover:scale-105 group-hover:rotate-3 transition-all duration-300" 
+                        />
+                        <span className="text-3xl md:text-4xl font-black text-white tracking-tight">
                             Settle<span className="text-emerald-400">AU</span>
                         </span>
                     </Link>

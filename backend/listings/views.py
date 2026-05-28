@@ -181,9 +181,16 @@ class MyListingsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     
     def get(self, request):
+        from .models import ItemListing, VehicleListing, ServiceListing, EventListing
+        from .serializers import ItemSerializer, VehicleSerializer, ServiceSerializer, EventSerializer
+
         user = request.user
         jobs = JobListing.objects.filter(owner=user).annotate(type=Value('job', output_field=CharField()))
         rooms = RoomListing.objects.filter(owner=user).annotate(type=Value('room', output_field=CharField()))
+        items = ItemListing.objects.filter(owner=user).annotate(type=Value('item', output_field=CharField()))
+        vehicles = VehicleListing.objects.filter(owner=user).annotate(type=Value('vehicle', output_field=CharField()))
+        services = ServiceListing.objects.filter(owner=user).annotate(type=Value('service', output_field=CharField()))
+        events = EventListing.objects.filter(owner=user).annotate(type=Value('event', output_field=CharField()))
         
         # Prefetch images and owner
         image_prefetch = Prefetch(
@@ -204,6 +211,10 @@ class MyListingsView(APIView):
         fetch_limit = offset + limit
         jobs = jobs.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
         rooms = rooms.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
+        items = items.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
+        vehicles = vehicles.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
+        services = services.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
+        events = events.select_related('owner').prefetch_related(image_prefetch).order_by('-created_at')[:fetch_limit]
 
         # Get saved listing IDs
         saved_ids = set(SavedListing.objects.filter(user=user).values_list('object_id', flat=True))
@@ -214,10 +225,23 @@ class MyListingsView(APIView):
             
         room_data = RoomSerializer(rooms, many=True, context=serializer_context).data
         for r in room_data: r['type'] = 'room'
+
+        item_data = ItemSerializer(items, many=True, context=serializer_context).data
+        for i in item_data: i['type'] = 'item'
+
+        vehicle_data = VehicleSerializer(vehicles, many=True, context=serializer_context).data
+        for v in vehicle_data: v['type'] = 'vehicle'
+
+        service_data = ServiceSerializer(services, many=True, context=serializer_context).data
+        for s in service_data: s['type'] = 'service'
+
+        event_data = EventSerializer(events, many=True, context=serializer_context).data
+        for e in event_data: e['type'] = 'event'
             
-        all_listings = list(chain(job_data, room_data))
+        all_listings = list(chain(job_data, room_data, item_data, vehicle_data, service_data, event_data))
         all_listings.sort(key=lambda x: x['created_at'], reverse=True)
         return Response(all_listings[offset:offset+limit])
+
 
 from .permissions import IsOwnerOrReadOnly
 
@@ -239,24 +263,20 @@ class JobViewSet(viewsets.ModelViewSet):
         return JobListing.objects.select_related('owner').prefetch_related(image_prefetch).all()
 
     def get_object(self):
+        from django.http import Http404
         queryset = self.filter_queryset(self.get_queryset())
         lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
-        
-        # Try finding by ID first, then by slug
-        lookup_val = self.kwargs[lookup_url_kwarg]
-        
+        lookup_val = str(self.kwargs[lookup_url_kwarg])
+
         if lookup_val.isdigit():
             try:
-                return queryset.get(pk=lookup_val)
-            except (ValueError, JobListing.DoesNotExist):
-                pass # Try slug if ID not found
-        
-        # Safe lookup for slug
+                return queryset.get(pk=int(lookup_val))
+            except JobListing.DoesNotExist:
+                pass
         try:
             return queryset.get(slug=lookup_val)
-        except (ValueError, JobListing.DoesNotExist):
-            # Final fallback to ID just in case it's a non-digit ID (unlikely but safe)
-            return queryset.get(pk=lookup_val)
+        except JobListing.DoesNotExist:
+            raise Http404('Job listing not found')
 
     def perform_create(self, serializer):
         listing = serializer.save(owner=self.request.user, is_active=True)
@@ -774,24 +794,20 @@ class RoomViewSet(viewsets.ModelViewSet):
         return RoomListing.objects.select_related('owner').prefetch_related(image_prefetch).all()
 
     def get_object(self):
+        from django.http import Http404
         queryset = self.filter_queryset(self.get_queryset())
         lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
-        
-        # Try finding by ID first, then by slug
-        lookup_val = self.kwargs[lookup_url_kwarg]
-        
+        lookup_val = str(self.kwargs[lookup_url_kwarg])
+
         if lookup_val.isdigit():
             try:
-                return queryset.get(pk=lookup_val)
-            except (ValueError, RoomListing.DoesNotExist):
-                pass # Try slug if ID not found
-        
-        # Safe lookup for slug
+                return queryset.get(pk=int(lookup_val))
+            except RoomListing.DoesNotExist:
+                pass
         try:
             return queryset.get(slug=lookup_val)
-        except (ValueError, RoomListing.DoesNotExist):
-            # Final fallback to ID just in case it's a non-digit ID (unlikely but safe)
-            return queryset.get(pk=lookup_val)
+        except RoomListing.DoesNotExist:
+            raise Http404('Room listing not found')
 
     def perform_create(self, serializer):
         listing = serializer.save(owner=self.request.user, is_active=True)
@@ -910,9 +926,446 @@ class ExportListingsView(APIView):
         jobs = JobListing.objects.filter(is_active=True)
         for job in jobs:
             writer.writerow(['Job', job.title, job.location, job.created_at.strftime("%Y-%m-%d")])
-            
+
         rooms = RoomListing.objects.filter(is_active=True)
         for room in rooms:
             writer.writerow(['Room', room.title, room.location, room.created_at.strftime("%Y-%m-%d")])
-            
+
         return response
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Marketplace expansion: items / vehicles / services / events + inquiries
+# ──────────────────────────────────────────────────────────────────────
+import logging as _logging
+_logger = _logging.getLogger(__name__)
+
+from .models import (
+    ItemListing, VehicleListing, ServiceListing, EventListing, MarketplaceInquiry,
+)
+from .serializers import (
+    ItemSerializer, VehicleSerializer, ServiceSerializer, EventSerializer,
+    MarketplaceInquirySerializer,
+)
+
+
+class _MarketplaceListingViewSetMixin:
+    """Shared CRUD + gallery handling for the new marketplace category viewsets.
+
+    Each subclass sets:
+      - `serializer_class`
+      - `listing_model`           e.g. ItemListing
+      - `notify_label`            human-readable noun for notifications (e.g. 'item')
+      - `category_slug`           URL slug used in /listing/<slug>/<id> redirects (e.g. 'item')
+    """
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
+    listing_model = None
+    notify_label = 'listing'
+    category_slug = 'listing'
+
+    def get_throttles(self):
+        if self.action == 'create':
+            self.throttle_scope = 'listing_create'
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
+
+    def get_queryset(self):
+        image_prefetch = Prefetch('images', queryset=ListingImage.objects.all(), to_attr='prefetched_images')
+        return self.listing_model.objects.select_related('owner').prefetch_related(image_prefetch).all()
+
+    def get_object(self):
+        queryset = self.filter_queryset(self.get_queryset())
+        lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
+        lookup_val = str(self.kwargs[lookup_url_kwarg])
+        if lookup_val.isdigit():
+            try:
+                return queryset.get(pk=int(lookup_val))
+            except self.listing_model.DoesNotExist:
+                pass
+        try:
+            return queryset.get(slug=lookup_val)
+        except self.listing_model.DoesNotExist:
+            from django.http import Http404
+            raise Http404(f'{self.listing_model.__name__} not found')
+
+    def _save_gallery_images(self, listing, images, *, replace_existing=False):
+        ct = ContentType.objects.get_for_model(self.listing_model)
+        if replace_existing:
+            current_count = 0
+        else:
+            current_count = ListingImage.objects.filter(content_type=ct, object_id=listing.id).count()
+        if current_count + len(images) > MAX_GALLERY_IMAGES:
+            raise DRFValidationError({'images': f'Maximum {MAX_GALLERY_IMAGES} images allowed.'})
+        for image in images:
+            try:
+                validate_image_file(image)
+            except Exception as e:
+                raise DRFValidationError({'images': str(e)})
+            ListingImage.objects.create(image=image, content_type=ct, object_id=listing.id)
+
+    def perform_create(self, serializer):
+        listing = serializer.save(owner=self.request.user, is_active=True)
+        images = self.request.FILES.getlist('images')
+        if images:
+            self._save_gallery_images(listing, images)
+        try:
+            notify_users_in_location(listing, self.notify_label.title())
+        except Exception as e:
+            _logger.warning('Failed to notify users for %s %s: %s', self.notify_label, listing.id, e)
+
+    def perform_update(self, serializer):
+        listing = serializer.save()
+        # Drop images that the client no longer keeps
+        kept_raw = self.request.data.get('kept_gallery_images')
+        if kept_raw is not None:
+            import json
+            try:
+                kept_urls = json.loads(kept_raw)
+                cleaned_kept = [url.split('?')[0] for url in kept_urls]
+                ct = ContentType.objects.get_for_model(self.listing_model)
+                for db_img in ListingImage.objects.filter(content_type=ct, object_id=listing.id):
+                    if not any(db_img.image.name in url for url in cleaned_kept):
+                        db_img.delete()
+            except Exception as e:
+                _logger.warning('Error updating %s gallery: %s', self.notify_label, e)
+        images = self.request.FILES.getlist('images')
+        if images:
+            self._save_gallery_images(listing, images)
+
+
+class ItemViewSet(_MarketplaceListingViewSetMixin, viewsets.ModelViewSet):
+    serializer_class = ItemSerializer
+    listing_model = ItemListing
+    notify_label = 'item'
+    category_slug = 'item'
+
+
+class VehicleViewSet(_MarketplaceListingViewSetMixin, viewsets.ModelViewSet):
+    serializer_class = VehicleSerializer
+    listing_model = VehicleListing
+    notify_label = 'vehicle'
+    category_slug = 'vehicle'
+
+
+class ServiceViewSet(_MarketplaceListingViewSetMixin, viewsets.ModelViewSet):
+    serializer_class = ServiceSerializer
+    listing_model = ServiceListing
+    notify_label = 'service'
+    category_slug = 'service'
+
+
+class EventViewSet(_MarketplaceListingViewSetMixin, viewsets.ModelViewSet):
+    serializer_class = EventSerializer
+    listing_model = EventListing
+    notify_label = 'event'
+    category_slug = 'event'
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Cross-category browse + counts
+# ──────────────────────────────────────────────────────────────────────
+
+# Map of category-slug → (Model, Serializer, primary cost field, display label)
+MARKETPLACE_CATEGORIES = {
+    'jobs':     (JobListing,     JobSerializer,     None,            'Jobs'),
+    'rooms':    (RoomListing,    RoomSerializer,    'price_per_week', 'Rooms'),
+    'items':    (ItemListing,    ItemSerializer,    'price',          'Items'),
+    'vehicles': (VehicleListing, VehicleSerializer, 'price',          'Vehicles'),
+    'services': (ServiceListing, ServiceSerializer, 'price',          'Services'),
+    'events':   (EventListing,   EventSerializer,   'price',          'Events'),
+}
+
+
+class MarketplaceCategoryCountsView(APIView):
+    """Return the number of *active* listings per category, plus an overall total."""
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        counts = {}
+        total = 0
+        for slug, (Model, _ser, _price_field, _label) in MARKETPLACE_CATEGORIES.items():
+            n = Model.objects.filter(is_active=True).count()
+            counts[slug] = n
+            total += n
+        counts['_total'] = total
+        return Response(counts)
+
+
+class MarketplaceBrowseView(APIView):
+    """Cross-category listing search.
+
+    Query params:
+      ?category=items|vehicles|services|events|jobs|rooms (default: all)
+      ?q=<text>           — title/description substring (case-insensitive)
+      ?location=<text>    — substring on location
+      ?price_min, ?price_max — clamp on the category's price field (skipped for jobs)
+      ?sort=latest|price_asc|price_desc   (default: latest)
+      ?subcategory=<value>                 — exact match on the model's subcategory field
+      ?limit, ?offset                      — pagination (default 24 / 0; limit max 60)
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        try:
+            limit = max(1, min(int(request.query_params.get('limit', 24)), 60))
+        except (TypeError, ValueError):
+            limit = 24
+        try:
+            offset = max(0, int(request.query_params.get('offset', 0)))
+        except (TypeError, ValueError):
+            offset = 0
+
+        category = (request.query_params.get('category') or '').strip().lower()
+        q = (request.query_params.get('q') or '').strip()
+        location = (request.query_params.get('location') or '').strip()
+        sort = (request.query_params.get('sort') or 'latest').strip().lower()
+        subcategory = (request.query_params.get('subcategory') or '').strip()
+
+        def _parse_money(name):
+            v = request.query_params.get(name)
+            if v in (None, ''):
+                return None
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+
+        price_min = _parse_money('price_min')
+        price_max = _parse_money('price_max')
+
+        if category and category in MARKETPLACE_CATEGORIES:
+            categories = [category]
+        else:
+            categories = list(MARKETPLACE_CATEGORIES.keys())
+
+        results = []
+        total = 0
+
+        for slug in categories:
+            Model, SerCls, price_field, label = MARKETPLACE_CATEGORIES[slug]
+            qs = Model.objects.filter(is_active=True).select_related('owner').prefetch_related(
+                Prefetch('images', queryset=ListingImage.objects.all(), to_attr='prefetched_images')
+            )
+
+            if q:
+                qs = qs.filter(Q(title__icontains=q) | Q(description__icontains=q) | Q(location__icontains=q))
+            if location:
+                qs = qs.filter(location__icontains=location)
+            if subcategory and hasattr(Model, 'subcategory') and category == slug:
+                qs = qs.filter(subcategory=subcategory)
+            if price_field:
+                if price_min is not None:
+                    qs = qs.filter(**{f'{price_field}__gte': price_min})
+                if price_max is not None:
+                    qs = qs.filter(**{f'{price_field}__lte': price_max})
+
+            if sort == 'price_asc' and price_field:
+                qs = qs.order_by(F(price_field).asc(nulls_last=True))
+            elif sort == 'price_desc' and price_field:
+                qs = qs.order_by(F(price_field).desc(nulls_last=True))
+            else:
+                # Events default-sort by upcoming start time; others by recency
+                if Model is EventListing:
+                    qs = qs.order_by('starts_at')
+                else:
+                    qs = qs.order_by('-created_at')
+
+            count = qs.count()
+            total += count
+
+            # When filtering to a single category we paginate that category;
+            # when scanning all categories we sample a fair slice (up to limit per category).
+            slice_limit = limit if len(categories) == 1 else max(1, limit // len(categories))
+            slice_offset = offset if len(categories) == 1 else 0
+            sliced = qs[slice_offset:slice_offset + slice_limit]
+            ser = SerCls(sliced, many=True, context={'request': request})
+            for row in ser.data:
+                row['category'] = slug
+                row['category_label'] = label
+                results.append(row)
+
+        # When scanning all categories, sort the merged result set by created_at desc by default
+        if len(categories) > 1:
+            if sort == 'price_asc':
+                results.sort(key=lambda r: float(r.get('price') or r.get('price_per_week') or 0))
+            elif sort == 'price_desc':
+                results.sort(key=lambda r: -float(r.get('price') or r.get('price_per_week') or 0))
+            else:
+                results.sort(key=lambda r: r.get('starts_at') or r.get('created_at') or '', reverse=(sort == 'latest'))
+
+        return Response({
+            'total': total,
+            'limit': limit,
+            'offset': offset,
+            'category': category or 'all',
+            'results': results,
+        })
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Inquiries (one-shot contact-owner)
+# ──────────────────────────────────────────────────────────────────────
+
+# Map: URL category slug → Model class, for inquiry creation
+_INQUIRY_TARGETS = {
+    'job':     JobListing,
+    'room':    RoomListing,
+    'item':    ItemListing,
+    'vehicle': VehicleListing,
+    'service': ServiceListing,
+    'event':   EventListing,
+}
+
+
+class MarketplaceInquiryCreateView(APIView):
+    """POST: send an inquiry to the owner of a listing.
+
+    Route: /api/marketplace/<category>/<int:pk>/inquire/
+    Anyone can send (including anonymous visitors who provide an email).
+    Creates a Notification for the listing owner.
+    """
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'application'
+
+    def post(self, request, category, pk):
+        model = _INQUIRY_TARGETS.get(category)
+        if not model:
+            return Response({'error': 'Unknown listing category.'}, status=400)
+        try:
+            listing = model.objects.get(pk=pk)
+        except model.DoesNotExist:
+            return Response({'error': 'Listing not found.'}, status=404)
+
+        # Don't allow inquiring on inactive listings
+        if not getattr(listing, 'is_active', True):
+            return Response({'error': 'This listing is no longer active.'}, status=400)
+
+        # Prevent inquiring on your own listing
+        if request.user.is_authenticated and listing.owner_id == request.user.id:
+            return Response({'error': 'You cannot inquire on your own listing.'}, status=400)
+
+        sender_user = request.user if request.user.is_authenticated else None
+        data = {
+            'content_type': ContentType.objects.get_for_model(model).id,
+            'object_id': listing.id,
+            'sender_name': (request.data.get('sender_name') or '').strip()[:120],
+            'contact_email': (request.data.get('contact_email') or '').strip(),
+            'contact_phone': (request.data.get('contact_phone') or '').strip()[:32],
+            'message': request.data.get('message') or '',
+        }
+        if sender_user and not data['contact_email']:
+            data['contact_email'] = sender_user.email
+        if sender_user and not data['sender_name']:
+            data['sender_name'] = sender_user.display_name or sender_user.email.split('@')[0]
+
+        ser = MarketplaceInquirySerializer(data=data, context={'request': request})
+        ser.is_valid(raise_exception=True)
+        inquiry = ser.save(sender=sender_user)
+
+        # Create a chat message if the sender is authenticated
+        if sender_user:
+            try:
+                from users.models import RoomMessage
+                from django.utils.text import slugify
+                import json as _json
+                room_name = f"{category}_{listing.id}_user_{sender_user.id}"
+                
+                # Build a structured inquiry card payload for the chat UI
+                inquiry_card_payload = _json.dumps({
+                    'sender_name': inquiry.sender_name or sender_user.display_name or sender_user.email.split('@')[0],
+                    'listing_title': listing.title,
+                    'listing_type': category,
+                    'contact_email': inquiry.contact_email,
+                    'contact_phone': inquiry.contact_phone or '',
+                    'message': inquiry.message,
+                })
+                structured_message = f'[INQUIRY_CARD]{inquiry_card_payload}'
+                
+                RoomMessage.objects.create(
+                    room_name=room_name,
+                    sender=sender_user,
+                    sender_name=sender_user.display_name or sender_user.email.split('@')[0],
+                    message=structured_message,
+                )
+            except Exception as e:
+                _logger.warning('Failed to auto-create RoomMessage for inquiry %s: %s', inquiry.id, e)
+
+        # Notify the listing owner
+        try:
+            if sender_user:
+                from django.utils.text import slugify
+                title_slug = slugify(listing.title)
+                target_url = f"/chat/{title_slug}--{category}_{listing.id}_user_{sender_user.id}"
+                message = f'New inquiry message on "{listing.title}" from {inquiry.sender_name or inquiry.contact_email}'
+            else:
+                target_url = "/profile?tab=inquiries"
+                message = f'New guest inquiry on "{listing.title}" from {inquiry.contact_email}'
+                
+            Notification.objects.create(
+                user=listing.owner,
+                message=message,
+                target_url=target_url,
+            )
+
+            # Push real-time WebSocket notification to the listing owner
+            try:
+                from channels.layers import get_channel_layer
+                from asgiref.sync import async_to_sync
+                channel_layer = get_channel_layer()
+                if channel_layer:
+                    async_to_sync(channel_layer.group_send)(
+                        f"notifications_{listing.owner.id}",
+                        {
+                            "type": "notification_event",
+                            "message": message,
+                            "target_url": target_url,
+                        }
+                    )
+            except Exception as ws_err:
+                _logger.warning('Failed to send WS notification for inquiry %s: %s', inquiry.id, ws_err)
+        except Exception as e:
+            _logger.warning('Failed to notify owner of inquiry %s: %s', inquiry.id, e)
+
+        return Response(MarketplaceInquirySerializer(inquiry, context={'request': request}).data, status=201)
+
+
+class MyMarketplaceInquiriesView(APIView):
+    """GET: list inquiries received on the requesting user's listings (any category)."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        # Collect content types + my listing IDs per category
+        filters = Q()
+        any_owned = False
+        for category, Model in _INQUIRY_TARGETS.items():
+            ids = list(Model.objects.filter(owner=request.user).values_list('id', flat=True))
+            if not ids:
+                continue
+            any_owned = True
+            ct = ContentType.objects.get_for_model(Model)
+            filters |= Q(content_type=ct, object_id__in=ids)
+
+        if not any_owned:
+            return Response({'total': 0, 'results': []})
+
+        qs = MarketplaceInquiry.objects.filter(filters).order_by('-created_at')[:200]
+        ser = MarketplaceInquirySerializer(qs, many=True, context={'request': request})
+        return Response({'total': qs.count(), 'results': ser.data})
+
+
+class MarketplaceInquiryMarkReadView(APIView):
+    """POST: mark a received inquiry as read (only the listing owner can)."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        try:
+            inquiry = MarketplaceInquiry.objects.get(pk=pk)
+        except MarketplaceInquiry.DoesNotExist:
+            return Response({'error': 'Inquiry not found.'}, status=404)
+        listing = inquiry.content_object
+        if not listing or getattr(listing, 'owner_id', None) != request.user.id:
+            return Response({'error': 'Not allowed.'}, status=403)
+        inquiry.is_read = True
+        inquiry.save(update_fields=['is_read'])
+        return Response({'status': 'ok', 'is_read': True})

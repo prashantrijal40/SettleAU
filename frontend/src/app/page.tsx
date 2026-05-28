@@ -110,13 +110,16 @@ const matchesCategory = (listing: any, catQuery: string) => {
   
   return synonyms.some(term => {
     const lowerTerm = term.toLowerCase();
-    // For short terms like "it", enforce whole-word matching to avoid false positives (e.g. in "hospitality" or "responsibilities")
-    if (lowerTerm.length <= 2) {
+    // For short terms like "it", "pa", "van", enforce whole-word matching to avoid false positives (e.g. in "hospitality" or "relevant")
+    if (lowerTerm.length <= 3) {
       const escaped = lowerTerm.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
       const regex = new RegExp(`\\b${escaped}\\b`, 'i');
       return regex.test(title) || regex.test(desc);
     }
-    return title.includes(lowerTerm) || desc.includes(lowerTerm);
+    // For longer terms, we use left word boundary to prevent "website" matching "site"
+    const escaped = lowerTerm.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+    const regex = new RegExp(`\\b${escaped}`, 'i');
+    return regex.test(title) || regex.test(desc);
   });
 };
 

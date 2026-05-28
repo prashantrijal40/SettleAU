@@ -8,7 +8,10 @@ import Image from 'next/image';
 import DOMPurify from 'dompurify';
 import { useToast } from '../../../../context/ToastContext';
 import { useConfirm } from '../../../../context/ConfirmContext';
+import { MarketplaceListingDetail } from './_components/MarketplaceListingDetail';
 const MapComponent = dynamic(() => import('../../../../components/MapComponent'), { ssr: false });
+
+const MARKETPLACE_DETAIL_TYPES = new Set(['item', 'vehicle', 'service', 'event']);
 
 function sanitizeListingHtml(html: string | undefined): string {
     if (!html) return '';
@@ -792,10 +795,28 @@ function ListingDetailContent() {
     );
 }
 
+function RoutedListingDetail() {
+    const params = useParams();
+    const type = typeof params.type === 'string' ? params.type : '';
+    const id = String(params.id ?? '');
+
+    // The 4 new marketplace categories use the dedicated detail view —
+    // they have inquiries, not job/room-style applications.
+    if (MARKETPLACE_DETAIL_TYPES.has(type)) {
+        return (
+            <MarketplaceListingDetail
+                type={type as 'item' | 'vehicle' | 'service' | 'event'}
+                idOrSlug={id}
+            />
+        );
+    }
+    return <ListingDetailContent />;
+}
+
 export default function ListingDetail() {
     return (
         <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-gray-500 dark:text-slate-400 font-bold">Loading listing details...</div>}>
-            <ListingDetailContent />
+            <RoutedListingDetail />
         </Suspense>
     );
 }

@@ -2,11 +2,16 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { MapPin, Mail, ExternalLink, Send, ArrowUpRight } from 'lucide-react';
 
 export default function Footer() {
     const [email, setEmail] = useState('');
     const [subscribed, setSubscribed] = useState(false);
+    const pathname = usePathname();
+
+    const isAuthPage = pathname === '/login' || pathname === '/register' || pathname === '/forgot-password' || pathname === '/reset-password';
+    if (isAuthPage) return null;
 
     const handleSubscribe = (e: React.FormEvent) => {
         e.preventDefault();

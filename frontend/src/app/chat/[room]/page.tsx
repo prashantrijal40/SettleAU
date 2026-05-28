@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
-import { ChevronLeft, Send, MoreVertical, MessageSquare, ExternalLink, Trash2, Flag, Paperclip, Smile, X, Loader2, Heart, Edit2, Trash, MoreHorizontal, Check, CheckCheck, User as UserIcon, Lock } from 'lucide-react';
+import { ChevronLeft, Send, MoreVertical, MessageSquare, ExternalLink, Trash2, Flag, Paperclip, Smile, X, Loader2, Heart, Edit2, Trash, MoreHorizontal, Check, CheckCheck, User as UserIcon, Lock, Mail, Briefcase, Home, ShoppingBag, Car, Wrench, Calendar, Inbox } from 'lucide-react';
 import { useConfirm } from '../../../context/ConfirmContext';
 import EmojiPicker from 'emoji-picker-react';
 
@@ -80,7 +80,140 @@ const formatSeparatorDate = (isoString?: string) => {
     }
 };
 
+const INQUIRY_CARD_PREFIX = '[INQUIRY_CARD]';
 
+type InquiryCardData = {
+    sender_name: string;
+    listing_title: string;
+    listing_type: string;
+    contact_email: string;
+    contact_phone: string;
+    message: string;
+};
+
+const parseInquiryCard = (message: string): InquiryCardData | null => {
+    if (!message.startsWith(INQUIRY_CARD_PREFIX)) return null;
+    try {
+        return JSON.parse(message.slice(INQUIRY_CARD_PREFIX.length));
+    } catch {
+        return null;
+    }
+};
+
+const INQUIRY_TYPE_META: Record<string, {
+    label: string;
+    Icon: React.ComponentType<{ className?: string }>;
+    gradient: string;
+    badge: string;
+}> = {
+    job:     { label: 'Job',     Icon: Briefcase,   gradient: 'from-sky-500 to-blue-600',    badge: 'bg-sky-100 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300' },
+    room:    { label: 'Room',    Icon: Home,         gradient: 'from-emerald-500 to-teal-600', badge: 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' },
+    item:    { label: 'Item',    Icon: ShoppingBag,  gradient: 'from-amber-500 to-orange-600', badge: 'bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300' },
+    vehicle: { label: 'Vehicle', Icon: Car,          gradient: 'from-rose-500 to-pink-600',    badge: 'bg-rose-100 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300' },
+    service: { label: 'Service', Icon: Wrench,       gradient: 'from-violet-500 to-purple-600',badge: 'bg-violet-100 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300' },
+    event:   { label: 'Event',   Icon: Calendar,     gradient: 'from-indigo-500 to-blue-600',  badge: 'bg-indigo-100 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300' },
+};
+
+function InquiryCardBubble({ data, isMe }: { data: InquiryCardData; isMe: boolean }) {
+    const meta = INQUIRY_TYPE_META[data.listing_type] || INQUIRY_TYPE_META.job;
+    const TypeIcon = meta.Icon;
+    const initials = data.sender_name
+        .split(' ')
+        .map(w => w[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2);
+
+    return (
+        <div className={`w-full max-w-[340px] sm:max-w-[400px] rounded-2xl overflow-hidden shadow-lg border ${
+            isMe
+                ? 'border-white/20 bg-white/10 backdrop-blur-sm'
+                : 'border-slate-200/60 dark:border-slate-700/60 bg-white dark:bg-slate-900'
+        }`}>
+            {/* Header */}
+            <div className={`px-4 py-3 bg-gradient-to-r ${meta.gradient} flex items-center gap-3`}>
+                <div className="p-1.5 bg-white/20 rounded-lg backdrop-blur-sm">
+                    <Inbox className="w-4 h-4 text-white" />
+                </div>
+                <div className="flex-1 min-w-0">
+                    <p className="text-xs font-black text-white/80 uppercase tracking-wider">New Inquiry</p>
+                    <p className="text-sm font-bold text-white truncate mt-0.5">
+                        from {data.sender_name}
+                    </p>
+                </div>
+                <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-white/20 text-white backdrop-blur-sm`}>
+                    <TypeIcon className="w-3 h-3" />
+                    {meta.label}
+                </span>
+            </div>
+
+            {/* Listing Title */}
+            <div className={`px-4 py-2.5 border-b ${
+                isMe ? 'border-white/10' : 'border-slate-100 dark:border-slate-800/60'
+            }`}>
+                <p className={`text-[10px] font-bold uppercase tracking-wider mb-1 ${
+                    isMe ? 'text-white/50' : 'text-slate-400 dark:text-slate-500'
+                }`}>Regarding</p>
+                <p className={`text-sm font-bold ${
+                    isMe ? 'text-white' : 'text-slate-800 dark:text-slate-100'
+                }`}>{data.listing_title}</p>
+            </div>
+
+            {/* Inquiry Message */}
+            <div className={`px-4 py-3 border-b ${
+                isMe ? 'border-white/10' : 'border-slate-100 dark:border-slate-800/60'
+            }`}>
+                <p className={`text-[10px] font-bold uppercase tracking-wider mb-1.5 ${
+                    isMe ? 'text-white/50' : 'text-slate-400 dark:text-slate-500'
+                }`}>Message</p>
+                <div className={`rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                    isMe
+                        ? 'bg-white/10 text-white/90 border border-white/10'
+                        : 'bg-slate-50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-700/40'
+                }`}>
+                    {data.message}
+                </div>
+            </div>
+
+            {/* Contact Details */}
+            {(data.contact_email || data.contact_phone) && (
+                <div className={`px-4 py-2.5 flex flex-wrap gap-x-4 gap-y-1.5 border-b ${
+                    isMe ? 'border-white/10' : 'border-slate-100 dark:border-slate-800/60'
+                }`}>
+                    {data.contact_email && (
+                        <div className="flex items-center gap-1.5">
+                            <Mail className={`w-3 h-3 ${
+                                isMe ? 'text-white/50' : 'text-slate-400 dark:text-slate-500'
+                            }`} />
+                            <span className={`text-xs font-medium ${
+                                isMe ? 'text-white/70' : 'text-slate-500 dark:text-slate-400'
+                            }`}>{data.contact_email}</span>
+                        </div>
+                    )}
+                    {data.contact_phone && (
+                        <div className="flex items-center gap-1.5">
+                            <span className={`text-xs ${
+                                isMe ? 'text-white/50' : 'text-slate-400 dark:text-slate-500'
+                            }`}>📱</span>
+                            <span className={`text-xs font-medium ${
+                                isMe ? 'text-white/70' : 'text-slate-500 dark:text-slate-400'
+                            }`}>{data.contact_phone}</span>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Footer CTA */}
+            <div className={`px-4 py-2.5`}>
+                <p className={`text-[11px] font-semibold text-center ${
+                    isMe ? 'text-white/40' : 'text-slate-400 dark:text-slate-500'
+                }`}>
+                    💬 Reply below to start chatting
+                </p>
+            </div>
+        </div>
+    );
+}
 
 export default function ChatRoomPage() {
     return (
@@ -126,6 +259,13 @@ function ChatRoom() {
     const [myUserId, setMyUserId] = useState<number | null>(null);
     const [myProfilePicture, setMyProfilePicture] = useState<string | null>(null);
     const [isProfileLoading, setIsProfileLoading] = useState(true);
+    // Live refs of identity so the WebSocket onmessage closure (created once per
+    // connection) always reads the current values — state set after profile load
+    // would otherwise be stale inside that closure, mis-attributing my own messages.
+    const myUserIdRef = useRef<number | null>(null);
+    const mySenderNameRef = useRef<string>('User');
+    useEffect(() => { myUserIdRef.current = myUserId; }, [myUserId]);
+    useEffect(() => { mySenderNameRef.current = mySenderName; }, [mySenderName]);
     const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
     const [editingText, setEditingText] = useState('');
     const [activeMenuMessageId, setActiveMenuMessageId] = useState<number | null>(null);
@@ -147,12 +287,13 @@ function ChatRoom() {
 
     // Derive listing route from the technical room name (e.g. "job_42_user_5" -> "/listing/job/42")
     const listingRoute = (() => {
-        if (roomName.startsWith('job_') || roomName.startsWith('room_')) {
-            const type = roomName.startsWith('job_') ? 'job' : 'room';
+        const prefixes = ['job', 'room', 'item', 'vehicle', 'service', 'event'];
+        const matchedPrefix = prefixes.find(p => roomName.startsWith(p + '_'));
+        if (matchedPrefix) {
             const lastUserIdx = roomName.lastIndexOf('_user_');
             if (lastUserIdx === -1) return null;
-            const id = roomName.slice(type.length + 1, lastUserIdx);
-            return id ? `/listing/${type}/${id}` : null;
+            const id = roomName.slice(matchedPrefix.length + 1, lastUserIdx);
+            return id ? `/listing/${matchedPrefix}/${id}` : null;
         }
         return null;
     })();
@@ -317,8 +458,9 @@ function ChatRoom() {
             } else if (data.type === 'message_liked') {
                 setMessages(prev => prev.map(m => m.id === data.id ? { ...m, likes_count: data.likes_count, liked_by_users: data.liked_by_users } : m));
             } else if (data.type === 'typing_indicator') {
-                // Ignore my own echo
-                if (myUserId && data.sender_id === myUserId) return;
+                // Ignore my own echo (read live id from the ref, not the stale closure)
+                const meId = myUserIdRef.current;
+                if (meId != null && Number(data.sender_id) === Number(meId)) return;
                 if (data.is_typing) {
                     setTypingUser({ id: data.sender_id, name: data.sender || 'Someone' });
                     if (typingClearTimer.current) clearTimeout(typingClearTimer.current);
@@ -342,24 +484,33 @@ function ChatRoom() {
                 const msgData = data.type === 'chat_message' ? data : data;
                 if (msgData.message || msgData.attachment) {
                     setMessages(prev => {
-                        const exists = prev.some(m =>
-                            (m.id && m.id === msgData.id) ||
-                            (!m.id && m.message === msgData.message && m.sender === msgData.sender)
-                        );
-
-                        if (exists) {
-                            return prev.map(m =>
-                                ((m.id && m.id === msgData.id) || (!m.id && m.message === msgData.message && m.sender === msgData.sender))
-                                ? { ...m, ...msgData }
-                                : m
-                            );
+                        // Match by server id first; otherwise reconcile against a single pending
+                        // optimistic bubble (same text + sender, no id yet). Only the FIRST such
+                        // optimistic is claimed, so sending identical text twice can't collapse
+                        // into one row or spawn a duplicate.
+                        const byId = msgData.id != null && prev.some(m => m.id === msgData.id);
+                        if (byId) {
+                            return prev.map(m => (m.id === msgData.id ? { ...m, ...msgData } : m));
                         }
+                        let claimed = false;
+                        const next = prev.map(m => {
+                            if (!claimed && m.id == null && m.message === msgData.message && m.sender === msgData.sender) {
+                                claimed = true;
+                                return { ...m, ...msgData };
+                            }
+                            return m;
+                        });
+                        if (claimed) return next;
                         return [...prev, { ...msgData, timestamp: msgData.timestamp || new Date().toISOString() }];
                     });
                     markChatVisited(roomName);
 
-                    // Acknowledge delivery / read for messages from the other party
-                    if (msgData.id && msgData.sender_id && myUserId && msgData.sender_id !== myUserId) {
+                    // Acknowledge delivery / read for messages from the other party.
+                    // Read identity from the ref so it's correct even though this closure
+                    // was created before the profile finished loading.
+                    const meId = myUserIdRef.current;
+                    const isFromOther = msgData.sender_id != null && meId != null && Number(msgData.sender_id) !== Number(meId);
+                    if (msgData.id && isFromOther) {
                         try {
                             const action = isWindowFocused.current ? 'mark_read' : 'mark_delivered';
                             ws.current?.send(JSON.stringify({ action, message_ids: [msgData.id] }));
@@ -367,7 +518,7 @@ function ChatRoom() {
                     }
 
                     // The other party sent something — they aren't typing anymore
-                    if (msgData.sender_id && myUserId && msgData.sender_id !== myUserId) {
+                    if (isFromOther) {
                         setTypingUser(null);
                         if (typingClearTimer.current) clearTimeout(typingClearTimer.current);
                     }
@@ -403,14 +554,24 @@ function ChatRoom() {
             if (title) setRoomTitle(title);
             setIsTitleLoading(false);
         };
-        if (roomName.startsWith('job_')) {
-            const id = roomName.split('_')[1];
-            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/jobs/${id}/`)
-                .then(res => finishTitleLoad(res.data.title))
-                .catch(err => { console.error(err); finishTitleLoad(); });
-        } else if (roomName.startsWith('room_')) {
-            const id = roomName.split('_')[1];
-            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/rooms/${id}/`)
+        const prefixes = ['job', 'room', 'item', 'vehicle', 'service', 'event'];
+        const matchedPrefix = prefixes.find(p => roomName.startsWith(p + '_'));
+        if (matchedPrefix) {
+            const lastUserIdx = roomName.lastIndexOf('_user_');
+            const id = lastUserIdx !== -1
+                ? roomName.slice(matchedPrefix.length + 1, lastUserIdx)
+                : roomName.split('_')[1];
+
+            const endpoints: Record<string, string> = {
+                job: 'jobs',
+                room: 'rooms',
+                item: 'items',
+                vehicle: 'vehicles',
+                service: 'services',
+                event: 'events',
+            };
+            const endpoint = endpoints[matchedPrefix];
+            axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/${endpoint}/${id}/`)
                 .then(res => finishTitleLoad(res.data.title))
                 .catch(err => { console.error(err); finishTitleLoad(); });
         } else {
@@ -625,7 +786,14 @@ function ChatRoom() {
                 'sender': mySenderName
             };
             ws.current.send(JSON.stringify(newMessage));
-            setMessages(prev => [...prev, { message: input, sender: mySenderName }]);
+            // Optimistic bubble — carry my sender_id + timestamp so it renders on the
+            // right immediately and stays mine after the server echo merges in.
+            setMessages(prev => [...prev, {
+                message: input,
+                sender: mySenderName,
+                sender_id: myUserId ?? undefined,
+                timestamp: new Date().toISOString(),
+            }]);
             setInput('');
             markChatVisited(roomName);
             // Stop the typing indicator on the other side
@@ -792,8 +960,14 @@ function ChatRoom() {
                             </p>
                         </div>
                     ) : (
+                        // eslint-disable-next-line react-hooks/refs -- myUserIdRef/mySenderNameRef are read only in the WS onmessage handler and the sync effects, never in this render; the compiler over-attributes them to this large callback.
                         messages.map((msg, idx) => {
-                            const isMe = msg.sender_id ? (msg.sender_id === myUserId) : (msg.sender === mySenderName);
+                            // Prefer id-based attribution (robust to display-name changes / duplicate names),
+                            // coercing both sides to Number so a string/number mismatch can't flip the side.
+                            // Fall back to name only when we truly have no ids to compare.
+                            const isMe = (msg.sender_id != null && myUserId != null)
+                                ? Number(msg.sender_id) === Number(myUserId)
+                                : (msg.sender === mySenderName);
                             const showSeparator = idx === 0 || (msg.timestamp && messages[idx - 1].timestamp && formatSeparatorDate(msg.timestamp) !== formatSeparatorDate(messages[idx - 1].timestamp));
                             const separatorDate = msg.timestamp ? formatSeparatorDate(msg.timestamp) : 'Today';
                             const avatarGrad = getAvatarGradient(msg.sender);
@@ -955,9 +1129,13 @@ function ChatRoom() {
                                                             </button>
                                                         </div>
                                                     </div>
-                                                ) : (
+                                                ) : (() => {
+                                                    const isInquiryCard = msg.message.startsWith('[INQUIRY_CARD]');
+                                                    return (
                                                     /* Text / Image Bubble */
-                                                    <div className={`px-4 rounded-2xl shadow-sm font-medium leading-relaxed text-sm md:text-base break-words relative ${
+                                                    <div className={isInquiryCard
+                                                        ? 'relative'
+                                                        : `px-4 rounded-2xl shadow-sm font-medium leading-relaxed text-sm md:text-base break-words relative ${
                                                         msg.likes_count && msg.likes_count > 0
                                                         ? 'pt-2.5 pb-4.5 md:pt-3 md:pb-5'
                                                         : 'py-2.5 md:py-3'
@@ -975,7 +1153,13 @@ function ChatRoom() {
                                                                 />
                                                             </a>
                                                         )}
-                                                        <span>{msg.message}</span>
+                                                        {(() => {
+                                                            const inquiryData = parseInquiryCard(msg.message);
+                                                            if (inquiryData) {
+                                                                return <InquiryCardBubble data={inquiryData} isMe={isMe} />;
+                                                            }
+                                                            return <span>{msg.message}</span>;
+                                                        })()}
 
                                                         {msg.link_preview && msg.link_preview.url && (
                                                             <a
@@ -1033,7 +1217,8 @@ function ChatRoom() {
                                                             </button>
                                                         ) : null}
                                                     </div>
-                                                )}
+                                                    );
+                                                })()}
 
                                                 {/* Message Info footer — hidden while grouped, revealed on hover for a clean stream */}
                                                 <div

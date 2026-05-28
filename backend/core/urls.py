@@ -19,7 +19,15 @@ from users.social_auth import SocialLoginView
 from users.auth_views import PasswordResetRequestView, PasswordResetConfirmView, TwoFactorLoginVerifyView, Enable2FAView, Confirm2FAView, Disable2FAView, TwoFAStatusView
 from users.password_views import ChangePasswordView
 from users.chatbot_views import ChatbotView
-from listings.views import UnifiedListingView, JobViewSet, RoomViewSet, ExportListingsView, MyListingsView, MyApplicationsView, MyRoomApplicationsView, ListingApplicationsView, RoomApplicationsView, UpdateApplicationStatusView, UpdateRoomApplicationStatusView, ToggleSavedListingView, MySavedListingsView, DashboardView, ReceivedApplicationsView
+from listings.views import (
+    UnifiedListingView, JobViewSet, RoomViewSet, ExportListingsView, MyListingsView,
+    MyApplicationsView, MyRoomApplicationsView, ListingApplicationsView, RoomApplicationsView,
+    UpdateApplicationStatusView, UpdateRoomApplicationStatusView, ToggleSavedListingView,
+    MySavedListingsView, DashboardView, ReceivedApplicationsView,
+    ItemViewSet, VehicleViewSet, ServiceViewSet, EventViewSet,
+    MarketplaceBrowseView, MarketplaceCategoryCountsView,
+    MarketplaceInquiryCreateView, MyMarketplaceInquiriesView, MarketplaceInquiryMarkReadView,
+)
 from django.conf import settings
 from django.conf.urls.static import static
 
@@ -60,6 +68,10 @@ def health_check(request):
 router = DefaultRouter()
 router.register(r'jobs', JobViewSet, basename='job')
 router.register(r'rooms', RoomViewSet, basename='room')
+router.register(r'items', ItemViewSet, basename='item')
+router.register(r'vehicles', VehicleViewSet, basename='vehicle')
+router.register(r'services', ServiceViewSet, basename='service')
+router.register(r'events', EventViewSet, basename='event')
 
 urlpatterns = [
     path('', liveness, name='liveness'),
@@ -123,6 +135,13 @@ urlpatterns = [
     path('api/feed/<int:pk>/pin/', FeedPinToggleView.as_view(), name='feed-pin'),
     path('api/feed/hashtags/trending/', FeedHashtagTrendingView.as_view(), name='feed-hashtags-trending'),
     path('api/feed/categories/counts/', FeedCategoryCountsView.as_view(), name='feed-category-counts'),
+
+    # Marketplace cross-category endpoints
+    path('api/marketplace/browse/', MarketplaceBrowseView.as_view(), name='marketplace-browse'),
+    path('api/marketplace/categories/counts/', MarketplaceCategoryCountsView.as_view(), name='marketplace-category-counts'),
+    path('api/marketplace/<str:category>/<int:pk>/inquire/', MarketplaceInquiryCreateView.as_view(), name='marketplace-inquire'),
+    path('api/marketplace/inquiries/mine/', MyMarketplaceInquiriesView.as_view(), name='marketplace-my-inquiries'),
+    path('api/marketplace/inquiries/<int:pk>/read/', MarketplaceInquiryMarkReadView.as_view(), name='marketplace-inquiry-read'),
 ]
 
 # Serve media files locally only in development (S3 handles this in production)

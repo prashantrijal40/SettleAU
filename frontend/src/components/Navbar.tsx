@@ -33,6 +33,8 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
 
+  const isAuthPage = pathname === '/login' || pathname === '/register' || pathname === '/forgot-password' || pathname === '/reset-password';
+
   // Close the mobile menu automatically when the route changes
   useEffect(() => {
     setIsOpen(false);
@@ -58,6 +60,8 @@ export default function Navbar() {
         : 'text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-100/50 dark:hover:bg-slate-800/50 border border-transparent'
     }`;
   };
+
+  if (isAuthPage) return null;
 
   return (
     <>

@@ -49,7 +49,19 @@ def resolve_and_authorize_room(request, room_name):
         return None, Response({'error': 'Invalid room format'}, status=400)
 
     listing_type = technical_name[:first_under]
-    if listing_type not in ('job', 'room'):
+    
+    from listings.models import JobListing, RoomListing, ItemListing, VehicleListing, ServiceListing, EventListing
+    MODEL_MAP = {
+        'job': JobListing,
+        'room': RoomListing,
+        'item': ItemListing,
+        'vehicle': VehicleListing,
+        'service': ServiceListing,
+        'event': EventListing,
+    }
+    
+    model = MODEL_MAP.get(listing_type)
+    if not model:
         return None, Response({'error': 'Invalid room format'}, status=400)
 
     listing_id = technical_name[first_under+1:last_user_under]
@@ -58,17 +70,11 @@ def resolve_and_authorize_room(request, room_name):
     is_seeker = str(request.user.id) == str(seeker_id)
     is_owner = False
     try:
-        if listing_type == 'job':
-            if listing_id.isdigit():
-                is_owner = JobListing.objects.get(id=int(listing_id)).owner == request.user
-            else:
-                is_owner = JobListing.objects.get(slug=listing_id).owner == request.user
-        elif listing_type == 'room':
-            if listing_id.isdigit():
-                is_owner = RoomListing.objects.get(id=int(listing_id)).owner == request.user
-            else:
-                is_owner = RoomListing.objects.get(slug=listing_id).owner == request.user
-    except (ValueError, JobListing.DoesNotExist, RoomListing.DoesNotExist):
+        if listing_id.isdigit():
+            is_owner = model.objects.get(id=int(listing_id)).owner == request.user
+        else:
+            is_owner = model.objects.get(slug=listing_id).owner == request.user
+    except (ValueError, model.DoesNotExist):
         pass
 
     if not (is_seeker or is_owner or request.user.is_staff or request.user.is_superuser):
@@ -243,10 +249,21 @@ class MyChatsView(APIView):
         ).order_by().values_list('room_name', flat=True).distinct()
         
         # 2. Filter rooms to only those the user owns or is seeker in
-        my_job_ids = list(JobListing.objects.filter(owner=user).values_list('id', flat=True))
-        my_job_slugs = list(JobListing.objects.filter(owner=user).values_list('slug', flat=True))
-        my_room_ids = list(RoomListing.objects.filter(owner=user).values_list('id', flat=True))
-        my_room_slugs = list(RoomListing.objects.filter(owner=user).values_list('slug', flat=True))
+        from listings.models import JobListing, RoomListing, ItemListing, VehicleListing, ServiceListing, EventListing
+        MODEL_MAP = {
+            'job': JobListing,
+            'room': RoomListing,
+            'item': ItemListing,
+            'vehicle': VehicleListing,
+            'service': ServiceListing,
+            'event': EventListing,
+        }
+        
+        my_listings_ids = {}
+        my_listings_slugs = {}
+        for l_type, model in MODEL_MAP.items():
+            my_listings_ids[l_type] = list(model.objects.filter(owner=user).values_list('id', flat=True))
+            my_listings_slugs[l_type] = list(model.objects.filter(owner=user).values_list('slug', flat=True))
         
         final_room_names = []
         listing_info = [] # List of (type, id_or_slug)
@@ -265,10 +282,8 @@ class MyChatsView(APIView):
                 is_seeker = str(user.id) == str(s_id)
                 is_owner = False
                 
-                if l_type == 'job':
-                    is_owner = (l_id.isdigit() and int(l_id) in my_job_ids) or (l_id in my_job_slugs)
-                elif l_type == 'room':
-                    is_owner = (l_id.isdigit() and int(l_id) in my_room_ids) or (l_id in my_room_slugs)
+                if l_type in MODEL_MAP:
+                    is_owner = (l_id.isdigit() and int(l_id) in my_listings_ids[l_type]) or (l_id in my_listings_slugs[l_type])
                     
                 if is_seeker or is_owner:
                     final_room_names.append(room_name)
@@ -280,18 +295,15 @@ class MyChatsView(APIView):
             return Response([])
 
         # 3. Bulk fetch listing titles
-        job_ids = [info[1] for info in listing_info if info[0] == 'job' and info[1].isdigit()]
-        job_slugs = [info[1] for info in listing_info if info[0] == 'job' and not info[1].isdigit()]
-        room_ids = [info[1] for info in listing_info if info[0] == 'room' and info[1].isdigit()]
-        room_slugs = [info[1] for info in listing_info if info[0] == 'room' and not info[1].isdigit()]
-        
         titles_map = {}
-        for j in JobListing.objects.filter(models.Q(id__in=job_ids) | models.Q(slug__in=job_slugs)):
-            titles_map[f"job_{j.id}"] = j.title
-            if j.slug: titles_map[f"job_{j.slug}"] = j.title
-        for r in RoomListing.objects.filter(models.Q(id__in=room_ids) | models.Q(slug__in=room_slugs)):
-            titles_map[f"room_{r.id}"] = r.title
-            if r.slug: titles_map[f"room_{r.slug}"] = r.title
+        for l_type, model in MODEL_MAP.items():
+            type_ids = [info[1] for info in listing_info if info[0] == l_type and info[1].isdigit()]
+            type_slugs = [info[1] for info in listing_info if info[0] == l_type and not info[1].isdigit()]
+            if type_ids or type_slugs:
+                for item in model.objects.filter(models.Q(id__in=type_ids) | models.Q(slug__in=type_slugs)):
+                    titles_map[f"{l_type}_{item.id}"] = item.title
+                    if item.slug:
+                        titles_map[f"{l_type}_{item.slug}"] = item.title
 
         # 4. Fetch last messages in bulk using Subquery to avoid N+1
         last_msg_sq = RoomMessage.objects.filter(

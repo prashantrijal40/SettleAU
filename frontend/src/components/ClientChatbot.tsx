@@ -9,7 +9,9 @@ const Chatbot = dynamic(() => import('./Chatbot'), {
 
 export default function ClientChatbot() {
   const pathname = usePathname();
-  if (pathname?.startsWith('/chat') || pathname?.startsWith('/messages')) {
+  const isAuthPage = pathname === '/login' || pathname === '/register' || pathname === '/forgot-password' || pathname === '/reset-password';
+  
+  if (isAuthPage || pathname?.startsWith('/chat') || pathname?.startsWith('/messages')) {
     return null;
   }
   return <Chatbot />;

@@ -1,6 +1,9 @@
 from rest_framework import serializers
 from django.contrib.contenttypes.models import ContentType
-from .models import JobListing, RoomListing, ListingImage, JobApplication, RoomApplication, SavedListing
+from .models import (
+    JobListing, RoomListing, ListingImage, JobApplication, RoomApplication, SavedListing,
+    ItemListing, VehicleListing, ServiceListing, EventListing, MarketplaceInquiry,
+)
 from users.models import EmployerProfile, SeekerProfile
 from core.validators import validate_australian_phone, sanitize_html, sanitize_rich_html
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -188,3 +191,178 @@ class RoomSerializer(serializers.ModelSerializer):
         SeekerProfile.objects.get_or_create(user=user)
         validated_data['owner'] = user
         return super().create(validated_data)
+
+
+# ────────────────────────────────────────────────────────────────────────
+# Marketplace category serializers (items / vehicles / services / events)
+# ────────────────────────────────────────────────────────────────────────
+
+
+class _MarketplaceListingMixin:
+    """Shared serializer logic for the new marketplace categories.
+
+    Each subclass must set `Meta.model` and may inherit:
+      - `gallery` (via ListingImage GenericForeignKey)
+      - `is_saved` (via SavedListing GenericForeignKey)
+      - cover_image '' / 'null' / 'None' coercion to None
+      - description sanitization
+    """
+
+    def to_internal_value(self, data):
+        if 'cover_image' in data and data['cover_image'] in ['null', '', 'None']:
+            if hasattr(data, 'copy'):
+                data = data.copy()
+            data['cover_image'] = None
+        return super().to_internal_value(data)
+
+    def get_is_saved(self, obj):
+        saved_ids = self.context.get('saved_ids')
+        if saved_ids is not None:
+            return obj.id in saved_ids
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            ct = ContentType.objects.get_for_model(obj.__class__)
+            return SavedListing.objects.filter(user=request.user, content_type=ct, object_id=obj.id).exists()
+        return False
+
+    def get_gallery(self, obj):
+        if hasattr(obj, 'prefetched_images'):
+            images = obj.prefetched_images
+        else:
+            ct = ContentType.objects.get_for_model(obj.__class__)
+            images = ListingImage.objects.filter(content_type=ct, object_id=obj.id)
+        request = self.context.get('request')
+        return [request.build_absolute_uri(img.image.url) if request else img.image.url for img in images]
+
+    def validate_description(self, value):
+        return sanitize_rich_html(value) if value else value
+
+
+class ItemSerializer(_MarketplaceListingMixin, serializers.ModelSerializer):
+    owner_details = PublicUserSerializer(source='owner', read_only=True)
+    gallery = serializers.SerializerMethodField()
+    is_saved = serializers.SerializerMethodField()
+    distance = serializers.FloatField(read_only=True, required=False, allow_null=True)
+    subcategory_display = serializers.CharField(source='get_subcategory_display', read_only=True)
+    condition_display = serializers.CharField(source='get_condition_display', read_only=True)
+
+    class Meta:
+        model = ItemListing
+        fields = '__all__'
+        read_only_fields = ['owner', 'latitude', 'longitude']
+
+    def create(self, validated_data):
+        validated_data['owner'] = self.context['request'].user
+        return super().create(validated_data)
+
+
+class VehicleSerializer(_MarketplaceListingMixin, serializers.ModelSerializer):
+    owner_details = PublicUserSerializer(source='owner', read_only=True)
+    gallery = serializers.SerializerMethodField()
+    is_saved = serializers.SerializerMethodField()
+    distance = serializers.FloatField(read_only=True, required=False, allow_null=True)
+    subcategory_display = serializers.CharField(source='get_subcategory_display', read_only=True)
+    transmission_display = serializers.CharField(source='get_transmission_display', read_only=True)
+    fuel_display = serializers.CharField(source='get_fuel_display', read_only=True)
+    condition_display = serializers.CharField(source='get_condition_display', read_only=True)
+
+    class Meta:
+        model = VehicleListing
+        fields = '__all__'
+        read_only_fields = ['owner', 'latitude', 'longitude']
+
+    def create(self, validated_data):
+        validated_data['owner'] = self.context['request'].user
+        return super().create(validated_data)
+
+
+class ServiceSerializer(_MarketplaceListingMixin, serializers.ModelSerializer):
+    owner_details = PublicUserSerializer(source='owner', read_only=True)
+    gallery = serializers.SerializerMethodField()
+    is_saved = serializers.SerializerMethodField()
+    distance = serializers.FloatField(read_only=True, required=False, allow_null=True)
+    subcategory_display = serializers.CharField(source='get_subcategory_display', read_only=True)
+    rate_type_display = serializers.CharField(source='get_rate_type_display', read_only=True)
+
+    class Meta:
+        model = ServiceListing
+        fields = '__all__'
+        read_only_fields = ['owner', 'latitude', 'longitude']
+
+    def create(self, validated_data):
+        validated_data['owner'] = self.context['request'].user
+        return super().create(validated_data)
+
+
+class EventSerializer(_MarketplaceListingMixin, serializers.ModelSerializer):
+    owner_details = PublicUserSerializer(source='owner', read_only=True)
+    gallery = serializers.SerializerMethodField()
+    is_saved = serializers.SerializerMethodField()
+    distance = serializers.FloatField(read_only=True, required=False, allow_null=True)
+    subcategory_display = serializers.CharField(source='get_subcategory_display', read_only=True)
+
+    class Meta:
+        model = EventListing
+        fields = '__all__'
+        read_only_fields = ['owner', 'latitude', 'longitude']
+
+    def validate_starts_at(self, value):
+        from django.utils import timezone
+        from datetime import timedelta
+        if value and value < timezone.now() - timedelta(hours=1):
+            raise serializers.ValidationError('Event start time cannot be in the past.')
+        return value
+
+    def validate(self, attrs):
+        starts = attrs.get('starts_at')
+        ends = attrs.get('ends_at')
+        if starts and ends and ends < starts:
+            raise serializers.ValidationError({'ends_at': 'End time must be after start time.'})
+        if not attrs.get('is_free') and attrs.get('price') in (None, ''):
+            raise serializers.ValidationError({'price': 'Price is required when the event is not free.'})
+        return super().validate(attrs)
+
+    def create(self, validated_data):
+        validated_data['owner'] = self.context['request'].user
+        return super().create(validated_data)
+
+
+class MarketplaceInquirySerializer(serializers.ModelSerializer):
+    """One-shot inquiry sent to a listing owner."""
+    sender_email = serializers.ReadOnlyField(source='sender.email')
+    sender_display_name = serializers.ReadOnlyField(source='sender.display_name')
+    listing_type = serializers.SerializerMethodField()
+    listing_title = serializers.SerializerMethodField()
+
+    class Meta:
+        model = MarketplaceInquiry
+        fields = [
+            'id', 'content_type', 'object_id', 'sender', 'sender_email', 'sender_display_name',
+            'sender_name', 'contact_email', 'contact_phone', 'message', 'is_read', 'created_at',
+            'listing_type', 'listing_title',
+        ]
+        read_only_fields = ['id', 'sender', 'sender_email', 'sender_display_name', 'is_read', 'created_at']
+
+    def get_listing_type(self, obj):
+        ct = obj.content_type
+        return ct.model if ct else None
+
+    def get_listing_title(self, obj):
+        target = obj.content_object
+        return getattr(target, 'title', None)
+
+    def validate_phone(self, value):
+        if not value:
+            return value
+        try:
+            validate_australian_phone(value)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(e.message)
+        return value
+
+    def validate_message(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError('Message is required.')
+        if len(value) > 2000:
+            raise serializers.ValidationError('Message cannot exceed 2000 characters.')
+        return sanitize_html(value)

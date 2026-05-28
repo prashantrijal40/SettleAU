@@ -6,7 +6,7 @@ import { useProfile } from '../../hooks/useProfile';
 import { useChats } from '../../hooks/useChats';
 import {
     MessageCircle, Briefcase, Home, Layers, Search, X,
-    CheckCheck, Clock, Inbox
+    CheckCheck, Clock, Inbox, Lock, ArrowRight
 } from 'lucide-react';
 
 // ─── Skeleton Card ────────────────────────────────────────────────────────────
@@ -99,15 +99,12 @@ export default function MessagesPage() {
     };
 
     useEffect(() => {
-        if (!isLoggedIn && !profileLoading) {
-            router.push('/login');
-            return;
-        }
+        if (!isLoggedIn) return;
         try {
             const raw = localStorage.getItem('settleau_chat_visits');
             if (raw) setChatVisits(JSON.parse(raw));
         } catch {}
-    }, [isLoggedIn, profileLoading, router]);
+    }, [isLoggedIn]);
 
     useEffect(() => {
         const style = document.createElement('style');
@@ -166,6 +163,62 @@ export default function MessagesPage() {
                     </div>
                     <div className="space-y-3">
                         {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    if (!isLoggedIn && !profileLoading) {
+        return (
+            <div className="min-h-full bg-gray-50/50 dark:bg-slate-950 py-12 md:py-20 px-4 font-sans flex justify-center items-center">
+                <div className="w-full max-w-md bg-white/95 dark:bg-slate-900/90 backdrop-blur-md rounded-3xl border border-gray-100/80 dark:border-slate-800/80 shadow-2xl p-8 text-center space-y-6 flex flex-col items-center">
+                    
+                    {/* Animated visual badge */}
+                    <div className="relative w-20 h-20 flex items-center justify-center">
+                        <div className="absolute inset-0 rounded-3xl bg-indigo-100 dark:bg-indigo-500/15 animate-pulse opacity-60" />
+                        <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                            <MessageCircle className="w-8 h-8" />
+                        </div>
+                        {/* Lock Overlay */}
+                        <div className="absolute -bottom-1 -right-1 w-7 h-7 bg-amber-500 rounded-full flex items-center justify-center text-white border-2 border-white dark:border-slate-900 shadow-md">
+                            <Lock className="w-3.5 h-3.5" />
+                        </div>
+                    </div>
+
+                    {/* Text content */}
+                    <div className="space-y-2">
+                        <h2 className="text-2xl font-black text-gray-900 dark:text-slate-100">Sign in to chat</h2>
+                        <p className="text-sm text-gray-500 dark:text-slate-400 font-semibold leading-relaxed max-w-xs mx-auto">
+                            Log in to your SettleAU account to view your conversations, reply to inquiries, and start chatting.
+                        </p>
+                    </div>
+
+                    {/* Action buttons */}
+                    <div className="w-full space-y-3 pt-2">
+                        <Link
+                            href="/login?redirect=/messages"
+                            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3.5 px-4 rounded-2xl transition-all duration-200 shadow-lg shadow-indigo-600/20 hover:shadow-xl hover:shadow-indigo-600/30 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] flex items-center justify-center gap-2 group cursor-pointer"
+                        >
+                            Sign In
+                            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                        </Link>
+                        <Link
+                            href="/register"
+                            className="w-full bg-slate-50 dark:bg-slate-900/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 font-bold py-3.5 px-4 rounded-2xl transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] flex items-center justify-center cursor-pointer"
+                        >
+                            Create a Free Account
+                        </Link>
+                    </div>
+
+                    {/* Back to Home Link */}
+                    <div className="pt-2">
+                        <Link
+                            href="/"
+                            className="text-xs font-bold text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                        >
+                            Back to Home
+                        </Link>
                     </div>
                 </div>
             </div>
@@ -305,7 +358,8 @@ export default function MessagesPage() {
                                     const isJob = chat.room_name?.startsWith('job_');
                                     const fromMe = chat.sender && profile?.display_name && chat.sender === profile.display_name;
                                     const senderName = fromMe ? 'You' : chat.sender;
-                                    const preview = chat.last_message || 'Start chatting…';
+                                    const previewRaw = chat.last_message || 'Start chatting…';
+                                    const preview = previewRaw.startsWith('[INQUIRY_CARD]') ? 'Sent an inquiry' : previewRaw;
 
                                     return (
                                         <Link

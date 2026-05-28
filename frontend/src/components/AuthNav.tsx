@@ -45,6 +45,13 @@ const getNotificationMetadata = (msg: string) => {
             label: 'Verified'
         };
     }
+    if (text.includes('inquiry')) {
+        return {
+            icon: <Mail className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />,
+            bg: 'bg-cyan-50 dark:bg-cyan-950/30 border border-cyan-100/50 dark:border-cyan-900/30',
+            label: 'Inquiry'
+        };
+    }
     return {
         icon: <Bell className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />,
         bg: 'bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-100/50 dark:border-indigo-900/30',
@@ -158,6 +165,9 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                     },
                     ...prev
                 ]);
+                if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('notification-received', { detail: data }));
+                }
             }
         };
 
@@ -297,7 +307,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                                 {getRelativeTime(n.created_at)}
                                             </span>
                                         </div>
-                                        <p className="text-xs text-slate-700 dark:text-slate-250 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors leading-relaxed font-medium break-words">
+                                        <p className="text-xs text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors leading-relaxed font-medium break-words">
                                             {n.message}
                                         </p>
                                     </div>

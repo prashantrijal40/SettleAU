@@ -152,3 +152,185 @@ class SavedListing(models.Model):
         unique_together = ('user', 'content_type', 'object_id')
 
 
+# ────────────────────────────────────────────────────────────────────────
+# Marketplace expansion: Items / Vehicles / Services / Events
+# All inherit BaseListing → reuse slug, geocode, owner, cover_image, location.
+# Images via GenericRelation('ListingImage') so the existing gallery model works.
+# Saving via SavedListing GenericForeignKey works out-of-the-box.
+# ────────────────────────────────────────────────────────────────────────
+
+class ItemListing(BaseListing):
+    """Goods for sale — furniture, electronics, household items, books, etc."""
+    CONDITION_CHOICES = [
+        ('NW', 'New'),
+        ('LN', 'Like new'),
+        ('US', 'Used — good'),
+        ('FR', 'For repair / parts'),
+    ]
+    SUBCATEGORY_CHOICES = [
+        ('FN', 'Furniture'),
+        ('EL', 'Electronics'),
+        ('KT', 'Kitchen & appliances'),
+        ('CL', 'Clothing'),
+        ('BK', 'Books & media'),
+        ('SP', 'Sports & outdoors'),
+        ('BB', 'Baby & kids'),
+        ('GD', 'Garden & DIY'),
+        ('OT', 'Other'),
+    ]
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    condition = models.CharField(max_length=2, choices=CONDITION_CHOICES, default='US', db_index=True)
+    subcategory = models.CharField(max_length=2, choices=SUBCATEGORY_CHOICES, default='OT', db_index=True)
+    is_negotiable = models.BooleanField(default=False)
+    is_free = models.BooleanField(default=False, db_index=True)
+    images = GenericRelation('ListingImage', object_id_field='object_id', content_type_field='content_type')
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['subcategory', '-created_at']),
+            models.Index(fields=['is_active', '-created_at']),
+        ]
+
+
+class VehicleListing(BaseListing):
+    """Cars, motorcycles, scooters, bicycles for sale."""
+    SUBCATEGORY_CHOICES = [
+        ('CR', 'Car'),
+        ('MC', 'Motorcycle'),
+        ('SC', 'Scooter'),
+        ('BC', 'Bicycle'),
+        ('OT', 'Other'),
+    ]
+    TRANSMISSION_CHOICES = [
+        ('MN', 'Manual'),
+        ('AT', 'Automatic'),
+        ('NA', 'N/A'),
+    ]
+    FUEL_CHOICES = [
+        ('PT', 'Petrol'),
+        ('DS', 'Diesel'),
+        ('EV', 'Electric'),
+        ('HB', 'Hybrid'),
+        ('NA', 'N/A'),
+    ]
+    CONDITION_CHOICES = [
+        ('NW', 'New'),
+        ('UE', 'Used — excellent'),
+        ('UG', 'Used — good'),
+        ('UF', 'Used — fair'),
+        ('FR', 'For repair / parts'),
+    ]
+    price = models.DecimalField(max_digits=12, decimal_places=2)
+    subcategory = models.CharField(max_length=2, choices=SUBCATEGORY_CHOICES, default='CR', db_index=True)
+    make = models.CharField(max_length=64, blank=True, default='')
+    model = models.CharField(max_length=64, blank=True, default='')
+    year = models.PositiveIntegerField(blank=True, null=True)
+    kms = models.PositiveIntegerField(blank=True, null=True, help_text='Odometer reading in km')
+    transmission = models.CharField(max_length=2, choices=TRANSMISSION_CHOICES, default='NA')
+    fuel = models.CharField(max_length=2, choices=FUEL_CHOICES, default='NA')
+    rego_expiry = models.DateField(blank=True, null=True)
+    condition = models.CharField(max_length=2, choices=CONDITION_CHOICES, default='UG', db_index=True)
+    is_negotiable = models.BooleanField(default=False)
+    images = GenericRelation('ListingImage', object_id_field='object_id', content_type_field='content_type')
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['subcategory', '-created_at']),
+            models.Index(fields=['is_active', '-created_at']),
+        ]
+
+
+class ServiceListing(BaseListing):
+    """Services offered by community members — tutoring, photography, beauty, handyman, etc."""
+    SUBCATEGORY_CHOICES = [
+        ('TU', 'Tutoring & education'),
+        ('PH', 'Photography & video'),
+        ('BT', 'Beauty & wellness'),
+        ('HM', 'Handyman & repairs'),
+        ('CL', 'Cleaning'),
+        ('MV', 'Moving & delivery'),
+        ('LE', 'Legal & migration'),
+        ('FN', 'Finance & accounting'),
+        ('CC', 'Childcare & pets'),
+        ('IT', 'IT & tech'),
+        ('OT', 'Other'),
+    ]
+    RATE_TYPE_CHOICES = [
+        ('HR', 'Per hour'),
+        ('FX', 'Fixed price'),
+        ('QT', 'Get a quote'),
+    ]
+    subcategory = models.CharField(max_length=2, choices=SUBCATEGORY_CHOICES, default='OT', db_index=True)
+    rate_type = models.CharField(max_length=2, choices=RATE_TYPE_CHOICES, default='HR', db_index=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True,
+                                help_text='Leave blank for quote-based pricing')
+    availability = models.CharField(max_length=255, blank=True, default='',
+                                    help_text='e.g. "Weekday evenings", "Weekends only"')
+    service_area = models.CharField(max_length=255, blank=True, default='',
+                                    help_text='e.g. "Sydney CBD + 10km", "Online"')
+    images = GenericRelation('ListingImage', object_id_field='object_id', content_type_field='content_type')
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['subcategory', '-created_at']),
+            models.Index(fields=['is_active', '-created_at']),
+        ]
+
+
+class EventListing(BaseListing):
+    """Community events — meetups, language exchange, cultural gatherings, etc."""
+    SUBCATEGORY_CHOICES = [
+        ('MU', 'Meetup'),
+        ('LG', 'Language exchange'),
+        ('SP', 'Sports & fitness'),
+        ('CU', 'Cultural & arts'),
+        ('PR', 'Professional & networking'),
+        ('VL', 'Volunteer'),
+        ('OT', 'Other'),
+    ]
+    subcategory = models.CharField(max_length=2, choices=SUBCATEGORY_CHOICES, default='MU', db_index=True)
+    starts_at = models.DateTimeField(db_index=True)
+    ends_at = models.DateTimeField(blank=True, null=True)
+    capacity = models.PositiveIntegerField(blank=True, null=True,
+                                            help_text='Leave blank for unlimited')
+    is_free = models.BooleanField(default=True, db_index=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True,
+                                help_text='Required if not free')
+    rsvp_url = models.URLField(blank=True, default='', help_text='Optional external RSVP / ticket link')
+    images = GenericRelation('ListingImage', object_id_field='object_id', content_type_field='content_type')
+
+    class Meta:
+        ordering = ['starts_at']
+        indexes = [
+            models.Index(fields=['subcategory', 'starts_at']),
+            models.Index(fields=['is_active', 'starts_at']),
+        ]
+
+
+class MarketplaceInquiry(models.Model):
+    """One-shot inquiry message a buyer sends to a listing owner. Generic across all categories."""
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    object_id = models.PositiveIntegerField()
+    content_object = GenericForeignKey('content_type', 'object_id')
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True,
+                                related_name='marketplace_inquiries_sent')
+    sender_name = models.CharField(max_length=120, blank=True, default='',
+                                    help_text='Used when the sender is not authenticated')
+    contact_email = models.EmailField()
+    contact_phone = models.CharField(max_length=32, blank=True, default='')
+    message = models.TextField(max_length=2000)
+    is_read = models.BooleanField(default=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['content_type', 'object_id', '-created_at']),
+        ]
+
+    def __str__(self):
+        target = self.content_object
+        return f"Inquiry from {self.contact_email} → {target}"
