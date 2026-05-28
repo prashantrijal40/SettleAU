@@ -55,7 +55,14 @@ export default function ListingCard({
     };
 
     const jobTypeMap: Record<string, string> = { FT: 'Full-time', PT: 'Part-time', CT: 'Contract', CS: 'Casual' };
-    const roomTypeMap: Record<string, string> = { ST: 'Studio', SH: 'Shared', PR: 'Private Room' };
+    const roomTypeMap: Record<string, string> = {
+        ST: 'Studio',
+        SH: 'Shared',
+        PR: 'Private Room',
+        UN: 'Unit',
+        AP: 'Apartment',
+        HO: 'House'
+    };
 
     const stripHtml = (html: string): string => {
         if (!html) return "";

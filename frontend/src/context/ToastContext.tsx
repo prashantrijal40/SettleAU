@@ -37,28 +37,40 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         switch (type) {
             case 'success':
                 return {
-                    icon: <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />,
-                    bg: 'bg-white/95 dark:bg-slate-900/95 border-emerald-500/20 shadow-emerald-500/5',
-                    border: 'border-l-4 border-l-emerald-500'
+                    icon: (
+                        <div className="p-1.5 bg-emerald-100/60 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border border-emerald-200/40 dark:border-emerald-900/30 rounded-xl shrink-0 flex items-center justify-center mt-0.5">
+                            <CheckCircle2 className="w-4 h-4" />
+                        </div>
+                    ),
+                    bg: 'bg-emerald-50/95 dark:bg-slate-950/95 border border-emerald-100/60 dark:border-emerald-900/30 text-emerald-900 dark:text-slate-100 shadow-[0_10px_30px_-10px_rgba(16,185,129,0.12)]',
                 };
             case 'error':
                 return {
-                    icon: <XCircle className="w-5 h-5 text-rose-600 dark:text-rose-400" />,
-                    bg: 'bg-white/95 dark:bg-slate-900/95 border-rose-500/20 shadow-rose-500/5',
-                    border: 'border-l-4 border-l-rose-500'
+                    icon: (
+                        <div className="p-1.5 bg-rose-100/60 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200/40 dark:border-rose-900/30 rounded-xl shrink-0 flex items-center justify-center mt-0.5">
+                            <XCircle className="w-4 h-4" />
+                        </div>
+                    ),
+                    bg: 'bg-rose-50/95 dark:bg-slate-950/95 border border-rose-100/60 dark:border-rose-900/30 text-rose-900 dark:text-slate-100 shadow-[0_10px_30px_-10px_rgba(244,63,94,0.12)]',
                 };
             case 'warning':
                 return {
-                    icon: <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400" />,
-                    bg: 'bg-white/95 dark:bg-slate-900/95 border-amber-500/20 shadow-amber-500/5',
-                    border: 'border-l-4 border-l-amber-500'
+                    icon: (
+                        <div className="p-1.5 bg-amber-100/60 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 border border-amber-200/40 dark:border-amber-900/30 rounded-xl shrink-0 flex items-center justify-center mt-0.5">
+                            <AlertCircle className="w-4 h-4" />
+                        </div>
+                    ),
+                    bg: 'bg-amber-50/95 dark:bg-slate-950/95 border border-amber-100/60 dark:border-amber-900/30 text-amber-900 dark:text-slate-100 shadow-[0_10px_30px_-10px_rgba(245,158,11,0.12)]',
                 };
             case 'info':
             default:
                 return {
-                    icon: <Info className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />,
-                    bg: 'bg-white/95 dark:bg-slate-900/95 border-indigo-500/20 shadow-indigo-500/5',
-                    border: 'border-l-4 border-l-indigo-500'
+                    icon: (
+                        <div className="p-1.5 bg-indigo-100/60 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 border border-indigo-200/40 dark:border-indigo-900/30 rounded-xl shrink-0 flex items-center justify-center mt-0.5">
+                            <Info className="w-4 h-4" />
+                        </div>
+                    ),
+                    bg: 'bg-indigo-50/95 dark:bg-slate-950/95 border border-indigo-100/60 dark:border-indigo-900/30 text-indigo-900 dark:text-slate-100 shadow-[0_10px_30px_-10px_rgba(99,102,241,0.12)]',
                 };
         }
     };
@@ -67,23 +79,36 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         <ToastContext.Provider value={{ showToast }}>
             {children}
             <div className="fixed top-24 right-4 z-[99999] flex flex-col gap-3 w-full max-w-sm pointer-events-none">
+                {/* CSS progress bar animations */}
+                <style>{`
+                    @keyframes toastProgress {
+                        from { width: 100%; }
+                        to { width: 0%; }
+                    }
+                `}</style>
                 {toasts.map(toast => {
                     const styles = getToastStyles(toast.type);
                     return (
                         <div
                             key={toast.id}
-                            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-2xl backdrop-blur-md transition-all duration-300 transform translate-x-0 animate-in slide-in-from-right-10 fade-in duration-300 ${styles.bg} ${styles.border}`}
+                            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-2xl shadow-xl backdrop-blur-md transition-all duration-300 transform translate-x-0 animate-in slide-in-from-right-10 fade-in duration-300 relative overflow-hidden ${styles.bg}`}
                         >
-                            <div className="shrink-0 mt-0.5">{styles.icon}</div>
-                            <div className="flex-grow text-sm font-semibold text-gray-800 dark:text-slate-200 pr-2 leading-relaxed">
+                            <div className="shrink-0">{styles.icon}</div>
+                            <div className="flex-grow text-sm font-semibold pr-2 leading-relaxed mt-1">
                                 {toast.message}
                             </div>
                             <button
                                 onClick={() => removeToast(toast.id)}
-                                className="shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 p-0.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800/80 transition-colors"
+                                className="shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 p-0.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors mt-0.5"
                             >
                                 <X className="w-4 h-4" />
                             </button>
+                            <div 
+                                className="absolute bottom-0 left-0 h-[3px] bg-current opacity-20"
+                                style={{
+                                    animation: `toastProgress ${toast.duration || 3000}ms linear forwards`
+                                }}
+                            />
                         </div>
                     );
                 })}

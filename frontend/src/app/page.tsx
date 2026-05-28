@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import Hero from '../components/Hero';
 import LocationBanner from '../components/LocationBanner';
 import { useListings } from '../hooks/useListings';
-import { Search, MessageSquare, ShieldCheck } from 'lucide-react';
+import { Search, MessageSquare, ShieldCheck, X, MapPin } from 'lucide-react';
 
 const ListingCard = dynamic(() => import('../components/ListingCard'), {
   loading: () => <div className="h-64 bg-gray-100 rounded-2xl animate-pulse"></div>,
@@ -15,6 +15,110 @@ const ListingMap = dynamic(() => import('../components/ListingMap'), {
   loading: () => <div className="h-96 bg-gray-100 rounded-2xl animate-pulse"></div>,
   ssr: false
 });
+
+const CATEGORY_EXPANSIONS: Record<string, string[]> = {
+  // Jobs Categories
+  hospitality: [
+    'hospitality', 'chef', 'cook', 'waiter', 'waitress', 'bartender', 
+    'barista', 'kitchen', 'hotel', 'receptionist', 'restaurant', 
+    'cafe', 'catering', 'server', 'runner', 'bar staff', 'food & beverage'
+  ],
+  construction: [
+    'construction', 'builder', 'carpenter', 'mason', 'plumber', 
+    'electrician', 'welder', 'laborer', 'labourer', 'scaffolder', 
+    'painter', 'site supervisor', 'handyman', 'concreter', 'apprentice'
+  ],
+  retail: [
+    'retail', 'sales', 'cashier', 'customer service', 'clerk', 
+    'store assistant', 'supermarket', 'shop', 'merchandiser', 
+    'checkout', 'retail assistant', 'stocker'
+  ],
+  tech: [
+    'tech', 'it', 'software', 'developer', 'engineer', 'programmer', 
+    'designer', 'support', 'admin', 'system', 'network', 'helpdesk', 
+    'web', 'frontend', 'backend', 'fullstack', 'data analyst'
+  ],
+  healthcare: [
+    'healthcare', 'nurse', 'nursing', 'aged care', 'disability support', 
+    'caregiver', 'childcare', 'nanny', 'au pair', 'personal care assistant', 
+    'pca', 'support worker', 'medical', 'carer', 'occupational therapist'
+  ],
+  farming: [
+    'farming', 'farm hand', 'fruit picking', 'harvest', 'packing shed', 
+    'regional work', '88 days', 'visa extension', 'horticulture', 'agriculture', 
+    'tractor driver', 'station hand', 'picker', 'packer'
+  ],
+  admin: [
+    'admin', 'administrator', 'receptionist', 'data entry', 'assistant', 
+    'clerk', 'office support', 'secretary', 'personal assistant', 'pa', 
+    'document controller', 'customer support'
+  ],
+  education: [
+    'education', 'tutor', 'tutoring', 'teacher', 'instructor', 'lecturer', 
+    'childcare educator', 'trainer', 'coaching', 'mentor'
+  ],
+  professional: [
+    'professional', 'accountant', 'bookkeeper', 'marketing', 'sales manager', 
+    'recruiter', 'hr', 'consultant', 'analyst', 'finance', 'project manager'
+  ],
+  logistics: [
+    'logistics', 'driver', 'delivery', 'courier', 'warehouse', 
+    'forklift', 'storeperson', 'packer', 'shipping', 'freight', 
+    'truck', 'van', 'loader', 'dispatcher'
+  ],
+  cleaning: [
+    'cleaning', 'cleaner', 'housekeeping', 'janitor', 'sweeper', 
+    'laundry', 'domestic helper', 'car wash', 'commercial cleaner', 'maid'
+  ],
+
+  // Accommodation/Rooms Categories
+  private: [
+    'private', 'own room', 'single room', 'master bedroom', 
+    'ensuite', 'private bedroom', 'individual room'
+  ],
+  studio: [
+    'studio', '1 bedroom', '1bed', 'granny flat', 'bedsitter', 'loft', '1-bed'
+  ],
+  shared: [
+    'shared', 'sharehouse', 'flatmate', 'roommate', 'sublet', 
+    'boarder', 'share house', 'co-living'
+  ],
+  apartment: [
+    'apartment', 'unit', 'flat', 'condo', 'highrise', 'high-rise'
+  ],
+  homestay: [
+    'homestay', 'host family', 'board', 'student housing', 'lodging'
+  ],
+  property: [
+    'property', 'entire house', 'townhouse', 'terrace', 'villa', 
+    'lease', 'whole house', 'entire unit'
+  ],
+  student: [
+    'student housing', 'pbsa', 'student accommodation', 'campus', 
+    'unilodge', 'scape', 'university residence'
+  ],
+  shortterm: [
+    'short term', 'sublet', 'temporary', 'weekly rent', 
+    'holiday rental', 'backpackers', 'hostel'
+  ]
+};
+
+const matchesCategory = (listing: any, catQuery: string) => {
+  const synonyms = CATEGORY_EXPANSIONS[catQuery.toLowerCase()] || [catQuery];
+  const title = listing.title.toLowerCase();
+  const desc = listing.description.toLowerCase();
+  
+  return synonyms.some(term => {
+    const lowerTerm = term.toLowerCase();
+    // For short terms like "it", enforce whole-word matching to avoid false positives (e.g. in "hospitality" or "responsibilities")
+    if (lowerTerm.length <= 2) {
+      const escaped = lowerTerm.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+      const regex = new RegExp(`\\b${escaped}\\b`, 'i');
+      return regex.test(title) || regex.test(desc);
+    }
+    return title.includes(lowerTerm) || desc.includes(lowerTerm);
+  });
+};
 
 export default function Home() {
   const [filteredListings, setFilteredListings] = useState<any[]>([]);
@@ -27,6 +131,7 @@ export default function Home() {
   const [locationReady, setLocationReady] = useState(false);
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const hasHandledInitialScroll = useRef(false);
   const listingsRef = useRef<HTMLDivElement>(null);
 
@@ -72,8 +177,13 @@ export default function Home() {
         l.description.toLowerCase().includes(currentQuery.toLowerCase())
       );
     }
+    if (selectedCategories.length > 0) {
+      filtered = filtered.filter((l: any) =>
+        selectedCategories.some((catQuery) => matchesCategory(l, catQuery))
+      );
+    }
     setFilteredListings(filtered);
-  }, [listings, currentType, currentQuery]);
+  }, [listings, currentType, currentQuery, selectedCategories]);
   
   // Restore scroll position only on the FIRST listings load (initial mount or back-nav).
   // Filter/type/location changes refetch listings but should NOT yank the user to the top.
@@ -114,11 +224,13 @@ export default function Home() {
             localStorage.removeItem('user_geolocation');
             localStorage.removeItem('user_geolocation_lat');
             localStorage.removeItem('user_geolocation_lon');
+            localStorage.removeItem('location_banner_dismissed');
         }
     }
     
     if (type !== currentType) {
         setActiveFilter('ALL');
+        setSelectedCategories([]);
     }
 
     if (query || location) {
@@ -139,9 +251,16 @@ export default function Home() {
         : 'text-gray-500 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-200 hover:bg-gray-200/50 dark:hover:bg-slate-700/50'
     }`;
 
+  const getCategoryCount = (catQuery: string) => {
+    if (!listings) return 0;
+    return listings.filter((l: any) => 
+      l.type === currentType && matchesCategory(l, catQuery)
+    ).length;
+  };
+
   return (
     <>
-      <LocationBanner onLocationDetected={handleLocationDetected} />
+      <LocationBanner onLocationDetected={handleLocationDetected} currentLocation={currentLocation} />
       <main className="min-h-screen bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-slate-100 font-sans pb-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
           <Hero 
@@ -216,23 +335,29 @@ export default function Home() {
               </>
           )}
 
-          <div ref={listingsRef} className="flex flex-col lg:flex-row justify-between items-center lg:items-center mb-8 md:mb-10 gap-6 text-center lg:text-left">
-              <h2 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-slate-100 tracking-tight w-full lg:w-auto">
-                  {currentType === 'job' ? 'Latest Jobs' : 'Available Rooms'}
-                  {currentLocation && (
-                    <span className="text-base md:text-lg font-semibold text-indigo-500 dark:text-indigo-300 ml-2 md:ml-3">
-                      near {currentLocation.split(',')[0]}
-                    </span>
-                  )}
-              </h2>
+          <div ref={listingsRef} className="flex flex-col gap-6 mb-8 md:mb-10">
+              {/* Row 1: Title + Location Badge & Grid/Map View Mode Toggle */}
+              <div className="flex flex-col md:flex-row justify-between items-center md:items-center gap-4 text-center md:text-left">
+                  <h2 className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 text-2xl md:text-3xl font-black text-gray-900 dark:text-slate-100 tracking-tight">
+                      <span>{currentType === 'job' ? 'Latest Jobs' : 'Available Rooms'}</span>
+                      {currentLocation && (
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs md:text-sm font-bold bg-indigo-50/90 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300 border border-indigo-100/50 dark:border-indigo-900/40 shadow-xs backdrop-blur-xs select-none">
+                          <MapPin className="w-3.5 h-3.5" />
+                          {currentLocation.split(',')[0]}
+                        </span>
+                      )}
+                  </h2>
 
-              <div className="flex flex-col sm:flex-row items-center sm:items-center gap-4 w-full lg:w-auto justify-center lg:justify-end">
-                  {/* View Toggles */}
-                  <div className="flex bg-gray-100 dark:bg-slate-800 p-1 rounded-full shadow-inner border border-gray-200/50 dark:border-slate-700/50">
+                  {/* Grid/Map Toggle */}
+                  <div className="flex bg-gray-100 dark:bg-slate-800 p-1 rounded-full shadow-inner border border-gray-200/50 dark:border-slate-700/50 shrink-0">
                       <button onClick={() => setViewMode('grid')} className={filterBtn(viewMode === 'grid')}>Grid</button>
                       <button onClick={() => setViewMode('map')} className={filterBtn(viewMode === 'map')}>Map</button>
                   </div>
-                  <div className="flex bg-gray-100/80 dark:bg-slate-800/80 p-1.5 rounded-2xl md:rounded-full overflow-x-auto no-scrollbar shadow-inner border border-gray-200/50 dark:border-slate-700/50 w-full lg:w-auto justify-start md:justify-center">
+              </div>
+
+              {/* Row 2: Sub-Filters Pill Track (Centered/Responsive) */}
+              <div className="flex justify-start md:justify-center w-full">
+                  <div className="flex bg-gray-100/80 dark:bg-slate-800/80 p-1.5 rounded-2xl md:rounded-full overflow-x-auto no-scrollbar shadow-inner border border-gray-200/50 dark:border-slate-700/50 w-full md:w-auto">
                       <div className="flex gap-1 justify-start md:justify-center w-full md:w-auto">
                         <button onClick={() => setActiveFilter('ALL')} className={filterBtn(activeFilter === 'ALL')}>All</button>
                         {currentType === 'job' ? (
@@ -247,6 +372,9 @@ export default function Home() {
                                 <button onClick={() => setActiveFilter('ST')} className={filterBtn(activeFilter === 'ST')}>Studio</button>
                                 <button onClick={() => setActiveFilter('PR')} className={filterBtn(activeFilter === 'PR')}>Private Room</button>
                                 <button onClick={() => setActiveFilter('SH')} className={filterBtn(activeFilter === 'SH')}>Shared</button>
+                                <button onClick={() => setActiveFilter('UN')} className={filterBtn(activeFilter === 'UN')}>Unit</button>
+                                <button onClick={() => setActiveFilter('AP')} className={filterBtn(activeFilter === 'AP')}>Apartment</button>
+                                <button onClick={() => setActiveFilter('HO')} className={filterBtn(activeFilter === 'HO')}>House</button>
                             </>
                         )}
                       </div>
@@ -255,46 +383,78 @@ export default function Home() {
           </div>
 
           {/* Horizontal Scrolling Quick Filter Category Pills */}
-          <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-6 pt-2 mb-4 scroll-smooth">
-              {(currentType === 'job' 
-                ? [
-                    { label: 'Hospitality', query: 'hospitality', emoji: '🍔' },
-                    { label: 'Construction', query: 'construction', emoji: '🏗️' },
-                    { label: 'Retail', query: 'retail', emoji: '📦' },
-                    { label: 'IT & Tech', query: 'tech', emoji: '💻' },
-                    { label: 'Logistics', query: 'logistics', emoji: '🚛' },
-                    { label: 'Cleaning', query: 'cleaning', emoji: '🧹' }
-                  ]
-                : [
-                    { label: 'Private Room', query: 'private', emoji: '🛌' },
-                    { label: 'Studio Apartment', query: 'studio', emoji: '🏢' },
-                    { label: 'Shared House', query: 'shared', emoji: '🏡' },
-                    { label: 'Apartment', query: 'apartment', emoji: '🏙️' },
-                    { label: 'Homestay', query: 'homestay', emoji: '🤝' }
-                  ]).map((cat) => {
-                  const isActive = currentQuery.toLowerCase() === cat.query.toLowerCase();
-                  return (
-                      <button
-                          key={cat.query}
-                          onClick={() => {
-                              if (isActive) {
-                                  setCurrentQuery(''); // Toggle off
-                              } else {
-                                  setCurrentQuery(cat.query); // Toggle on
-                                  scrollToResults();
-                              }
-                          }}
-                          className={`flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all cursor-pointer shadow-xs ${
-                              isActive
-                                  ? 'bg-indigo-600 border-indigo-600 text-white shadow-md shadow-indigo-600/10 font-bold scale-[1.02]'
-                                  : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/85 hover:border-slate-300 dark:hover:border-slate-700'
-                          }`}
-                      >
-                          <span className="text-sm">{cat.emoji}</span>
-                          <span>{cat.label}</span>
-                      </button>
-                  );
-              })}
+          <div className="relative mb-6">
+              {/* Left Edge Gradient Fade */}
+              <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-gray-50 dark:from-slate-950 to-transparent pointer-events-none z-10" />
+              {/* Right Edge Gradient Fade */}
+              <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-gray-50 dark:from-slate-950 to-transparent pointer-events-none z-10" />
+
+              <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-3 pt-1 px-4 scroll-smooth snap-x">
+                  {(currentType === 'job' 
+                    ? [
+                        { label: 'Hospitality', query: 'hospitality', emoji: '🍔' },
+                        { label: 'Construction', query: 'construction', emoji: '🏗️' },
+                        { label: 'Retail', query: 'retail', emoji: '📦' },
+                        { label: 'IT & Tech', query: 'tech', emoji: '💻' },
+                        { label: 'Healthcare', query: 'healthcare', emoji: '🏥' },
+                        { label: 'Farm Work', query: 'farming', emoji: '🚜' },
+                        { label: 'Office/Admin', query: 'admin', emoji: '📁' },
+                        { label: 'Education', query: 'education', emoji: '🎓' },
+                        { label: 'Professional', query: 'professional', emoji: '💼' },
+                        { label: 'Logistics', query: 'logistics', emoji: '🚛' },
+                        { label: 'Cleaning', query: 'cleaning', emoji: '🧹' }
+                      ]
+                    : [
+                        { label: 'Private Room', query: 'private', emoji: '🛌' },
+                        { label: 'Studio Apartment', query: 'studio', emoji: '🏢' },
+                        { label: 'Shared House', query: 'shared', emoji: '🏡' },
+                        { label: 'Apartment', query: 'apartment', emoji: '🏙️' },
+                        { label: 'Homestay', query: 'homestay', emoji: '🤝' },
+                        { label: 'Whole Property', query: 'property', emoji: '🏠' },
+                        { label: 'Student Accom', query: 'student', emoji: '🏫' },
+                        { label: 'Short Term', query: 'shortterm', emoji: '📅' }
+                      ]).map((cat) => {
+                      const isActive = selectedCategories.includes(cat.query);
+                      const count = getCategoryCount(cat.query);
+                      return (
+                          <button
+                              key={cat.query}
+                              onClick={() => {
+                                  if (isActive) {
+                                      setSelectedCategories(selectedCategories.filter(c => c !== cat.query));
+                                  } else {
+                                      setSelectedCategories([...selectedCategories, cat.query]);
+                                      scrollToResults();
+                                  }
+                              }}
+                              className={`group flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all cursor-pointer shadow-xs snap-start ${
+                                  isActive
+                                      ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 dark:from-indigo-500 dark:to-indigo-600 border-indigo-600 dark:border-indigo-500 text-white shadow-md shadow-indigo-600/15 scale-[1.02]'
+                                      : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/85 hover:border-slate-300 dark:hover:border-slate-700'
+                              }`}
+                          >
+                              <span className="text-sm">{cat.emoji}</span>
+                              <span>{cat.label}</span>
+                              
+                              {/* Live count badge */}
+                              {isActive ? (
+                                  <span className="ml-1 px-1.5 py-0.5 rounded-full text-[9px] bg-white/20 text-white font-black">
+                                      {count}
+                                  </span>
+                              ) : (
+                                  <span className="ml-1 px-1.5 py-0.5 rounded-full text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold group-hover:bg-slate-200 dark:group-hover:bg-slate-800 transition-colors">
+                                      {count}
+                                  </span>
+                              )}
+                              
+                              {/* Deselect Close Icon */}
+                              {isActive && (
+                                  <X className="w-3 h-3 text-white/80 hover:text-white transition-colors shrink-0 ml-0.5" />
+                              )}
+                          </button>
+                      );
+                  })}
+              </div>
           </div>
 
           {loading ? (

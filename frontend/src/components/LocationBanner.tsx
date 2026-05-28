@@ -5,24 +5,25 @@ import { useToast } from '../context/ToastContext';
 
 interface LocationBannerProps {
     onLocationDetected: (locationName: string, lat?: number | null, lon?: number | null) => void;
+    currentLocation: string;
 }
 
-export default function LocationBanner({ onLocationDetected }: LocationBannerProps) {
+export default function LocationBanner({ onLocationDetected, currentLocation }: LocationBannerProps) {
     const [showBanner, setShowBanner] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [detectedLocation, setDetectedLocation] = useState('');
     const [dismissed, setDismissed] = useState(false);
     const { showToast } = useToast();
 
     useEffect(() => {
-        const savedLocation = localStorage.getItem('user_geolocation');
-        const bannerDismissed = localStorage.getItem('location_banner_dismissed');
-
-        if (savedLocation) {
-            setDetectedLocation(savedLocation);
+        // Reset dismissed state if currentLocation changes to empty
+        if (!currentLocation) {
+            setDismissed(false);
+        } else {
+            setShowBanner(false);
             return;
         }
 
+        const bannerDismissed = localStorage.getItem('location_banner_dismissed');
         if (bannerDismissed) {
             return;
         }
@@ -30,7 +31,7 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
         // Show banner after 1.5 seconds for a premium, non-intrusive flow
         const timer = setTimeout(() => setShowBanner(true), 1500);
         return () => clearTimeout(timer);
-    }, []);
+    }, [currentLocation]);
 
     const handleEnableLocation = () => {
         setLoading(true);
@@ -77,7 +78,6 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
                     console.warn('Geocoding error:', geocodeErr);
                 }
                 
-                setDetectedLocation(locationName);
                 localStorage.setItem('user_geolocation', locationName);
                 localStorage.setItem('user_geolocation_lat', latitude.toString());
                 localStorage.setItem('user_geolocation_lon', longitude.toString());
@@ -104,7 +104,7 @@ export default function LocationBanner({ onLocationDetected }: LocationBannerPro
         localStorage.setItem('location_banner_dismissed', 'true');
     };
 
-    if (!showBanner || dismissed || detectedLocation) return null;
+    if (!showBanner || dismissed || currentLocation) return null;
 
     return (
         <>

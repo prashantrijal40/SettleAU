@@ -294,36 +294,98 @@ function ListingDetailContent() {
                                         )}
                                     </div>
                                     
-                                    <h1 className="text-2xl md:text-4xl font-extrabold text-gray-900 dark:text-slate-100 mb-3 tracking-tight leading-tight">
+                                    <h1 className="text-2xl md:text-4xl font-extrabold text-gray-900 dark:text-slate-100 mb-2 tracking-tight leading-tight">
                                         {listing.title}
                                     </h1>
-                                    
-                                    <div className="flex items-center text-gray-500 dark:text-slate-400 text-sm font-medium">
-                                        <MapPin className="w-4 h-4 mr-1.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
-                                        <span>{listing.location}</span>
-                                    </div>
                                 </div>
 
-                                {/* Detail Pills */}
-                                <div className="flex flex-wrap gap-2.5">
+                                {/* Specifications Grid Cards */}
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    {/* Location Card (Always Present) */}
+                                    <div className="bg-white dark:bg-slate-900/50 rounded-2xl border border-gray-100 dark:border-slate-800/60 p-4 shadow-sm hover:shadow-md transition-shadow group flex flex-col justify-center">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                                <MapPin className="w-5 h-5 text-slate-500 dark:text-slate-400" />
+                                            </div>
+                                            <div>
+                                                <div className="text-[10px] font-extrabold text-gray-400 dark:text-slate-500 uppercase tracking-widest">
+                                                    Area
+                                                </div>
+                                                <div className="text-sm font-bold text-gray-900 dark:text-slate-200 line-clamp-1">
+                                                    {listing.location || 'Not Specified'}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
                                     {isJob ? (
                                         <>
-                                            <div className="bg-blue-50/40 dark:bg-blue-950/20 text-blue-800 dark:text-blue-300 px-3.5 py-2 rounded-xl flex items-center border border-blue-100/50 dark:border-blue-900/30 text-xs font-bold shadow-sm">
-                                                <Briefcase className="w-3.5 h-3.5 mr-2 text-blue-500 shrink-0" />
-                                                <span>{listing.salary_range}</span>
+                                            {/* Salary Card */}
+                                            <div className="bg-white dark:bg-slate-900/50 rounded-2xl border border-gray-100 dark:border-slate-800/60 p-4 shadow-sm hover:shadow-md transition-shadow group flex flex-col justify-center">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/30 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                                        <Briefcase className="w-5 h-5 text-blue-500 dark:text-blue-400" />
+                                                    </div>
+                                                    <div>
+                                                        <div className="text-[10px] font-extrabold text-blue-400/80 dark:text-blue-500/80 uppercase tracking-widest">
+                                                            Salary
+                                                        </div>
+                                                        <div className="text-sm font-bold text-gray-900 dark:text-slate-200 line-clamp-1">
+                                                            {listing.salary_range || 'Negotiable'}
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <div className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-3.5 py-2 rounded-xl font-bold border border-slate-200/50 dark:border-slate-700 text-xs shadow-sm">
-                                                {listing.job_type === 'FT' ? 'Full-time' : listing.job_type === 'PT' ? 'Part-time' : listing.job_type === 'CS' ? 'Casual' : listing.job_type === 'CT' ? 'Contract' : listing.job_type}
+                                            {/* Job Type Card */}
+                                            <div className="bg-white dark:bg-slate-900/50 rounded-2xl border border-gray-100 dark:border-slate-800/60 p-4 shadow-sm hover:shadow-md transition-shadow group flex flex-col justify-center">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                                        <CheckCircle2 className="w-5 h-5 text-indigo-500 dark:text-indigo-400" />
+                                                    </div>
+                                                    <div>
+                                                        <div className="text-[10px] font-extrabold text-indigo-400/80 dark:text-indigo-500/80 uppercase tracking-widest">
+                                                            Type
+                                                        </div>
+                                                        <div className="text-sm font-bold text-gray-900 dark:text-slate-200">
+                                                            {listing.job_type === 'FT' ? 'Full-time' : listing.job_type === 'PT' ? 'Part-time' : listing.job_type === 'CS' ? 'Casual' : listing.job_type === 'CT' ? 'Contract' : listing.job_type}
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </>
                                     ) : (
                                         <>
-                                            <div className="bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-300 px-3.5 py-2 rounded-xl flex items-center border border-emerald-100/50 dark:border-emerald-900/30 text-xs font-bold shadow-sm">
-                                                <Home className="w-3.5 h-3.5 mr-2 text-emerald-500 shrink-0" />
-                                                <span>${listing.price_per_week} / week</span>
+                                            {/* Rent Card */}
+                                            <div className="bg-white dark:bg-slate-900/50 rounded-2xl border border-gray-100 dark:border-slate-800/60 p-4 shadow-sm hover:shadow-md transition-shadow group flex flex-col justify-center">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                                        <Home className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
+                                                    </div>
+                                                    <div>
+                                                        <div className="text-[10px] font-extrabold text-emerald-400/80 dark:text-emerald-500/80 uppercase tracking-widest">
+                                                            Rent
+                                                        </div>
+                                                        <div className="text-sm font-bold text-gray-900 dark:text-slate-200 line-clamp-1">
+                                                            ${listing.price_per_week} / wk
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <div className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-3.5 py-2 rounded-xl font-bold border border-slate-200/50 dark:border-slate-700 text-xs shadow-sm">
-                                                {listing.room_type === 'ST' ? 'Studio' : listing.room_type === 'PR' ? 'Private' : listing.room_type === 'SH' ? 'Shared' : listing.room_type}
+                                            {/* Room Type Card */}
+                                            <div className="bg-white dark:bg-slate-900/50 rounded-2xl border border-gray-100 dark:border-slate-800/60 p-4 shadow-sm hover:shadow-md transition-shadow group flex flex-col justify-center">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                                        <CheckCircle2 className="w-5 h-5 text-indigo-500 dark:text-indigo-400" />
+                                                    </div>
+                                                    <div>
+                                                        <div className="text-[10px] font-extrabold text-indigo-400/80 dark:text-indigo-500/80 uppercase tracking-widest">
+                                                            Type
+                                                        </div>
+                                                        <div className="text-sm font-bold text-gray-900 dark:text-slate-200">
+                                                            {listing.room_type === 'ST' ? 'Studio' : listing.room_type === 'PR' ? 'Private Room' : listing.room_type === 'SH' ? 'Shared' : listing.room_type === 'UN' ? 'Unit' : listing.room_type === 'AP' ? 'Apartment' : listing.room_type === 'HO' ? 'House' : listing.room_type}
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </>
                                     )}
@@ -410,10 +472,13 @@ function ListingDetailContent() {
                             </div>
 
                             {/* Right Sticky Sidebar (1/3 width) */}
-                            <div className="space-y-6 lg:sticky lg:top-24 self-start">
+                            <div className="space-y-6 lg:sticky lg:top-24 self-start z-10">
                                 {/* Primary Action Card */}
-                                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-lg p-6">
-                                    <div className="mb-6">
+                                <div className="bg-white/70 dark:bg-slate-900/60 backdrop-blur-2xl rounded-3xl border border-white/60 dark:border-slate-700/50 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none p-6 relative overflow-hidden">
+                                    {/* Subtle gradient glow inside card */}
+                                    <div className="absolute -top-10 -right-10 w-40 h-40 bg-indigo-500/10 dark:bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+                                    
+                                    <div className="mb-6 relative z-10">
                                         <span className="block text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-1.5">
                                             {isJob ? 'Salary / Compensation' : 'Weekly Rent'}
                                         </span>
@@ -423,19 +488,19 @@ function ListingDetailContent() {
                                         </div>
                                     </div>
 
-                                    <div className="space-y-3">
+                                    <div className="space-y-3 relative z-10">
                                         {myApplication ? (
                                             <>
                                                 <button
                                                     onClick={() => setShowApplication(true)}
-                                                    className={`w-full px-5 py-3.5 rounded-xl font-bold text-sm text-white shadow-md hover:shadow-lg transition transform active:scale-95 ${isJob ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/20' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'} flex items-center justify-center gap-2`}
+                                                    className={`w-full px-5 py-3.5 rounded-xl font-bold text-sm text-white shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5 active:scale-95 ${isJob ? 'bg-gradient-to-r from-indigo-600 to-indigo-500 shadow-indigo-600/30' : 'bg-gradient-to-r from-emerald-600 to-emerald-500 shadow-emerald-600/30'} flex items-center justify-center gap-2`}
                                                 >
                                                     <Eye className="w-4 h-4" /> View your application
                                                 </button>
                                                 <button
                                                     onClick={handleWithdraw}
                                                     disabled={withdrawing}
-                                                    className="w-full px-5 py-3.5 rounded-xl font-bold text-sm shadow-sm transition transform active:scale-95 bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 hover:bg-rose-100 dark:hover:bg-rose-500/20 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                                    className="w-full px-5 py-3.5 rounded-xl font-bold text-sm shadow-sm transition-all transform hover:-translate-y-0.5 active:scale-95 bg-white dark:bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-100 dark:border-rose-500/30 hover:bg-rose-50 dark:hover:bg-rose-500/20 hover:border-rose-200 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                                 >
                                                     {withdrawing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                                                     {withdrawing ? 'Withdrawing...' : 'Withdraw application'}
@@ -444,7 +509,7 @@ function ListingDetailContent() {
                                         ) : (
                                             <button
                                                 onClick={goToApply}
-                                                className={`w-full px-5 py-3.5 rounded-xl font-bold text-sm text-white shadow-md hover:shadow-lg transition transform active:scale-95 ${isJob ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/20' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'} flex items-center justify-center gap-2`}
+                                                className={`w-full px-5 py-3.5 rounded-xl font-bold text-sm text-white shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5 active:scale-95 ${isJob ? 'bg-gradient-to-r from-indigo-600 to-indigo-500 shadow-indigo-600/30' : 'bg-gradient-to-r from-emerald-600 to-emerald-500 shadow-emerald-600/30'} flex items-center justify-center gap-2`}
                                             >
                                                 <CheckCircle2 className="w-4 h-4" /> {isJob ? 'Apply for this job' : 'Apply for this room'}
                                             </button>

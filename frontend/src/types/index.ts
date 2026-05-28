@@ -77,3 +77,73 @@ export interface ReceivedApplication {
   applied_at: string;
   created_at?: string;
 }
+
+// ──────────────────────────────────────────────────────────────────
+// Community Feed
+// ──────────────────────────────────────────────────────────────────
+
+export type FeedReaction = 'like' | 'love' | 'insightful' | 'celebrate' | 'support';
+
+export type FeedCategory =
+  | 'question'
+  | 'tip'
+  | 'looking_for'
+  | 'recommendation'
+  | 'announcement'
+  | 'discussion';
+
+export type FeedSort = 'latest' | 'trending' | 'unanswered';
+
+export type FeedView = '' | 'mine' | 'saved';
+
+export interface FeedHashtag {
+  name: string;
+  slug: string;
+  count?: number;
+}
+
+export interface FeedPost {
+  id: number;
+  content: string;
+  images: string[];
+  is_anonymous: boolean;
+  is_hidden: boolean;
+  is_pinned: boolean;
+  category: FeedCategory;
+  answered_at: string | null;
+  tags: { name: string; slug: string }[];
+  created_at: string;
+  author_id: number | null;
+  author_name: string;
+  author_is_verified: boolean;
+  likes_count: number;
+  comments_count: number;
+  liked_by_me: boolean;
+  my_reaction: FeedReaction | null;
+  is_mine: boolean;
+  bookmarked_by_me: boolean;
+  admin_note?: string;
+}
+
+export interface FeedComment {
+  id: number;
+  content: string;
+  created_at: string;
+  author_id: number;
+  author_name: string;
+  author_is_verified: boolean;
+  is_mine: boolean;
+}
+
+export interface FeedCategoryCounts {
+  question: number;
+  tip: number;
+  looking_for: number;
+  recommendation: number;
+  announcement: number;
+  discussion: number;
+  _total: number;
+  _unanswered: number;
+  _mine?: number;
+  _saved?: number;
+}

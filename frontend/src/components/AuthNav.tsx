@@ -81,6 +81,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
     const { notifications: swrNotifications, mutateNotifications } = useNotifications();
     const [notifications, setNotifications] = useState<any[]>([]);
     const [showNotifications, setShowNotifications] = useState(false);
+    const [filterType, setFilterType] = useState<'all' | 'alerts' | 'system'>('all');
     const [userId, setUserId] = useState<number | null>(null);
     const [showUserDropdown, setShowUserDropdown] = useState(false);
     const dropdownRef = useRef<HTMLDivElement | null>(null);
@@ -214,13 +215,20 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
     };
 
     const renderNotificationsDropdown = (alignRight: boolean = true) => {
+        const filteredNotifications = notifications.filter(n => {
+            if (filterType === 'all') return true;
+            const msg = n.message.toLowerCase();
+            const isAlert = msg.includes('job') || msg.includes('room') || msg.includes('applied') || msg.includes('application');
+            return filterType === 'alerts' ? isAlert : !isAlert;
+        });
+
         return (
-            <div className={`fixed sm:absolute ${alignRight ? 'right-4 sm:right-0' : 'left-4 sm:left-auto'} top-20 sm:top-auto sm:mt-3 w-[calc(100vw-32px)] sm:w-96 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 p-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-200`}>
-                <div className="px-3 py-2.5 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
+            <div className={`fixed sm:absolute ${alignRight ? 'right-4 sm:right-0' : 'left-4 sm:left-auto'} top-20 sm:top-auto sm:mt-3 w-[calc(100vw-32px)] sm:w-96 bg-white dark:bg-slate-950 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-200 after:content-[''] after:absolute after:-top-2 after:right-5 after:w-4 after:h-4 after:bg-white dark:after:bg-slate-950 after:border-t after:border-l after:border-slate-200 dark:after:border-slate-800 after:rotate-45 after:z-[-1] hidden sm:block`}>
+                <div className="px-3 py-2.5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
                     <div className="flex items-center gap-2">
-                        <span className="font-bold text-gray-900 dark:text-slate-100 text-sm">Notifications</span>
+                        <span className="font-bold text-gray-905 dark:text-slate-100 text-sm">Notifications</span>
                         {notifications.length > 0 && (
-                            <span className="bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                            <span className="bg-indigo-50 dark:bg-indigo-950/45 text-indigo-600 dark:text-indigo-400 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
                                 {notifications.length} new
                             </span>
                         )}
@@ -235,23 +243,47 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                         </button>
                     )}
                 </div>
-                <div className="max-h-[60vh] sm:max-h-[380px] overflow-y-auto space-y-1 py-1.5 px-1 scrollbar-thin">
-                    {notifications.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-                            <div className="p-3 bg-slate-50 dark:bg-slate-800/55 rounded-full mb-3 text-slate-400 dark:text-slate-500">
-                                <Bell className="w-8 h-8 stroke-[1.5]" />
+
+                {/* Filter Tabs */}
+                <div className="px-2 py-1.5 border-b border-slate-100 dark:border-slate-800/65 flex gap-1.5">
+                    {(['all', 'alerts', 'system'] as const).map((type) => (
+                        <button
+                            key={type}
+                            type="button"
+                            onClick={() => setFilterType(type)}
+                            className={`text-[10px] font-bold px-2.5 py-1 rounded-lg transition-all capitalize cursor-pointer ${
+                                filterType === type
+                                    ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                            }`}
+                        >
+                            {type}
+                        </button>
+                    ))}
+                </div>
+
+                <div className="max-h-[60vh] sm:max-h-[380px] overflow-y-auto space-y-1 py-1.5 px-1 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800 scrollbar-track-transparent">
+                    {filteredNotifications.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-12 px-4 text-center select-none">
+                            <div className="relative w-16 h-16 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 flex items-center justify-center mb-4">
+                                <span className="absolute inset-0 rounded-2xl bg-indigo-500/10 animate-ping opacity-60" />
+                                <Bell className="w-7 h-7 text-indigo-600 dark:text-indigo-400 stroke-[1.75] relative z-10" />
                             </div>
-                            <p className="text-sm font-bold text-gray-700 dark:text-slate-300">All caught up!</p>
-                            <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">No new notifications at this time.</p>
+                            <p className="text-sm font-black text-slate-800 dark:text-slate-200 tracking-tight">All caught up!</p>
+                            <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500 mt-1 max-w-[200px] leading-relaxed">
+                                {filterType === 'all' 
+                                    ? 'No new notifications at this time.' 
+                                    : `No notifications in the ${filterType} category.`}
+                            </p>
                         </div>
                     ) : (
-                        notifications.map(n => {
+                        filteredNotifications.map(n => {
                             const meta = getNotificationMetadata(n.message);
                             return (
                                 <div 
                                     key={n.id} 
                                     onClick={() => handleNotificationClick(n)} 
-                                    className="p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/40 border border-transparent hover:border-slate-100/50 dark:hover:border-slate-800/50 cursor-pointer group flex items-start gap-3 transition-all duration-200"
+                                    className="p-3 rounded-xl hover:bg-slate-50/80 dark:hover:bg-slate-800/30 border border-transparent hover:border-slate-100/50 dark:hover:border-slate-800/40 cursor-pointer group flex items-start gap-3 transition-all duration-200 hover:translate-x-0.5"
                                 >
                                     <div className={`p-2 rounded-xl shrink-0 ${meta.bg} flex items-center justify-center mt-0.5 shadow-sm`}>
                                         {meta.icon}
@@ -265,11 +297,11 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                                 {getRelativeTime(n.created_at)}
                                             </span>
                                         </div>
-                                        <p className="text-xs text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors leading-relaxed font-medium break-words">
+                                        <p className="text-xs text-slate-700 dark:text-slate-250 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors leading-relaxed font-medium break-words">
                                             {n.message}
                                         </p>
                                     </div>
-                                    <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 mt-2 self-start shadow-sm" />
+                                    <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 mt-2.5 self-start shadow-[0_0_8px_rgba(99,102,241,0.7)]" />
                                 </div>
                             );
                         })
