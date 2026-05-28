@@ -175,18 +175,65 @@ class Notification(models.Model):
 
 class FeedPost(models.Model):
     """Community feed post — text and optional image, by any authenticated user."""
+    CATEGORY_CHOICES = [
+        ('question', 'Question'),
+        ('tip', 'Tip'),
+        ('looking_for', 'Looking for'),
+        ('recommendation', 'Recommendation'),
+        ('announcement', 'Announcement'),
+        ('discussion', 'Discussion'),
+    ]
     author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='feed_posts')
     content = models.TextField(max_length=4000)
     is_anonymous = models.BooleanField(default=False)
     is_hidden = models.BooleanField(default=False)
+    is_pinned = models.BooleanField(default=False, db_index=True)
+    category = models.CharField(
+        max_length=20, choices=CATEGORY_CHOICES, default='discussion', db_index=True
+    )
+    answered_at = models.DateTimeField(blank=True, null=True)
+    admin_note = models.TextField(max_length=2000, blank=True, default='')
+    tags = models.ManyToManyField('Hashtag', blank=True, related_name='posts')
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ['-is_pinned', '-created_at']
+        indexes = [
+            models.Index(fields=['category', '-created_at']),
+            models.Index(fields=['-is_pinned', '-created_at']),
+        ]
 
     def __str__(self):
         return f"{self.author.email}: {self.content[:50]}"
+
+
+class Hashtag(models.Model):
+    """Community feed hashtag — extracted from post content on save."""
+    name = models.CharField(max_length=64, unique=True, db_index=True)
+    slug = models.SlugField(max_length=80, unique=True)
+    usage_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-usage_count', 'name']
+
+    def __str__(self):
+        return f"#{self.name}"
+
+
+class FeedBookmark(models.Model):
+    """Per-user saved/bookmarked feed posts."""
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='feed_bookmarks')
+    post = models.ForeignKey(FeedPost, on_delete=models.CASCADE, related_name='bookmarks')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        unique_together = ('user', 'post')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.user.email} ★ Post {self.post_id}"
 
 
 class FeedPostImage(models.Model):

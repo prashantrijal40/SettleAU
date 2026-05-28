@@ -11,7 +11,12 @@ from listings.models import JobListing, RoomListing
 from .models import Notification
 from django.conf import settings
 from django.db import models
-from .models import FeedPostImage, FeedPostReport
+from django.db.models import Count, Q
+from django.utils import timezone
+from django.utils.text import slugify
+from datetime import timedelta
+import re
+from .models import FeedPostImage, FeedPostReport, Hashtag, FeedBookmark
 
 logger = logging.getLogger(__name__)
 
@@ -623,24 +628,58 @@ def _abs_image_url(request, file_field):
     return url
 
 
+HASHTAG_RE = re.compile(r'#([A-Za-z][\w-]{1,30})')
+
+
+def _extract_and_attach_hashtags(post):
+    """Extract #hashtags from post.content, create/update Hashtag rows, attach as M2M."""
+    found = {m.group(1).lower() for m in HASHTAG_RE.finditer(post.content or '')}
+    if not found:
+        post.tags.clear()
+        return []
+    tag_objs = []
+    for name in found:
+        slug = slugify(name) or name
+        tag, _ = Hashtag.objects.get_or_create(
+            slug=slug,
+            defaults={'name': name},
+        )
+        tag_objs.append(tag)
+    post.tags.set(tag_objs)
+    # Recompute usage_count for affected tags (cheap; tiny set)
+    for tag in tag_objs:
+        tag.usage_count = tag.posts.count()
+        tag.save(update_fields=['usage_count'])
+    return tag_objs
+
+
 def _serialize_feed_post(post, request, user):
     likes_list = post.likes.all()
     comments_list = post.comments.all()
     images_list = post.images.all()
+    tags_list = post.tags.all()
     likes_count = len(likes_list)
     comments_count = len(comments_list)
     liked_by_me = bool(user and user.is_authenticated and any(like.user_id == user.id for like in likes_list))
     my_reaction = next((like.reaction_type for like in likes_list if user and user.is_authenticated and like.user_id == user.id), None)
-    
+
     is_admin = bool(user and getattr(user, 'is_staff', False))
     hide_identity = post.is_anonymous and not is_admin
-    
-    return {
+
+    bookmarked_by_me = False
+    if user and user.is_authenticated:
+        bookmarked_by_me = FeedBookmark.objects.filter(user=user, post_id=post.id).exists()
+
+    payload = {
         'id': post.id,
         'content': post.content,
         'images': [_abs_image_url(request, img.image) for img in images_list],
         'is_anonymous': post.is_anonymous,
         'is_hidden': post.is_hidden,
+        'is_pinned': post.is_pinned,
+        'category': post.category,
+        'answered_at': post.answered_at.isoformat() if post.answered_at else None,
+        'tags': [{'name': t.name, 'slug': t.slug} for t in tags_list],
         'created_at': post.created_at.isoformat(),
         'author_id': None if hide_identity else post.author_id,
         'author_name': "Anonymous" if hide_identity else (post.author.display_name or post.author.email.split('@')[0]),
@@ -650,7 +689,11 @@ def _serialize_feed_post(post, request, user):
         'liked_by_me': liked_by_me,
         'my_reaction': my_reaction,
         'is_mine': bool(user and user.is_authenticated and post.author_id == user.id),
+        'bookmarked_by_me': bookmarked_by_me,
     }
+    if is_admin:
+        payload['admin_note'] = post.admin_note or ''
+    return payload
 
 
 def _serialize_feed_comment(comment, user):
@@ -685,11 +728,48 @@ class FeedListCreateView(APIView):
         except (TypeError, ValueError):
             offset = 0
 
-        qs = FeedPost.objects.select_related('author').prefetch_related('likes', 'comments', 'images').order_by('-created_at')
+        category = (request.GET.get('category') or '').strip().lower()
+        sort = (request.GET.get('sort') or 'latest').strip().lower()
+        tag_slug = (request.GET.get('tag') or '').strip().lower()
+        view = (request.GET.get('view') or '').strip().lower()
+        pinned_only = request.GET.get('pinned') in ('1', 'true', 'yes')
+
         user = request.user if request.user.is_authenticated else None
+        qs = FeedPost.objects.select_related('author').prefetch_related(
+            'likes', 'comments', 'images', 'tags'
+        )
+
         if not (user and getattr(user, 'is_staff', False)):
             qs = qs.filter(is_hidden=False)
-        
+
+        valid_categories = {c[0] for c in FeedPost.CATEGORY_CHOICES}
+        if category and category in valid_categories:
+            qs = qs.filter(category=category)
+
+        if tag_slug:
+            qs = qs.filter(tags__slug=tag_slug)
+
+        if view == 'saved' and user:
+            qs = qs.filter(bookmarks__user=user)
+        elif view == 'mine' and user:
+            qs = qs.filter(author=user)
+
+        if pinned_only:
+            qs = qs.filter(is_pinned=True)
+
+        if sort == 'unanswered':
+            qs = qs.filter(category='question', answered_at__isnull=True)
+            qs = qs.order_by('-is_pinned', '-created_at')
+        elif sort == 'trending':
+            since = timezone.now() - timedelta(hours=48)
+            qs = qs.annotate(
+                recent_likes=Count('likes', filter=Q(likes__created_at__gte=since), distinct=True),
+                recent_comments=Count('comments', filter=Q(comments__created_at__gte=since), distinct=True),
+            ).order_by('-is_pinned', '-recent_comments', '-recent_likes', '-created_at')
+        else:
+            qs = qs.order_by('-is_pinned', '-created_at')
+
+        qs = qs.distinct()
         total = qs.count()
         posts = qs[offset:offset + limit]
         return Response({
@@ -702,8 +782,12 @@ class FeedListCreateView(APIView):
     def post(self, request):
         content = (request.data.get('content') or '').strip()
         is_anonymous = request.data.get('is_anonymous') == 'true' or request.data.get('is_anonymous') is True
+        category = (request.data.get('category') or 'discussion').strip().lower()
+        valid_categories = {c[0] for c in FeedPost.CATEGORY_CHOICES}
+        if category not in valid_categories:
+            category = 'discussion'
         images = request.FILES.getlist('images')
-        
+
         if not content and not images:
             return Response({'error': 'Post must have text or an image.'}, status=400)
         if len(content) > 4000:
@@ -715,14 +799,17 @@ class FeedListCreateView(APIView):
         post = FeedPost.objects.create(
             author=request.user,
             content=content,
-            is_anonymous=is_anonymous
+            is_anonymous=is_anonymous,
+            category=category,
         )
-        
+
         for img in images:
             FeedPostImage.objects.create(post=post, image=img)
-            
+
+        _extract_and_attach_hashtags(post)
+
         # Refetch with relations
-        post = FeedPost.objects.prefetch_related('likes', 'comments', 'images').get(id=post.id)
+        post = FeedPost.objects.prefetch_related('likes', 'comments', 'images', 'tags').get(id=post.id)
         
         # Broadcast to channel layer
         try:
@@ -756,13 +843,24 @@ class FeedPostDetailView(APIView):
             return Response({'error': 'Post not found'}, status=404)
         if post.author_id != request.user.id:
             return Response({'error': 'Not allowed'}, status=403)
-            
+
         content = (request.data.get('content') or '').strip()
+        category = (request.data.get('category') or '').strip().lower()
+        valid_categories = {c[0] for c in FeedPost.CATEGORY_CHOICES}
+        changed = False
         if content:
-            post.content = content
+            from core.validators import sanitize_html
+            post.content = sanitize_html(content)
+            changed = True
+        if category and category in valid_categories:
+            post.category = category
+            changed = True
+        if changed:
             post.save()
+            _extract_and_attach_hashtags(post)
+        post = FeedPost.objects.prefetch_related('likes', 'comments', 'images', 'tags').get(id=post.id)
         return Response(_serialize_feed_post(post, request, request.user), status=200)
-        
+
     def patch(self, request, pk):
         if not request.user.is_staff:
             return Response({'error': 'Not allowed'}, status=403)
@@ -770,11 +868,25 @@ class FeedPostDetailView(APIView):
             post = FeedPost.objects.get(pk=pk)
         except FeedPost.DoesNotExist:
             return Response({'error': 'Post not found'}, status=404)
-            
+
+        fields_updated = []
         if 'is_hidden' in request.data:
-            post.is_hidden = request.data['is_hidden']
-            post.save()
-        return Response({'status': 'updated', 'is_hidden': post.is_hidden}, status=200)
+            post.is_hidden = bool(request.data['is_hidden'])
+            fields_updated.append('is_hidden')
+        if 'is_pinned' in request.data:
+            post.is_pinned = bool(request.data['is_pinned'])
+            fields_updated.append('is_pinned')
+        if 'admin_note' in request.data:
+            note = (request.data.get('admin_note') or '').strip()
+            post.admin_note = note[:2000]
+            fields_updated.append('admin_note')
+        if 'answered' in request.data:
+            post.answered_at = timezone.now() if request.data.get('answered') else None
+            fields_updated.append('answered_at')
+        if fields_updated:
+            post.save(update_fields=fields_updated)
+        post = FeedPost.objects.prefetch_related('likes', 'comments', 'images', 'tags').get(id=post.id)
+        return Response(_serialize_feed_post(post, request, request.user), status=200)
 
     def delete(self, request, pk):
         try:
@@ -939,6 +1051,114 @@ class AdminReportActionView(APIView):
             report.is_resolved = True
             report.save()
             return Response({'status': 'Report dismissed.'})
-            
+
         return Response({'error': 'Invalid action'}, status=400)
+
+
+class FeedBookmarkView(APIView):
+    """POST: save a post for later. DELETE: unsave."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        try:
+            post = FeedPost.objects.get(pk=pk)
+        except FeedPost.DoesNotExist:
+            return Response({'error': 'Post not found'}, status=404)
+        FeedBookmark.objects.get_or_create(user=request.user, post=post)
+        return Response({'status': 'saved', 'bookmarked': True}, status=201)
+
+    def delete(self, request, pk):
+        FeedBookmark.objects.filter(user=request.user, post_id=pk).delete()
+        return Response({'status': 'removed', 'bookmarked': False}, status=200)
+
+
+class FeedBookmarkListView(APIView):
+    """GET: paginated list of the requesting user's saved posts."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        try:
+            limit = max(1, min(int(request.GET.get('limit', 20)), 100))
+        except (TypeError, ValueError):
+            limit = 20
+        try:
+            offset = max(0, int(request.GET.get('offset', 0)))
+        except (TypeError, ValueError):
+            offset = 0
+        qs = (
+            FeedPost.objects
+            .filter(bookmarks__user=request.user, is_hidden=False)
+            .select_related('author')
+            .prefetch_related('likes', 'comments', 'images', 'tags')
+            .order_by('-bookmarks__created_at')
+            .distinct()
+        )
+        total = qs.count()
+        posts = qs[offset:offset + limit]
+        return Response({
+            'total': total,
+            'limit': limit,
+            'offset': offset,
+            'results': [_serialize_feed_post(p, request, request.user) for p in posts],
+        })
+
+
+class FeedPinToggleView(APIView):
+    """POST: admin-only pin/unpin toggle."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        if not request.user.is_staff:
+            return Response({'error': 'Not allowed'}, status=403)
+        try:
+            post = FeedPost.objects.get(pk=pk)
+        except FeedPost.DoesNotExist:
+            return Response({'error': 'Post not found'}, status=404)
+        post.is_pinned = not post.is_pinned
+        post.save(update_fields=['is_pinned'])
+        return Response({'status': 'updated', 'is_pinned': post.is_pinned})
+
+
+class FeedHashtagTrendingView(APIView):
+    """GET: top trending hashtags by usage in the last `?days=` window."""
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        try:
+            days = max(1, min(int(request.GET.get('days', 7)), 90))
+        except (TypeError, ValueError):
+            days = 7
+        try:
+            limit = max(1, min(int(request.GET.get('limit', 10)), 30))
+        except (TypeError, ValueError):
+            limit = 10
+        since = timezone.now() - timedelta(days=days)
+        qs = (
+            Hashtag.objects
+            .filter(posts__created_at__gte=since, posts__is_hidden=False)
+            .annotate(recent_count=Count('posts', filter=Q(posts__created_at__gte=since), distinct=True))
+            .order_by('-recent_count', '-usage_count', 'name')[:limit]
+        )
+        return Response([
+            {'name': t.name, 'slug': t.slug, 'count': t.recent_count}
+            for t in qs
+        ])
+
+
+class FeedCategoryCountsView(APIView):
+    """GET: count of posts per category (for left-rail nav badges)."""
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        qs = FeedPost.objects.filter(is_hidden=False)
+        counts = {c[0]: 0 for c in FeedPost.CATEGORY_CHOICES}
+        agg = qs.values('category').annotate(n=Count('id'))
+        for row in agg:
+            counts[row['category']] = row['n']
+        counts['_total'] = qs.count()
+        counts['_unanswered'] = qs.filter(category='question', answered_at__isnull=True).count()
+        if request.user.is_authenticated:
+            counts['_mine'] = qs.filter(author=request.user).count()
+            counts['_saved'] = FeedBookmark.objects.filter(user=request.user).count()
+        return Response(counts)
 

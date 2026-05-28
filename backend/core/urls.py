@@ -7,7 +7,14 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from users.serializers import TwoFactorTokenObtainPairSerializer
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework import permissions
-from users.views import RegisterView, MessageCreateView, RoomHistoryView, RoomMessageUploadView, MyChatsView, ProfileView, NotificationView, VerifyContactEmailView, ContactView, FeedListCreateView, FeedPostDetailView, FeedLikeToggleView, FeedCommentListCreateView, FeedCommentDetailView, FeedPostReportView, AdminReportListView, AdminReportActionView
+from users.views import (
+    RegisterView, MessageCreateView, RoomHistoryView, RoomMessageUploadView, MyChatsView,
+    ProfileView, NotificationView, VerifyContactEmailView, ContactView,
+    FeedListCreateView, FeedPostDetailView, FeedLikeToggleView, FeedCommentListCreateView,
+    FeedCommentDetailView, FeedPostReportView, AdminReportListView, AdminReportActionView,
+    FeedBookmarkView, FeedBookmarkListView, FeedPinToggleView,
+    FeedHashtagTrendingView, FeedCategoryCountsView,
+)
 from users.social_auth import SocialLoginView
 from users.auth_views import PasswordResetRequestView, PasswordResetConfirmView, TwoFactorLoginVerifyView, Enable2FAView, Confirm2FAView, Disable2FAView, TwoFAStatusView
 from users.password_views import ChangePasswordView
@@ -111,6 +118,11 @@ urlpatterns = [
     path('api/feed/<int:pk>/report/', FeedPostReportView.as_view(), name='feed-report'),
     path('api/feed/reports/', AdminReportListView.as_view(), name='feed-reports-list'),
     path('api/feed/reports/<int:pk>/action/', AdminReportActionView.as_view(), name='feed-report-action'),
+    path('api/feed/bookmarks/', FeedBookmarkListView.as_view(), name='feed-bookmarks-list'),
+    path('api/feed/<int:pk>/bookmark/', FeedBookmarkView.as_view(), name='feed-bookmark'),
+    path('api/feed/<int:pk>/pin/', FeedPinToggleView.as_view(), name='feed-pin'),
+    path('api/feed/hashtags/trending/', FeedHashtagTrendingView.as_view(), name='feed-hashtags-trending'),
+    path('api/feed/categories/counts/', FeedCategoryCountsView.as_view(), name='feed-category-counts'),
 ]
 
 # Serve media files locally only in development (S3 handles this in production)

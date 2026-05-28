@@ -88,6 +88,9 @@ class RoomListing(BaseListing):
         ('ST', 'Studio'),
         ('SH', 'Shared'),
         ('PR', 'Private Room'),
+        ('UN', 'Unit'),
+        ('AP', 'Apartment'),
+        ('HO', 'House'),
     ]
     price_per_week = models.DecimalField(max_digits=8, decimal_places=2)
     room_type = models.CharField(max_length=2, choices=ROOM_TYPES, default='PR', db_index=True)
