@@ -6,7 +6,7 @@ import { useEffect } from "react";
  * Suppresses uncaught errors that originate from browser extensions
  * (e.g. location-spoofing, ad-blockers, password managers) so they
  * don't pollute the Next.js dev-mode error overlay or Sentry/logging
- * in production.
+ * in production. test
  *
  * Mount once in the root layout — the component renders nothing.
  */
