@@ -99,11 +99,34 @@ export function MarketplaceLocation({ value, onChange }: Props) {
 
     const handleDetect = useCallback(async () => {
         setLocating(true);
+
+        // Safety timeout — ensures the spinner never hangs forever even if
+        // a browser extension breaks the geolocation API silently.
+        const safetyTimer = setTimeout(() => {
+            setLocating(false);
+            showToast('Location request timed out. You can type a location instead.', 'warning');
+        }, 15000);
+
         try {
+            // Try cached location first (set by homepage LocationBanner or a
+            // previous detect). This avoids hitting the geolocation API entirely
+            // when a location has already been detected in this session.
+            const cached = getCachedLocation();
+            if (cached?.name) {
+                clearTimeout(safetyTimer);
+                commit(cached.name);
+                showToast(`Location set: ${cached.name}`, 'success');
+                setLocating(false);
+                return;
+            }
+
+            // No cache — request fresh geolocation.
             const { name } = await detectCurrentLocation();
+            clearTimeout(safetyTimer);
             commit(name);
             showToast(`Location set: ${name}`, 'success');
         } catch (err: unknown) {
+            clearTimeout(safetyTimer);
             const denied = typeof err === 'object' && err !== null && 'code' in err && (err as GeolocationPositionError).code === 1;
             showToast(denied ? 'Location permission denied. You can type a location instead.' : 'Couldn’t detect your location.', denied ? 'warning' : 'error');
         } finally {
