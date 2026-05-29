@@ -10,6 +10,7 @@ import ClientPostButton from '../components/ClientPostButton';
 import ClientChatbot from '../components/ClientChatbot';
 import SWRProvider from '../components/swr-provider';
 import ThemeScript from '../components/ThemeScript';
+import SuppressExtensionErrors from '../components/SuppressExtensionErrors';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -58,6 +59,7 @@ export default function RootLayout({
         <ThemeScript />
       </head>
       <body className="min-h-full flex flex-col bg-gray-50 dark:bg-slate-950">
+        <SuppressExtensionErrors />
         <Script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9923647366770519"
