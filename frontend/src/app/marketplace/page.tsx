@@ -13,6 +13,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { cn } from '../../components/ui/cn';
 import { CategoryStrip } from './_components/CategoryStrip';
 import { MarketplaceHeader } from './_components/MarketplaceHeader';
+import { setLocationAutoApplyOptOut } from './_components/MarketplaceLocation';
 import { MarketplaceFilters } from './_components/MarketplaceFilters';
 import { MarketplaceCard } from './_components/MarketplaceCard';
 import { InquiryModal } from './_components/InquiryModal';
@@ -277,6 +278,7 @@ function MarketplacePageInner() {
         setQuery(''); setLocation(''); setSubcategory('');
         setPriceMin(''); setPriceMax(''); setSort('latest');
         setQuickFilters([]);
+        setLocationAutoApplyOptOut(true); // don't silently re-apply cached location on reload
     };
 
     // Saved listings drawer-view: derive from current results + recently viewed wouldn't capture all.

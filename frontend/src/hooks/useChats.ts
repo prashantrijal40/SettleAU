@@ -29,6 +29,7 @@ export function useChats() {
         {
             revalidateOnFocus: true,
             dedupingInterval: 3000,
+            refreshInterval: 5000,
         }
     );
 

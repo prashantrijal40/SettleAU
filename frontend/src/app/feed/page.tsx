@@ -346,11 +346,15 @@ export default function FeedPage() {
     };
 
     const composerRef = useRef<HTMLDivElement>(null);
+    const [composerOpenSignal, setComposerOpenSignal] = useState(0);
     const scrollToComposer = () => {
         composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setComposerOpenSignal(n => n + 1); // expand + focus the composer to type immediately
     };
 
-    if (!mounted || profileLoading) {
+    // Only block on hydration — the community feed is public, so we never want a slow
+    // or failed profile fetch to leave the whole page stuck on a spinner.
+    if (!mounted) {
         return (
             <div className="min-h-[60vh] flex items-center justify-center text-gray-400 dark:text-slate-500">
                 <Loader2 className="w-6 h-6 animate-spin" />
@@ -409,6 +413,8 @@ export default function FeedPage() {
                                 onPosted={onPosted}
                                 showToast={showToast}
                                 defaultCategory={category || undefined}
+                                openSignal={composerOpenSignal}
+                                meLoading={profileLoading}
                             />
                         </div>
 
@@ -513,7 +519,7 @@ export default function FeedPage() {
                     type="button"
                     onClick={scrollToComposer}
                     aria-label="Start a new post"
-                    className="md:hidden fixed bottom-20 right-5 z-40 inline-flex items-center gap-2 pl-4 pr-5 py-3 rounded-full text-sm font-black text-white bg-gradient-to-r from-indigo-600 to-violet-600 shadow-xl shadow-indigo-500/30 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                    className="md:hidden fixed bottom-28 right-8 z-[1000] inline-flex items-center gap-2 pl-4 pr-5 py-3 rounded-full text-sm font-black text-white bg-gradient-to-r from-indigo-600 to-violet-600 shadow-xl shadow-indigo-500/30 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
                 >
                     <PenSquare className="w-4 h-4" />
                     <span>Ask</span>

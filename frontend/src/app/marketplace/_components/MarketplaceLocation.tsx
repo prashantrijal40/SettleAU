@@ -9,6 +9,24 @@ const RECENT_KEY = 'settleau:marketplace:recent-locations:v1';
 const RECENT_EVENT = 'settleau:recent-locations:changed';
 const MAX_RECENT = 5;
 
+// When the user explicitly removes the location filter we remember that choice so a
+// page reload doesn't silently re-apply the cached geolocation. Setting a location
+// again (typing, picking a recent, or "use my current location") clears the opt-out.
+const LOCATION_OPTOUT_KEY = 'settleau:marketplace:location-optout:v1';
+
+export function isLocationAutoApplyOptedOut(): boolean {
+    if (typeof window === 'undefined') return false;
+    try { return window.localStorage.getItem(LOCATION_OPTOUT_KEY) === '1'; } catch { return false; }
+}
+
+export function setLocationAutoApplyOptOut(optedOut: boolean) {
+    if (typeof window === 'undefined') return;
+    try {
+        if (optedOut) window.localStorage.setItem(LOCATION_OPTOUT_KEY, '1');
+        else window.localStorage.removeItem(LOCATION_OPTOUT_KEY);
+    } catch { /* ignore */ }
+}
+
 function readRecent(): string[] {
     if (typeof window === 'undefined') return [];
     try {
@@ -56,12 +74,15 @@ export function MarketplaceLocation({ value, onChange }: Props) {
         return () => { window.removeEventListener(RECENT_EVENT, refresh); window.removeEventListener('storage', refresh); };
     }, []);
 
-    // Auto-fill from a previously-detected location when nothing is set yet.
+    // Auto-fill from a previously-detected location when nothing is set yet — unless
+    // the user has explicitly removed the location filter before (opted out).
     const autoFilledRef = useRef(false);
     useEffect(() => {
         if (autoFilledRef.current || value) return;
+        autoFilledRef.current = true;
+        if (isLocationAutoApplyOptedOut()) return;
         const cached = getCachedLocation();
-        if (cached?.name) { autoFilledRef.current = true; onChange(cached.name); }
+        if (cached?.name) onChange(cached.name);
     }, [value, onChange]);
 
     useEffect(() => {
@@ -92,7 +113,7 @@ export function MarketplaceLocation({ value, onChange }: Props) {
         const t = loc.trim();
         setDraft(t);
         onChange(t);
-        if (t) recordRecent(t);
+        if (t) { recordRecent(t); setLocationAutoApplyOptOut(false); }
         setOpen(false);
         inputRef.current?.blur();
     }, [onChange, recordRecent]);
@@ -193,7 +214,7 @@ export function MarketplaceLocation({ value, onChange }: Props) {
                 {draft && (
                     <button
                         type="button"
-                        onClick={() => { setDraft(''); onChange(''); inputRef.current?.focus(); setOpen(true); }}
+                        onClick={() => { setDraft(''); onChange(''); setLocationAutoApplyOptOut(true); inputRef.current?.focus(); setOpen(true); }}
                         aria-label="Clear location"
                         className="p-0.5 rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0"
                     >

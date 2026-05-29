@@ -69,7 +69,7 @@ function formatTime(iso?: string) {
 export default function MessagesPage() {
     const router = useRouter();
     const { profile, profileLoading, isLoggedIn } = useProfile();
-    const { chats, chatsLoading } = useChats();
+    const { chats, chatsLoading, mutateChats } = useChats();
     const [chatVisits, setChatVisits] = useState<Record<string, number>>({});
     const [chatSearch, setChatSearch] = useState('');
     const [chatFilter, setChatFilter] = useState<'all' | 'job' | 'room'>('all');
@@ -78,6 +78,14 @@ export default function MessagesPage() {
     useEffect(() => {
         setMounted(true);
     }, []);
+
+    // Refresh chat list instantly when a notification arrives via WebSocket
+    // (the 'notification-received' event is dispatched by AuthNav's notification socket).
+    useEffect(() => {
+        const onNotification = () => { mutateChats(); };
+        window.addEventListener('notification-received', onNotification);
+        return () => window.removeEventListener('notification-received', onNotification);
+    }, [mutateChats]);
 
     const loading = !mounted || profileLoading || chatsLoading;
 

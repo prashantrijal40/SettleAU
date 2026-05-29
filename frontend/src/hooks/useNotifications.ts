@@ -15,6 +15,7 @@ export function useNotifications() {
         {
             revalidateOnFocus: true,
             dedupingInterval: 10000,
+            refreshInterval: 15000,
         }
     );
     return {

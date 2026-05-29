@@ -17,9 +17,13 @@ interface Props {
     onPosted: (post: FeedPost) => void;
     defaultCategory?: FeedCategory;
     showToast: (msg: string, type: 'success' | 'error' | 'warning' | 'info') => void;
+    /** Increment to programmatically expand + focus the composer (e.g. from the mobile "Ask" button). */
+    openSignal?: number;
+    /** Profile is still loading — render a neutral placeholder instead of the "sign in" card. */
+    meLoading?: boolean;
 }
 
-export function FeedComposer({ me, onPosted, defaultCategory = 'discussion', showToast }: Props) {
+export function FeedComposer({ me, onPosted, defaultCategory = 'discussion', showToast, openSignal, meLoading }: Props) {
     const [expanded, setExpanded] = useState(false);
     const [content, setContent] = useState('');
     const [images, setImages] = useState<File[]>([]);
@@ -57,6 +61,16 @@ export function FeedComposer({ me, onPosted, defaultCategory = 'discussion', sho
 
     useEffect(() => { return () => previews.forEach(URL.revokeObjectURL); }, [previews]);
     useEffect(() => { if (expanded) textareaRef.current?.focus(); }, [expanded]);
+
+    // External "Ask" trigger: expand the composer and focus the textarea so the user
+    // can type immediately (covers both the collapsed and already-expanded states).
+    useEffect(() => {
+        if (!openSignal) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setExpanded(true);
+        const t = setTimeout(() => textareaRef.current?.focus(), 60);
+        return () => clearTimeout(t);
+    }, [openSignal]);
 
     const onPickImages = (files: FileList | null) => {
         if (!files) return;
@@ -109,6 +123,16 @@ export function FeedComposer({ me, onPosted, defaultCategory = 'discussion', sho
     };
 
     if (!me) {
+        // Profile still resolving — show a neutral placeholder rather than the sign-in
+        // card, so logged-in users don't see a flash before their profile loads.
+        if (meLoading) {
+            return (
+                <div className="flex items-center gap-3 p-4 md:p-5 bg-white/75 dark:bg-slate-900/70 backdrop-blur-xl rounded-2xl md:rounded-3xl border border-white/40 dark:border-white/5">
+                    <div className="w-11 h-11 rounded-full bg-gray-200/70 dark:bg-slate-800 animate-pulse shrink-0" />
+                    <div className="h-4 flex-1 rounded-full bg-gray-200/70 dark:bg-slate-800 animate-pulse" />
+                </div>
+            );
+        }
         return (
             <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl rounded-2xl md:rounded-3xl border border-white/40 dark:border-white/5 p-5 md:p-6 text-center">
                 <p className="text-sm text-gray-600 dark:text-slate-300 font-medium mb-3">

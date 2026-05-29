@@ -149,40 +149,57 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
     useEffect(() => {
         if (!userId) return;
 
-        const wsUrl = `${process.env.NEXT_PUBLIC_WS_URL}/ws/notifications/${userId}/`;
-        const socket = new WebSocket(wsUrl);
-        socketRef.current = socket;
+        let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+        let cancelled = false;
 
-        socket.onmessage = (event) => {
-            const data = JSON.parse(event.data);
-            if (data.type === 'notification') {
-                setNotifications(prev => [
-                    {
-                        id: Date.now(),
-                        message: data.message,
-                        target_url: data.target_url,
-                        created_at: new Date().toISOString()
-                    },
-                    ...prev
-                ]);
-                if (typeof window !== 'undefined') {
-                    window.dispatchEvent(new CustomEvent('notification-received', { detail: data }));
+        const connect = () => {
+            if (cancelled) return;
+
+            const wsUrl = `${process.env.NEXT_PUBLIC_WS_URL}/ws/notifications/${userId}/`;
+            const socket = new WebSocket(wsUrl);
+            socketRef.current = socket;
+
+            socket.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.type === 'notification') {
+                    setNotifications(prev => [
+                        {
+                            id: Date.now(),
+                            message: data.message,
+                            target_url: data.target_url,
+                            created_at: new Date().toISOString()
+                        },
+                        ...prev
+                    ]);
+                    if (typeof window !== 'undefined') {
+                        window.dispatchEvent(new CustomEvent('notification-received', { detail: data }));
+                    }
                 }
-            }
+            };
+
+            socket.onopen = () => {
+                // Fetch any notifications missed while disconnected
+                mutateNotifications();
+            };
+
+            socket.onclose = () => {
+                if (!cancelled && isLoggedIn) {
+                    reconnectTimer = setTimeout(connect, 5000);
+                }
+            };
         };
 
-        socket.onclose = () => {
-            setTimeout(() => {
-                if (isLoggedIn) {
-                    setUserId(prev => prev); 
-                }
-            }, 5000);
-        };
+        connect();
 
         return () => {
-            socket.close();
+            cancelled = true;
+            if (reconnectTimer) clearTimeout(reconnectTimer);
+            if (socketRef.current) {
+                socketRef.current.onclose = null;
+                socketRef.current.close();
+            }
         };
-    }, [userId, isLoggedIn]);
+    }, [userId, isLoggedIn, mutateNotifications]);
 
     const handleLogout = () => {
         localStorage.removeItem('access_token');
@@ -233,7 +250,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
         });
 
         return (
-            <div className={`fixed sm:absolute ${alignRight ? 'right-4 sm:right-0' : 'left-4 sm:left-auto'} top-20 sm:top-auto sm:mt-3 w-[calc(100vw-32px)] sm:w-96 bg-white dark:bg-slate-950 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-200 after:content-[''] after:absolute after:-top-2 after:right-5 after:w-4 after:h-4 after:bg-white dark:after:bg-slate-950 after:border-t after:border-l after:border-slate-200 dark:after:border-slate-800 after:rotate-45 after:z-[-1] hidden sm:block`}>
+            <div className={`fixed sm:absolute ${alignRight ? 'right-4 sm:right-0' : 'left-4 sm:left-auto'} top-20 sm:top-auto sm:mt-3 w-[calc(100vw-32px)] sm:w-96 bg-white dark:bg-slate-950 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-200 after:content-[''] after:absolute after:-top-2 after:right-5 after:w-4 after:h-4 after:bg-white dark:after:bg-slate-950 after:border-t after:border-l after:border-slate-200 dark:after:border-slate-800 after:rotate-45 after:z-[-1]`}>
                 <div className="px-3 py-2.5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
                     <div className="flex items-center gap-2">
                         <span className="font-bold text-gray-905 dark:text-slate-100 text-sm">Notifications</span>
