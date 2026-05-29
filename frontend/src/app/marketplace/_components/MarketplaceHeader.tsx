@@ -1,8 +1,9 @@
 "use client";
 import Link from 'next/link';
-import { PlusCircle, Search, X, MapPin, Bookmark } from 'lucide-react';
+import { PlusCircle, X, MapPin, Bookmark } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { MARKETPLACE_REGISTRY } from './marketplace-registry';
+import { MarketplaceSearch } from './MarketplaceSearch';
 import { cn } from '../../../components/ui/cn';
 import type { MarketplaceCategory } from '../../../types';
 
@@ -28,24 +29,12 @@ export function MarketplaceHeader({
         : 'Jobs, rooms, items, vehicles, services & events.';
     const accentGradient = reg ? reg.accent.gradient : 'from-indigo-600 via-violet-600 to-fuchsia-600';
 
-    // Debounced inputs
-    const [draftQuery, setDraftQuery] = useState(query);
+    // Location stays a simple debounced field; the search box is the richer MarketplaceSearch.
     const [draftLocation, setDraftLocation] = useState(location);
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setDraftQuery(query);
-    }, [query]);
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setDraftLocation(location);
     }, [location]);
-    useEffect(() => {
-        const t = setTimeout(() => {
-            if (draftQuery !== query) onQueryChange(draftQuery);
-        }, 280);
-        return () => clearTimeout(t);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [draftQuery]);
     useEffect(() => {
         const t = setTimeout(() => {
             if (draftLocation !== location) onLocationChange(draftLocation);
@@ -84,21 +73,14 @@ export function MarketplaceHeader({
                     </div>
                 </div>
 
-                {/* Inline search + location */}
+                {/* Search (typeahead) + location */}
                 <div className="flex-1 flex flex-col sm:flex-row gap-2">
-                    <Field icon={<Search className="w-4 h-4" />} className="flex-1">
-                        <input
-                            type="search"
-                            value={draftQuery}
-                            onChange={(e) => setDraftQuery(e.target.value)}
-                            placeholder={reg ? `Search ${reg.pluralLabel.toLowerCase()}…` : 'Search jobs, rooms, items, vehicles…'}
-                            aria-label="Search marketplace"
-                            className="w-full bg-transparent text-sm font-medium text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none"
-                        />
-                        {draftQuery && (
-                            <Clear onClick={() => { setDraftQuery(''); onQueryChange(''); }} label="Clear search" />
-                        )}
-                    </Field>
+                    <MarketplaceSearch
+                        value={query}
+                        onCommit={onQueryChange}
+                        category={category}
+                        placeholder={reg ? `Search ${reg.pluralLabel.toLowerCase()}…` : 'Search jobs, rooms, items, vehicles…'}
+                    />
                     <Field icon={<MapPin className="w-4 h-4" />} className="sm:w-44">
                         <input
                             type="text"

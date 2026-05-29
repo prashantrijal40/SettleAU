@@ -29,7 +29,7 @@ export default function GoogleCallback() {
             localStorage.setItem('access_token', res.data.access);
             localStorage.setItem('refresh_token', res.data.refresh);
             setStatus('Login successful! Redirecting...');
-            setTimeout(() => router.push('/profile'), 1500);
+            setTimeout(() => router.push('/dashboard'), 1500);
         })
         .catch(err => {
             console.error('Google auth error:', err);

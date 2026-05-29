@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import axios from 'axios';
 import Link from 'next/link';
 import {
@@ -38,10 +38,9 @@ interface Props {
     inquiries: MarketplaceInquiry[];
     setInquiries: React.Dispatch<React.SetStateAction<MarketplaceInquiry[]>>;
     loading: boolean;
-    fetchInquiries: () => Promise<void>;
 }
 
-export function InquiriesPanel({ inquiries, setInquiries, loading, fetchInquiries }: Props) {
+export function InquiriesPanel({ inquiries, setInquiries, loading }: Props) {
     const { showToast } = useToast();
     const [search, setSearch] = useState('');
     const [readFilter, setReadFilter] = useState<ReadFilter>('all');

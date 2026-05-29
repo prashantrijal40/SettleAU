@@ -46,8 +46,8 @@ function VerifyEmailContent() {
                         <CheckCircle className="w-16 h-16 text-emerald-500 mb-6" />
                         <h1 className="text-2xl font-black text-gray-900 dark:text-slate-100 mb-2">Success!</h1>
                         <p className="text-gray-500 dark:text-slate-400 font-medium mb-8">{message}</p>
-                        <Link href="/profile" className="w-full bg-indigo-600 text-white font-black py-4 rounded-2xl hover:bg-indigo-700 transition-all shadow-lg">
-                            Back to Profile
+                        <Link href="/dashboard" className="w-full bg-indigo-600 text-white font-black py-4 rounded-2xl hover:bg-indigo-700 transition-all shadow-lg">
+                            Back to Dashboard
                         </Link>
                     </div>
                 ) : (
@@ -55,8 +55,8 @@ function VerifyEmailContent() {
                         <XCircle className="w-16 h-16 text-rose-500 mb-6" />
                         <h1 className="text-2xl font-black text-gray-900 dark:text-slate-100 mb-2">Verification Failed</h1>
                         <p className="text-gray-500 dark:text-slate-400 font-medium mb-8">{message}</p>
-                        <Link href="/profile" className="w-full bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 font-black py-4 rounded-2xl hover:bg-gray-200 transition-all">
-                            Back to Profile
+                        <Link href="/dashboard" className="w-full bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 font-black py-4 rounded-2xl hover:bg-gray-200 transition-all">
+                            Back to Dashboard
                         </Link>
                     </div>
                 )}

@@ -132,7 +132,7 @@ function LoginForm() {
     const [socialLoading, setSocialLoading] = useState<string | null>(null);
     const router = useRouter();
     const searchParams = useSearchParams();
-    const redirectUrl = searchParams.get('redirect') || '/profile';
+    const redirectUrl = searchParams.get('redirect') || '/dashboard';
 
     // 2FA state
     const [requires2FA, setRequires2FA] = useState(false);

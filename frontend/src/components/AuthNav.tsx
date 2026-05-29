@@ -367,7 +367,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                     {/* Quick actions row/grid */}
                     <div className="grid grid-cols-2 gap-3.5">
                         <Link 
-                            href="/profile" 
+                            href="/dashboard"
                             className="flex flex-col items-center justify-center gap-2 bg-white dark:bg-slate-800/40 hover:bg-indigo-50/55 dark:hover:bg-slate-800/60 text-gray-700 dark:text-slate-200 border border-gray-200/80 dark:border-slate-800 font-bold p-3.5 rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] text-xs shadow-sm hover:shadow-indigo-500/5 dark:hover:shadow-none"
                         >
                             <span className="p-2 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-lg">
@@ -459,7 +459,7 @@ export default function AuthNav({ variant = 'full' }: { variant?: 'full' | 'bell
                                 {/* Links: Group 1 (Account Settings) */}
                                 <div className="py-1.5 space-y-0.5">
                                     <Link
-                                        href="/profile"
+                                        href="/dashboard"
                                         onClick={() => setShowUserDropdown(false)}
                                         className="group flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition-all duration-150"
                                     >

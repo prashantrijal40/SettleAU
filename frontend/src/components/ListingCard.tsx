@@ -221,7 +221,7 @@ export default function ListingCard({
                     priceLabel={priceLabel}
                     isFree={isFreeCover}
                     carousel
-                    hideCategoryPill={isClosed}
+                    hideCategoryPill={isClosed || from === 'listings'}
                     overlayTopRight={showSaveButton ? (
                         <button
                             onClick={handleSave}
