@@ -1,8 +1,9 @@
 "use client";
 import Link from 'next/link';
-import { PlusCircle, Search, X, MapPin, Bookmark } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { PlusCircle, Bookmark } from 'lucide-react';
 import { MARKETPLACE_REGISTRY } from './marketplace-registry';
+import { MarketplaceSearch } from './MarketplaceSearch';
+import { MarketplaceLocation } from './MarketplaceLocation';
 import { cn } from '../../../components/ui/cn';
 import type { MarketplaceCategory } from '../../../types';
 
@@ -28,35 +29,12 @@ export function MarketplaceHeader({
         : 'Jobs, rooms, items, vehicles, services & events.';
     const accentGradient = reg ? reg.accent.gradient : 'from-indigo-600 via-violet-600 to-fuchsia-600';
 
-    // Debounced inputs
-    const [draftQuery, setDraftQuery] = useState(query);
-    const [draftLocation, setDraftLocation] = useState(location);
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setDraftQuery(query);
-    }, [query]);
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setDraftLocation(location);
-    }, [location]);
-    useEffect(() => {
-        const t = setTimeout(() => {
-            if (draftQuery !== query) onQueryChange(draftQuery);
-        }, 280);
-        return () => clearTimeout(t);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [draftQuery]);
-    useEffect(() => {
-        const t = setTimeout(() => {
-            if (draftLocation !== location) onLocationChange(draftLocation);
-        }, 280);
-        return () => clearTimeout(t);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [draftLocation]);
-
     return (
+        // z-30 lifts the whole header (and the search/location dropdowns inside it) above
+        // the page content below — the backdrop-blur creates a stacking context, so without
+        // this the dropdowns get painted over by later siblings.
         <header className="relative z-30 rounded-2xl border border-gray-200/60 dark:border-slate-800/60 bg-white/80 dark:bg-slate-900/70 backdrop-blur-xl">
-            {/* Slim accent gradient bar on top (rounded to follow the card corners; no overflow-hidden so the search dropdown can escape the header). */}
+            {/* Slim accent gradient bar on top (rounded; no overflow-hidden so the dropdowns can escape). */}
             <div className={cn('absolute top-0 left-2 right-2 h-1 rounded-b bg-gradient-to-r', accentGradient)} />
 
             <div className="flex flex-col lg:flex-row lg:items-center gap-4 p-4 md:p-5">
@@ -84,34 +62,15 @@ export function MarketplaceHeader({
                     </div>
                 </div>
 
-                {/* Inline search + location */}
+                {/* Search (typeahead) + location (combobox) — sized larger for prominence */}
                 <div className="flex-1 flex flex-col sm:flex-row gap-2">
-                    <Field icon={<Search className="w-4 h-4" />} className="flex-1">
-                        <input
-                            type="search"
-                            value={draftQuery}
-                            onChange={(e) => setDraftQuery(e.target.value)}
-                            placeholder={reg ? `Search ${reg.pluralLabel.toLowerCase()}…` : 'Search jobs, rooms, items, vehicles…'}
-                            aria-label="Search marketplace"
-                            className="w-full bg-transparent text-sm font-medium text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none"
-                        />
-                        {draftQuery && (
-                            <Clear onClick={() => { setDraftQuery(''); onQueryChange(''); }} label="Clear search" />
-                        )}
-                    </Field>
-                    <Field icon={<MapPin className="w-4 h-4" />} className="sm:w-44">
-                        <input
-                            type="text"
-                            value={draftLocation}
-                            onChange={(e) => setDraftLocation(e.target.value)}
-                            placeholder="Location"
-                            aria-label="Filter by location"
-                            className="w-full bg-transparent text-sm font-medium text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none"
-                        />
-                        {draftLocation && (
-                            <Clear onClick={() => { setDraftLocation(''); onLocationChange(''); }} label="Clear location" />
-                        )}
-                    </Field>
+                    <MarketplaceSearch
+                        value={query}
+                        onCommit={onQueryChange}
+                        category={category}
+                        placeholder={reg ? `Search ${reg.pluralLabel.toLowerCase()}…` : 'Search jobs, rooms, items, vehicles…'}
+                    />
+                    <MarketplaceLocation value={location} onChange={onLocationChange} />
                 </div>
 
                 {/* Actions */}
