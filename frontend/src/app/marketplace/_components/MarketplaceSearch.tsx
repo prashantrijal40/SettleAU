@@ -152,15 +152,24 @@ export function MarketplaceSearch({ value, onCommit, category, placeholder }: Pr
     return (
         <div ref={rootRef} className="relative flex-1 min-w-0">
             <div className={cn(
-                'inline-flex w-full items-center gap-2 px-3 py-2 rounded-xl transition-all',
-                'bg-gray-50/80 dark:bg-slate-950/60 border',
-                open ? 'border-indigo-500 ring-2 ring-indigo-500/20 bg-white dark:bg-slate-950' : 'border-gray-200 dark:border-slate-800',
+                'inline-flex w-full items-center gap-2.5 px-3.5 py-3 rounded-xl transition-all shadow-sm',
+                'bg-white dark:bg-slate-950/70 border-2',
+                open
+                    ? 'border-indigo-500 ring-4 ring-indigo-500/15'
+                    : 'border-gray-200 dark:border-slate-700/80 hover:border-gray-300 dark:hover:border-slate-600',
             )}>
-                <Search className="w-4 h-4 text-gray-400 dark:text-slate-500 shrink-0" />
+                <Search className={cn('w-[18px] h-[18px] shrink-0', open ? 'text-indigo-500' : 'text-gray-400 dark:text-slate-500')} />
                 <input
                     ref={inputRef}
                     type="text"
                     role="combobox"
+                    name="marketplace-search"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    data-1p-ignore
+                    data-lpignore="true"
                     aria-expanded={showDropdown}
                     aria-controls={listboxId}
                     aria-autocomplete="list"
@@ -171,7 +180,7 @@ export function MarketplaceSearch({ value, onCommit, category, placeholder }: Pr
                     onKeyDown={onKeyDown}
                     placeholder={placeholder || 'Search jobs, rooms, items, vehicles…'}
                     aria-label="Search marketplace"
-                    className="w-full bg-transparent text-sm font-medium text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none"
+                    className="w-full bg-transparent text-sm md:text-base font-medium text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none"
                 />
                 {draft ? (
                     <button

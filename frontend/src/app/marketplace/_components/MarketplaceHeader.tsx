@@ -1,9 +1,9 @@
 "use client";
 import Link from 'next/link';
-import { PlusCircle, X, MapPin, Bookmark } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { PlusCircle, Bookmark } from 'lucide-react';
 import { MARKETPLACE_REGISTRY } from './marketplace-registry';
 import { MarketplaceSearch } from './MarketplaceSearch';
+import { MarketplaceLocation } from './MarketplaceLocation';
 import { cn } from '../../../components/ui/cn';
 import type { MarketplaceCategory } from '../../../types';
 
@@ -29,24 +29,10 @@ export function MarketplaceHeader({
         : 'Jobs, rooms, items, vehicles, services & events.';
     const accentGradient = reg ? reg.accent.gradient : 'from-indigo-600 via-violet-600 to-fuchsia-600';
 
-    // Location stays a simple debounced field; the search box is the richer MarketplaceSearch.
-    const [draftLocation, setDraftLocation] = useState(location);
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setDraftLocation(location);
-    }, [location]);
-    useEffect(() => {
-        const t = setTimeout(() => {
-            if (draftLocation !== location) onLocationChange(draftLocation);
-        }, 280);
-        return () => clearTimeout(t);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [draftLocation]);
-
     return (
-        <header className="relative overflow-hidden rounded-2xl border border-gray-200/60 dark:border-slate-800/60 bg-white/80 dark:bg-slate-900/70 backdrop-blur-xl">
-            {/* Slim accent gradient bar on top */}
-            <div className={cn('absolute top-0 left-0 right-0 h-1 bg-gradient-to-r', accentGradient)} />
+        <header className="relative z-30 rounded-2xl border border-gray-200/60 dark:border-slate-800/60 bg-white/80 dark:bg-slate-900/70 backdrop-blur-xl">
+            {/* Slim accent gradient bar on top (rounded to follow the card corners; no overflow-hidden so the search dropdown can escape the header). */}
+            <div className={cn('absolute top-0 left-2 right-2 h-1 rounded-b bg-gradient-to-r', accentGradient)} />
 
             <div className="flex flex-col lg:flex-row lg:items-center gap-4 p-4 md:p-5">
                 {/* Title block */}
@@ -73,7 +59,7 @@ export function MarketplaceHeader({
                     </div>
                 </div>
 
-                {/* Search (typeahead) + location */}
+                {/* Search (typeahead) + location (combobox) — sized larger for prominence */}
                 <div className="flex-1 flex flex-col sm:flex-row gap-2">
                     <MarketplaceSearch
                         value={query}
@@ -81,19 +67,7 @@ export function MarketplaceHeader({
                         category={category}
                         placeholder={reg ? `Search ${reg.pluralLabel.toLowerCase()}…` : 'Search jobs, rooms, items, vehicles…'}
                     />
-                    <Field icon={<MapPin className="w-4 h-4" />} className="sm:w-44">
-                        <input
-                            type="text"
-                            value={draftLocation}
-                            onChange={(e) => setDraftLocation(e.target.value)}
-                            placeholder="Location"
-                            aria-label="Filter by location"
-                            className="w-full bg-transparent text-sm font-medium text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none"
-                        />
-                        {draftLocation && (
-                            <Clear onClick={() => { setDraftLocation(''); onLocationChange(''); }} label="Clear location" />
-                        )}
-                    </Field>
+                    <MarketplaceLocation value={location} onChange={onLocationChange} />
                 </div>
 
                 {/* Actions */}
@@ -131,31 +105,6 @@ export function MarketplaceHeader({
                 </div>
             </div>
         </header>
-    );
-}
-
-function Field({ icon, children, className }: { icon: React.ReactNode; children: React.ReactNode; className?: string }) {
-    return (
-        <label className={cn(
-            'inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-50/80 dark:bg-slate-950/60 border border-gray-200 dark:border-slate-800 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all',
-            className,
-        )}>
-            <span className="text-gray-400 dark:text-slate-500 shrink-0">{icon}</span>
-            {children}
-        </label>
-    );
-}
-
-function Clear({ onClick, label }: { onClick: () => void; label: string }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            aria-label={label}
-            className="p-0.5 rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-        >
-            <X className="w-3.5 h-3.5" />
-        </button>
     );
 }
 
