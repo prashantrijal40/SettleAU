@@ -332,7 +332,7 @@ export function UnifiedPostForm({ category, editId, draftId, isEdit }: Props) {
     };
 
     const handleCancel = async () => {
-        if (isEdit) { router.push('/profile'); return; }
+        if (isEdit) { router.push('/dashboard/listings'); return; }
         const d = buildDraft();
         if (draftHasContent(d)) {
             const keep = await showConfirm({

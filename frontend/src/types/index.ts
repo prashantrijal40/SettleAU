@@ -286,3 +286,18 @@ export interface MarketplaceInquiry {
   listing_type: string;
   listing_title: string;
 }
+
+// ──────────────────────────────────────────────────────────────────
+// Dashboard
+// ──────────────────────────────────────────────────────────────────
+
+export interface DashboardSummary {
+  listings: { total: number; active: number; closed: number };
+  applicants: { total: number; pending: number };
+  applications: { total: number };
+  inquiries: { total: number; unread: number };
+  saved: { total: number };
+  reports?: { total: number };
+  recent_applicants: ReceivedApplication[];
+  recent_inquiries: MarketplaceInquiry[];
+}

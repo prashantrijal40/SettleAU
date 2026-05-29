@@ -1299,7 +1299,7 @@ class MarketplaceInquiryCreateView(APIView):
                 target_url = f"/chat/{title_slug}--{category}_{listing.id}_user_{sender_user.id}"
                 message = f'New inquiry message on "{listing.title}" from {inquiry.sender_name or inquiry.contact_email}'
             else:
-                target_url = "/profile?tab=inquiries"
+                target_url = "/dashboard/inquiries"
                 message = f'New guest inquiry on "{listing.title}" from {inquiry.contact_email}'
                 
             Notification.objects.create(
@@ -1369,3 +1369,97 @@ class MarketplaceInquiryMarkReadView(APIView):
         inquiry.is_read = True
         inquiry.save(update_fields=['is_read'])
         return Response({'status': 'ok', 'is_read': True})
+
+
+class DashboardSummaryView(APIView):
+    """Lightweight overview for the /dashboard hub + the left-rail count badges.
+
+    Returns only counts + small recent slices (NOT the full lists the heavyweight
+    DashboardView returns), so the hub loads in a single fast request and each
+    section page fetches its own detail on navigation.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+
+        def _pending(qs):
+            # Anything not explicitly approved/rejected counts as pending.
+            return qs.exclude(status__iexact='approved').exclude(status__iexact='accepted') \
+                     .exclude(status__iexact='rejected').exclude(status__iexact='declined').count()
+
+        # ── My listings (jobs + rooms; marketplace categories too) ──────────
+        listing_models = [JobListing, RoomListing, ItemListing, VehicleListing, ServiceListing, EventListing]
+        listings_total = active = 0
+        for Model in listing_models:
+            owned = Model.objects.filter(owner=user)
+            t = owned.count()
+            listings_total += t
+            active += owned.filter(is_active=True).count()
+        listings = {'total': listings_total, 'active': active, 'closed': listings_total - active}
+
+        # ── Applicants received on my job/room listings ─────────────────────
+        recv_jobs = JobApplication.objects.filter(job__owner=user)
+        recv_rooms = RoomApplication.objects.filter(room__owner=user)
+        applicants = {
+            'total': recv_jobs.count() + recv_rooms.count(),
+            'pending': _pending(recv_jobs) + _pending(recv_rooms),
+        }
+
+        # ── Applications I sent ─────────────────────────────────────────────
+        applications = {
+            'total': JobApplication.objects.filter(applicant=user).count()
+                     + RoomApplication.objects.filter(applicant=user).count(),
+        }
+
+        # ── Marketplace inquiries received (any category) ───────────────────
+        inq_filter = Q()
+        any_owned = False
+        for _cat, Model in _INQUIRY_TARGETS.items():
+            ids = list(Model.objects.filter(owner=user).values_list('id', flat=True))
+            if not ids:
+                continue
+            any_owned = True
+            ct = ContentType.objects.get_for_model(Model)
+            inq_filter |= Q(content_type=ct, object_id__in=ids)
+        if any_owned:
+            inq_qs = MarketplaceInquiry.objects.filter(inq_filter)
+            inquiries = {'total': inq_qs.count(), 'unread': inq_qs.filter(is_read=False).count()}
+            recent_inq_qs = inq_qs.order_by('-created_at')[:5]
+            recent_inquiries = MarketplaceInquirySerializer(recent_inq_qs, many=True, context={'request': request}).data
+        else:
+            inquiries = {'total': 0, 'unread': 0}
+            recent_inquiries = []
+
+        # ── Saved listings ──────────────────────────────────────────────────
+        saved = {'total': SavedListing.objects.filter(user=user).count()}
+
+        # ── Recent applicants (last 5, mixed job/room by recency) ───────────
+        recent_job_apps = list(recv_jobs.select_related('job', 'applicant').order_by('-applied_at')[:5])
+        recent_room_apps = list(recv_rooms.select_related('room', 'applicant').order_by('-applied_at')[:5])
+        merged = (
+            [(a.applied_at, _serialize_job_app(a, request)) for a in recent_job_apps]
+            + [(a.applied_at, _serialize_room_app(a, request)) for a in recent_room_apps]
+        )
+        merged.sort(key=lambda x: x[0], reverse=True)
+        recent_applicants = [row[1] for row in merged[:5]]
+
+        data = {
+            'listings': listings,
+            'applicants': applicants,
+            'applications': applications,
+            'inquiries': inquiries,
+            'saved': saved,
+            'recent_applicants': recent_applicants,
+            'recent_inquiries': recent_inquiries,
+        }
+
+        # ── Reports (staff only) ────────────────────────────────────────────
+        if user.is_staff:
+            try:
+                from users.models import FeedPostReport
+                data['reports'] = {'total': FeedPostReport.objects.filter(is_resolved=False).count()}
+            except Exception:
+                data['reports'] = {'total': 0}
+
+        return Response(data)
