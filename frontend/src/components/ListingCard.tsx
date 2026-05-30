@@ -111,9 +111,22 @@ export default function ListingCard({
     };
     const displayTitle = cleanTitle(listing.title, listing.location);
 
-    // Handle Absolute vs Relative URL for images
-    const getFullUrl = (url: string) => {
+    // Handle Absolute vs Relative URL for images. Accepts either a plain URL string
+    // or an image record ({image|url|src}) — galleries arrive as URL strings from the
+    // API but as {image} objects from the post-form preview, so normalize both here
+    // (passing an object to .startsWith() was throwing "url.startsWith is not a function").
+    const getFullUrl = (raw: unknown): string => {
+        let url = '';
+        if (typeof raw === 'string') {
+            url = raw;
+        } else if (raw && typeof raw === 'object') {
+            const o = raw as Record<string, unknown>;
+            url = String(o.image ?? o.url ?? o.src ?? '');
+        }
         if (!url) return '';
+        // Local object/data URLs (e.g. file previews from the post form) must be used
+        // verbatim — never prefix the API base, or we'd build "…:8000/blob:…" garbage.
+        if (url.startsWith('blob:') || url.startsWith('data:')) return url;
         if (url.startsWith('http')) {
             // Force https if the API URL is https to prevent mixed content & 301 redirects
             if (process.env.NEXT_PUBLIC_API_URL?.startsWith('https://') && url.startsWith('http://')) {
@@ -128,7 +141,7 @@ export default function ListingCard({
     };
 
     const images = listing.gallery && listing.gallery.length > 0
-        ? listing.gallery.map((img: string) => getFullUrl(img))
+        ? listing.gallery.map((img: unknown) => getFullUrl(img)).filter(Boolean)
         : (listing.cover_image ? [getFullUrl(listing.cover_image)] : []);
 
     // Headline price/label for the cover chip (category-aware), unified with MarketplaceCard.

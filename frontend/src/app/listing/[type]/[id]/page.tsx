@@ -2,7 +2,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import axios from 'axios';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon, UserCircle, ArrowLeft, BadgeCheck, Mail, Phone, Eye, Trash2, Loader2, Share2, X, Copy, Check } from 'lucide-react';
+import { MapPin, Briefcase, Home, CheckCircle2, MessageCircle, Image as ImageIcon, UserCircle, ArrowLeft, BadgeCheck, Mail, Phone, Eye, Trash2, Loader2, Share2, X, Copy, Check, Pencil } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import DOMPurify from 'dompurify';
@@ -223,6 +223,8 @@ function ListingDetailContent() {
     if (!listing) return <div className="min-h-screen flex items-center justify-center text-gray-500 dark:text-slate-400">Listing not found</div>;
 
     const isJob = type === 'job';
+    // The viewer owns this listing — show owner actions (Edit) instead of Apply/Message.
+    const isMine = !!currentUser && !!listing && currentUser.id === listing.owner;
 
     const getFullUrl = (url: string) => {
         if (!url) return '';
@@ -492,7 +494,25 @@ function ListingDetailContent() {
                                     </div>
 
                                     <div className="space-y-3 relative z-10">
-                                        {myApplication ? (
+                                        {isMine ? (
+                                            <>
+                                                <div className="rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold p-3.5 text-center">
+                                                    This is your listing.
+                                                </div>
+                                                <button
+                                                    onClick={() => router.push(`/post?edit=${listing.id}&type=${type}`)}
+                                                    className={`w-full px-5 py-3.5 rounded-xl font-bold text-sm text-white shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5 active:scale-95 ${isJob ? 'bg-gradient-to-r from-indigo-600 to-indigo-500 shadow-indigo-600/30' : 'bg-gradient-to-r from-emerald-600 to-emerald-500 shadow-emerald-600/30'} flex items-center justify-center gap-2`}
+                                                >
+                                                    <Pencil className="w-4 h-4" /> Edit listing
+                                                </button>
+                                                <button
+                                                    onClick={() => router.push(`/listing/${type}/${listing.slug || id}/applications`)}
+                                                    className={`w-full px-5 py-3.5 rounded-xl font-bold text-sm shadow-sm transition transform active:scale-95 ${isJob ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-500/20 hover:bg-indigo-100/50 dark:hover:bg-indigo-500/20' : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-100 dark:border-emerald-500/20 hover:bg-emerald-100/50 dark:hover:bg-emerald-500/20'} flex items-center justify-center gap-2`}
+                                                >
+                                                    <Eye className="w-4 h-4" /> View applications
+                                                </button>
+                                            </>
+                                        ) : myApplication ? (
                                             <>
                                                 <button
                                                     onClick={() => setShowApplication(true)}
@@ -517,13 +537,15 @@ function ListingDetailContent() {
                                                 <CheckCircle2 className="w-4 h-4" /> {isJob ? 'Apply for this job' : 'Apply for this room'}
                                             </button>
                                         )}
-                                        <button
-                                            onClick={handleChatNavigation}
-                                            className={`w-full px-5 py-3.5 rounded-xl font-bold text-sm shadow-sm transition transform active:scale-95 ${isJob ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-500/20 hover:bg-indigo-100/50 dark:hover:bg-indigo-500/20' : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-100 dark:border-emerald-500/20 hover:bg-emerald-100/50 dark:hover:bg-emerald-500/20'
-                                                } flex items-center justify-center gap-2`}
-                                        >
-                                            <MessageCircle className="w-4 h-4" /> Message owner
-                                        </button>
+                                        {!isMine && (
+                                            <button
+                                                onClick={handleChatNavigation}
+                                                className={`w-full px-5 py-3.5 rounded-xl font-bold text-sm shadow-sm transition transform active:scale-95 ${isJob ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-500/20 hover:bg-indigo-100/50 dark:hover:bg-indigo-500/20' : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-100 dark:border-emerald-500/20 hover:bg-emerald-100/50 dark:hover:bg-emerald-500/20'
+                                                    } flex items-center justify-center gap-2`}
+                                            >
+                                                <MessageCircle className="w-4 h-4" /> Message owner
+                                            </button>
+                                        )}
                                         <button
                                             onClick={() => setShowShareModal(true)}
                                             className="w-full px-5 py-3.5 rounded-xl font-bold text-sm bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700 transition transform active:scale-95 flex items-center justify-center gap-2 cursor-pointer"

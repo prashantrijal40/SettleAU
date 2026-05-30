@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useProfile } from '../../hooks/useProfile';
 import { DashboardCountsProvider } from './_components/DashboardCountsContext';
@@ -8,14 +8,23 @@ import { DashboardSidebar } from './_components/DashboardSidebar';
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const router = useRouter();
     const { isLoggedIn, profileLoading } = useProfile();
+    const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
-        if (!profileLoading && !isLoggedIn) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setMounted(true);
+    }, []);
+
+    useEffect(() => {
+        if (mounted && !profileLoading && !isLoggedIn) {
             router.replace('/login?redirect=/dashboard');
         }
-    }, [profileLoading, isLoggedIn, router]);
+    }, [mounted, profileLoading, isLoggedIn, router]);
 
-    if (!profileLoading && !isLoggedIn) {
+    // Auth state is client-only (SWR), so the server and the first client paint must
+    // render the SAME stable shell — otherwise the layout's className differs between
+    // them and React throws a hydration mismatch. Apply auth-gated UI only after mount.
+    if (!mounted || profileLoading || !isLoggedIn) {
         return <div className="min-h-screen bg-gray-50 dark:bg-slate-950" />;
     }
 

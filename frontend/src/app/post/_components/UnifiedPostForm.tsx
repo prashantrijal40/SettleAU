@@ -240,7 +240,19 @@ export function UnifiedPostForm({ category, editId, draftId, isEdit }: Props) {
                 setCoverPreview(url);
             }
             if (Array.isArray(data.gallery)) {
-                let urls = data.gallery as string[];
+                // Gallery entries are URL strings from the API, but normalize defensively
+                // in case an {image|url|src} object slips through — galleryPreviews must be
+                // string[] (later code calls .startsWith on each).
+                let urls = (data.gallery as unknown[])
+                    .map((g) => {
+                        if (typeof g === 'string') return g;
+                        if (g && typeof g === 'object') {
+                            const o = g as Record<string, unknown>;
+                            return String(o.image ?? o.url ?? o.src ?? '');
+                        }
+                        return '';
+                    })
+                    .filter(Boolean);
                 if (API?.startsWith('https://')) {
                     urls = urls.map(u => u.startsWith('http://') ? u.replace('http://', 'https://') : u);
                 }
@@ -325,10 +337,12 @@ export function UnifiedPostForm({ category, editId, draftId, isEdit }: Props) {
 
     // ── Navigation actions ─────────────────────────────────────────
     const handleBack = () => {
-        if (isEdit) { router.back(); return; }
-        const saved = persistDraft();
-        if (saved) router.push('/post');
-        else router.back();
+        // Persist any in-progress draft, then step back to wherever we came from
+        // (normally the chooser). Using router.back() instead of push('/post') avoids
+        // adding a duplicate /post entry — otherwise the browser back button would
+        // bounce forward into the form instead of returning to the previous page.
+        if (!isEdit) persistDraft();
+        router.back();
     };
 
     const handleCancel = async () => {

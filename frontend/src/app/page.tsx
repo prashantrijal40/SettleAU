@@ -138,6 +138,27 @@ export default function Home() {
   const hasHandledInitialScroll = useRef(false);
   const listingsRef = useRef<HTMLDivElement>(null);
 
+  // Category pills carousel: only show an edge fade where there's actually content to
+  // scroll, so the first chip (at rest) and the last chip (at the end) are never
+  // covered by the fade.
+  const categoryScrollRef = useRef<HTMLDivElement>(null);
+  const [catEdges, setCatEdges] = useState({ left: false, right: false });
+  useEffect(() => {
+    const el = categoryScrollRef.current;
+    if (!el) return;
+    const update = () => setCatEdges({
+      left: el.scrollLeft > 4,
+      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+    });
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      el.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [currentType]);
+
   const scrollToResults = () => {
     setTimeout(() => {
       listingsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -387,12 +408,16 @@ export default function Home() {
 
           {/* Horizontal Scrolling Quick Filter Category Pills */}
           <div className="relative mb-6">
-              {/* Left Edge Gradient Fade */}
-              <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-gray-50 dark:from-slate-950 to-transparent pointer-events-none z-10" />
-              {/* Right Edge Gradient Fade */}
-              <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-gray-50 dark:from-slate-950 to-transparent pointer-events-none z-10" />
+              {/* Edge fades — shown only when there's content to scroll that way, so the
+                  first/last chips are never obscured at rest. */}
+              {catEdges.left && (
+                  <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-gray-50 dark:from-slate-950 to-transparent pointer-events-none z-10" />
+              )}
+              {catEdges.right && (
+                  <div className="absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-gray-50 dark:from-slate-950 to-transparent pointer-events-none z-10" />
+              )}
 
-              <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-3 pt-1 px-4 scroll-smooth snap-x">
+              <div ref={categoryScrollRef} className="flex gap-2.5 overflow-x-auto no-scrollbar pb-3 pt-1 px-4 scroll-smooth snap-x">
                   {(currentType === 'job' 
                     ? [
                         { label: 'Hospitality', query: 'hospitality', emoji: '🍔' },

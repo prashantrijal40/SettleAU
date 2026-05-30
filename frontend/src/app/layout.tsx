@@ -30,14 +30,39 @@ export const viewport: Viewport = {
   themeColor: "#4f46e5",
 };
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://settleau.com";
+const SITE_DESCRIPTION =
+  "Australia's trusted platform for finding jobs and rooms. Connect with opportunities near you.";
+
 export const metadata: Metadata = {
-  title: "SettleAU™ — Jobs & Rooms",
-  description: "SettleAU™ — Australia's trusted platform for finding jobs and rooms. Connect with opportunities near you.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "SettleAU™ — Jobs & Rooms",
+    template: "%s · SettleAU",
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: "SettleAU",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "SettleAU",
+  },
+  // Rich link previews (Open Graph) — drives the premium card when the site is
+  // shared on WhatsApp, Messenger, iMessage, Facebook, LinkedIn, Slack, etc.
+  // The image is supplied by app/opengraph-image.tsx (a branded 1200×630 card).
+  openGraph: {
+    type: "website",
+    siteName: "SettleAU",
+    title: "SettleAU™ — Jobs & Rooms",
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    locale: "en_AU",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SettleAU™ — Jobs & Rooms",
+    description: SITE_DESCRIPTION,
   },
   other: {
     "google-adsense-account": "ca-pub-9923647366770519",

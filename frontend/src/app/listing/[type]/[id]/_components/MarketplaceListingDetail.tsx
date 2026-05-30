@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
     ArrowLeft, MapPin, ChevronLeft, ChevronRight, Send, Share2, Bookmark, BadgeCheck,
-    Calendar, Ticket, Users as UsersIcon, Hash, Loader2, DollarSign,
+    Calendar, Ticket, Users as UsersIcon, Hash, Loader2, DollarSign, Pencil,
 } from 'lucide-react';
 import { useToast } from '../../../../../context/ToastContext';
 import { useProfile } from '../../../../../hooks/useProfile';
@@ -259,9 +259,19 @@ export function MarketplaceListingDetail({ type, idOrSlug }: Props) {
 
                             <div className="mt-5 space-y-2">
                                 {isMine ? (
-                                    <div className="rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold p-3 text-center">
-                                        This is your listing.
-                                    </div>
+                                    <>
+                                        <div className="rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold p-3 text-center">
+                                            This is your listing.
+                                        </div>
+                                        <Button
+                                            variant="primary"
+                                            fullWidth
+                                            leftIcon={<Pencil className="w-4 h-4" />}
+                                            onClick={() => router.push(`/post?edit=${listing.id}&type=${cat}`)}
+                                        >
+                                            Edit listing
+                                        </Button>
+                                    </>
                                 ) : (
                                     <Button
                                         variant="primary"

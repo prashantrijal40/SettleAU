@@ -75,6 +75,29 @@ export default function Navbar() {
     }`;
   };
 
+  // The Messages button toggles the messaging section: clicking it from anywhere
+  // opens /messages (remembering where you came from); clicking it again while
+  // inside Messages — including an open chat (/chat/…) — returns you to that origin
+  // instead of stepping back through individual chat history.
+  const inMessagesSection = pathname === '/messages' || pathname.startsWith('/chat/');
+  const MESSAGES_ORIGIN_KEY = 'settleau:messagesOrigin';
+  const handleMessagesToggle = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsOpen(false);
+    if (inMessagesSection) {
+      let origin: string | null = null;
+      try {
+        origin = sessionStorage.getItem(MESSAGES_ORIGIN_KEY);
+        sessionStorage.removeItem(MESSAGES_ORIGIN_KEY);
+      } catch {}
+      const valid = origin && origin !== '/messages' && !origin.startsWith('/chat/');
+      router.push(valid ? origin! : '/');
+    } else {
+      try { sessionStorage.setItem(MESSAGES_ORIGIN_KEY, pathname); } catch {}
+      router.push('/messages');
+    }
+  };
+
   if (isAuthPage) return null;
 
   return (
@@ -104,12 +127,7 @@ export default function Navbar() {
               <Link href="/marketplace" className={getNavLinkClass('/marketplace')}>Marketplace</Link>
               <Link 
                 href="/messages" 
-                onClick={(e) => {
-                  if (pathname === '/messages') {
-                    e.preventDefault();
-                    router.back();
-                  }
-                }}
+                onClick={handleMessagesToggle}
                 className={`${getNavLinkClass('/messages')} flex items-center gap-1.5`}
               >
                 <span className="relative inline-flex">
@@ -136,12 +154,7 @@ export default function Navbar() {
               <ThemeToggle />
               <Link
                 href="/messages"
-                onClick={(e) => {
-                  if (pathname === '/messages') {
-                    e.preventDefault();
-                    router.back();
-                  }
-                }}
+                onClick={handleMessagesToggle}
                 aria-label={totalUnread > 0 ? `Messages (${totalUnread} unread)` : 'Messages'}
                 className={`relative transition p-2 rounded-xl border shadow-xs ${pathname === '/messages' ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-500 dark:text-slate-400 hover:text-indigo-600 bg-gray-50 dark:bg-slate-950 border-gray-100/80 dark:border-slate-800'}`}
               >
@@ -237,6 +250,7 @@ export default function Navbar() {
                     key={href}
                     href={href}
                     onClick={(e) => {
+                      if (href === '/messages') { handleMessagesToggle(e); return; }
                       setIsOpen(false);
                       if (pathname === href) {
                         e.preventDefault();

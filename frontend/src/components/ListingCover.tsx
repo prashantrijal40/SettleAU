@@ -151,16 +151,22 @@ export function ListingCover({
     const hasImage = list.length > 0;
     const [idx, setIdx] = useState(0);
     const safeIdx = Math.min(idx, Math.max(0, list.length - 1));
+    const activeSrc = list[safeIdx];
+    // Local file previews (blob:/data: from the post form) can't go through next/image's
+    // optimizer or hostname allow-list — render them as-is to avoid an "unconfigured host" crash.
+    const isLocalPreview =
+        typeof activeSrc === 'string' && (activeSrc.startsWith('blob:') || activeSrc.startsWith('data:'));
 
     return (
         <div className="absolute inset-0 overflow-hidden group/cover">
             {hasImage ? (
                 <>
                     <Image
-                        src={list[safeIdx]}
+                        src={activeSrc}
                         alt={title}
                         fill
                         sizes={sizes}
+                        unoptimized={isLocalPreview}
                         className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                     />
                     {/* legibility scrim for the chips */}

@@ -247,7 +247,8 @@ export default function MessagesPage() {
                             <div className="flex items-center gap-2">
                                 <h1 className="text-xl md:text-2xl font-black text-gray-900 dark:text-slate-100">Messages</h1>
                                 {totalUnread > 0 && (
-                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white shadow-sm shadow-rose-500/25 animate-pulse">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white shadow-sm shadow-rose-500/25">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-white/90" />
                                         {totalUnread} unread
                                     </span>
                                 )}
@@ -334,14 +335,14 @@ export default function MessagesPage() {
                                         >
                                             <Icon className="w-3.5 h-3.5 shrink-0" />
                                             <span>{label}</span>
-                                            <span className={`text-[9px] px-1.5 py-0.5 rounded font-black tabular-nums ${
-                                                active ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400'
-                                            }`}>{count}</span>
-                                            {unread > 0 && (
-                                                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
-                                                    {unread > 9 ? '9+' : unread}
-                                                </span>
-                                            )}
+                                            {/* One inline badge: rose unread count when there are unread
+                                                conversations, otherwise the neutral total. Inline (not an
+                                                absolute pip) so it never overlaps adjacent pills on mobile. */}
+                                            <span className={`text-[9px] min-w-[16px] text-center px-1.5 py-0.5 rounded-full font-black tabular-nums ${
+                                                unread > 0
+                                                    ? (active ? 'bg-white text-indigo-600' : 'bg-rose-500 text-white')
+                                                    : (active ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400')
+                                            }`}>{unread > 0 ? (unread > 9 ? '9+' : unread) : count}</span>
                                         </button>
                                     );
                                 })}

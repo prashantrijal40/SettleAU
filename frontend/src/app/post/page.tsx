@@ -7,11 +7,17 @@ import { UnifiedPostForm } from './_components/UnifiedPostForm';
 import { MARKETPLACE_CATEGORY_ORDER } from '../marketplace/_components/marketplace-registry';
 import type { MarketplaceCategory } from '../../types';
 
-// Back-compat: support the legacy `?type=job|room` URL produced by the
-// old job/room cards and existing /profile edit links.
+// Back-compat: edit links and older cards use the SINGULAR listing type
+// (?type=job|room|item|vehicle|service|event), while categories are plural.
+// Map every singular alias so editing any listing type resolves correctly
+// (previously only job/room were mapped → "Unknown listing type" for the rest).
 const LEGACY_TO_CATEGORY: Record<string, MarketplaceCategory> = {
     job: 'jobs',
     room: 'rooms',
+    item: 'items',
+    vehicle: 'vehicles',
+    service: 'services',
+    event: 'events',
 };
 
 function isCategory(v: string | null): v is MarketplaceCategory {
