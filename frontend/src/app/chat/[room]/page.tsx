@@ -226,7 +226,10 @@ function ChatRoom() {
     const [mySenderName, setMySenderName] = useState('User');
     const [myUserId, setMyUserId] = useState<number | null>(null);
     const [myProfilePicture, setMyProfilePicture] = useState<string | null>(null);
-    const [isProfileLoading, setIsProfileLoading] = useState(true);
+    // Tracks the chat history (message list) load — what the message area renders on.
+    // Deliberately NOT tied to the profile request: messages should appear as soon as
+    // history arrives, without waiting on a separate (and possibly token-refreshing) call.
+    const [isHistoryLoading, setIsHistoryLoading] = useState(true);
     // Live refs of identity so the WebSocket onmessage closure (created once per
     // connection) always reads the current values — state set after profile load
     // would otherwise be stale inside that closure, mis-attributing my own messages.
@@ -347,9 +350,9 @@ function ChatRoom() {
     };
 
     useEffect(() => {
-        // Defer past the messages list mount: the list only renders once isProfileLoading is false,
-        // so we must wait for that before measuring scrollHeight.
-        if (isProfileLoading || !scrollContainerRef.current) return;
+        // Defer past the messages list mount: the list only renders once history has
+        // loaded, so we must wait for that before measuring scrollHeight.
+        if (isHistoryLoading || !scrollContainerRef.current) return;
         const el = scrollContainerRef.current;
         const initial = !hasInitialScrolledRef.current;
         const id = requestAnimationFrame(() => {
@@ -363,7 +366,7 @@ function ChatRoom() {
             bottomRef.current.scrollIntoView({ block: 'end', behavior: 'smooth' });
         }
         return () => cancelAnimationFrame(id);
-    }, [messages, isProfileLoading]);
+    }, [messages, isHistoryLoading]);
 
     const connectWebSocket = useCallback(() => {
         // Prevent multiple connections or connecting without token
@@ -548,20 +551,25 @@ function ChatRoom() {
 
         const token = localStorage.getItem('access_token');
         if (token) {
+            // Identity is encoded in the JWT — read it synchronously so messages align
+            // correctly and read receipts can fire without waiting on the profile request.
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                if (payload.user_id != null) setMyUserId(payload.user_id);
+            } catch {}
+
+            // Refines display name / avatar in the background (not gated on by the UI).
             axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/profile/`, { headers: { Authorization: `Bearer ${token}` } })
                 .then(res => {
                     setMySenderName(res.data.display_name);
                     setMyUserId(res.data.id);
                     setMyProfilePicture(res.data.profile_picture || null);
-                    setIsProfileLoading(false);
                 })
-                .catch(err => {
+                .catch(() => {
                     try {
                         const payload = JSON.parse(atob(token.split('.')[1]));
                         setMySenderName(`User ${payload.user_id}`);
-                        setMyUserId(payload.user_id);
-                    } catch (e) {}
-                    setIsProfileLoading(false);
+                    } catch {}
                 });
 
             axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/chat/${roomName}/history/`, {
@@ -572,7 +580,11 @@ function ChatRoom() {
                 // Mark this chat as read the moment the user opens it
                 markChatVisited(roomName);
             })
-            .catch(err => console.error("Failed to fetch chat history:", err));
+            .catch(err => console.error("Failed to fetch chat history:", err))
+            .finally(() => setIsHistoryLoading(false));
+        } else {
+            // Not logged in — don't sit on the skeleton; connectWebSocket() redirects to /login.
+            setIsHistoryLoading(false);
         }
     }, [roomName]);
 
@@ -591,9 +603,12 @@ function ChatRoom() {
         document.body.style.overflow = 'hidden';
         document.body.style.overscrollBehavior = 'none';
 
-        if (!isProfileLoading) {
-            connectWebSocket();
-        }
+        // Connect once history has loaded (not gated on the separate profile call):
+        // the history request flows through the axios refresh interceptor, so by now
+        // localStorage holds a valid access token. The backend rejects an expired token
+        // on the WS handshake, so connecting before that refresh would fail and force a
+        // slow reconnect — the exact lag we're eliminating.
+        if (!isHistoryLoading) connectWebSocket();
 
         return () => {
             if (postBtn) postBtn.style.display = 'flex';
@@ -609,7 +624,7 @@ function ChatRoom() {
                 socket.close();
             }
         };
-    }, [connectWebSocket, isProfileLoading]);
+    }, [connectWebSocket, isHistoryLoading]);
 
     // Track whether the chat window is focused, so we can mark messages as read.
     useEffect(() => {
@@ -643,11 +658,15 @@ function ChatRoom() {
         setTimeout(() => { mutate('/api/chat/my-chats/'); }, 800);
     }, [messages, myUserId]);
 
-    // Whenever the message list changes and the window is focused, send read receipts.
+    // Send read receipts whenever the message list changes, the window regains focus,
+    // or the socket finishes connecting. The last case is essential: on reload the
+    // socket often opens *after* history + identity are ready, and flushReadReceipts
+    // bails while the socket isn't OPEN — so without re-running on connect, messages
+    // loaded from history would never get marked read (stale unread badge + no "seen").
     useEffect(() => {
         if (!isWindowFocused.current) return;
         flushReadReceipts();
-    }, [flushReadReceipts]);
+    }, [flushReadReceipts, isConnected]);
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
@@ -900,7 +919,7 @@ function ChatRoom() {
                     ref={scrollContainerRef}
                     className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 md:space-y-6 bg-slate-50/45 dark:bg-slate-950/40"
                 >
-                    {isProfileLoading ? (
+                    {isHistoryLoading ? (
                         <div className="h-full flex flex-col justify-center space-y-6 py-4">
                             {[1, 2, 3, 4].map((i) => {
                                 const isEven = i % 2 === 0;
