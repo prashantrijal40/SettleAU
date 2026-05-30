@@ -74,6 +74,10 @@ class _BaseListingAdmin(CSVExportMixin, ModelAdmin):
     list_filter = ("is_active", "location")
     actions = ("activate_listings", "deactivate_listings")
     list_per_page = 25
+    # JOIN the owner so owner_col doesn't issue a query per row (N+1).
+    list_select_related = ("owner",)
+    # Skip the extra unfiltered COUNT(*) the changelist runs for the "X results" hint.
+    show_full_result_count = False
     autocomplete_fields = ("owner",)
     inlines = [ListingImageInline]
     date_hierarchy = "created_at"
@@ -189,6 +193,7 @@ class _BaseApplicationAdmin(CSVExportMixin, ModelAdmin):
     list_filter = ("status", "applied_at")
     actions = ("accept_applications", "reject_applications", "mark_pending", "shortlist_applications")
     list_per_page = 25
+    show_full_result_count = False
     date_hierarchy = "applied_at"
     ordering = ("-applied_at",)
 
@@ -228,6 +233,7 @@ class _BaseApplicationAdmin(CSVExportMixin, ModelAdmin):
 @admin.register(JobApplication, site=admin_site)
 class JobApplicationAdmin(_BaseApplicationAdmin):
     list_display = ("applicant_col", "job_col", "status_col", "applied_col")
+    list_select_related = ("applicant", "job")
     search_fields = ("applicant__email", "job__title", "contact_email", "phone")
     autocomplete_fields = ("applicant", "job")
     readonly_fields = ("applied_at",)
@@ -254,6 +260,7 @@ class JobApplicationAdmin(_BaseApplicationAdmin):
 @admin.register(RoomApplication, site=admin_site)
 class RoomApplicationAdmin(_BaseApplicationAdmin):
     list_display = ("applicant_col", "room_col", "status_col", "applied_col")
+    list_select_related = ("applicant", "room")
     search_fields = ("applicant__email", "room__title", "contact_email", "phone")
     autocomplete_fields = ("applicant", "room")
     readonly_fields = ("applied_at",)
@@ -280,6 +287,7 @@ class RoomApplicationAdmin(_BaseApplicationAdmin):
 @admin.register(SavedListing, site=admin_site)
 class SavedListingAdmin(ModelAdmin):
     list_display = ("user", "content_type", "object_id", "created_at")
+    list_select_related = ("user", "content_type")
     list_filter = ("content_type", "created_at")
     search_fields = ("user__email",)
     autocomplete_fields = ("user",)

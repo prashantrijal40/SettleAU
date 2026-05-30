@@ -85,6 +85,7 @@ class CustomUserAdmin(CSVExportMixin, ModelAdmin):
     ordering = ("-date_joined",)
     list_per_page = 25
     date_hierarchy = "date_joined"
+    show_full_result_count = False
     autocomplete_fields = ()  # email is the natural key — search works fine
     actions = ("activate_users", "deactivate_users", "mark_verified", "mark_unverified")
     csv_export_fields = (
@@ -190,6 +191,7 @@ class CustomUserAdmin(CSVExportMixin, ModelAdmin):
 @admin.register(UserRole, site=admin_site)
 class UserRoleAdmin(ModelAdmin):
     list_display = ("user_email", "role_badge", "granted_at")
+    list_select_related = ("user",)
     list_filter = ("role", "granted_at")
     search_fields = ("user__email", "user__display_name")
     autocomplete_fields = ("user",)
@@ -226,6 +228,7 @@ class UserRoleAdmin(ModelAdmin):
 @admin.register(EmployerProfile, site=admin_site)
 class EmployerProfileAdmin(ModelAdmin):
     list_display = ("user_col", "company_name", "website_link")
+    list_select_related = ("user",)
     search_fields = ("user__email", "company_name", "website")
     autocomplete_fields = ("user",)
 
@@ -243,6 +246,7 @@ class EmployerProfileAdmin(ModelAdmin):
 @admin.register(SeekerProfile, site=admin_site)
 class SeekerProfileAdmin(ModelAdmin):
     list_display = ("user_col", "bio_summary", "has_resume")
+    list_select_related = ("user",)
     search_fields = ("user__email", "bio")
     autocomplete_fields = ("user",)
 
@@ -262,6 +266,7 @@ class SeekerProfileAdmin(ModelAdmin):
 @admin.register(Message, site=admin_site)
 class MessageAdmin(ModelAdmin):
     list_display = ("sender", "receiver", "content_summary", "created_at")
+    list_select_related = ("sender", "receiver")
     search_fields = ("sender__email", "receiver__email", "content")
     list_filter = ("created_at",)
     autocomplete_fields = ("sender", "receiver")
@@ -298,6 +303,7 @@ class RoomMessageAdmin(ModelAdmin):
 @admin.register(Notification, site=admin_site)
 class NotificationAdmin(ModelAdmin):
     list_display = ("user", "message_summary", "read_col", "created_at")
+    list_select_related = ("user",)
     list_filter = ("is_read", "created_at")
     search_fields = ("user__email", "message")
     autocomplete_fields = ("user",)
@@ -339,6 +345,8 @@ class FeedPostAdmin(ModelAdmin):
         "created_at",
     )
     list_filter = ("is_anonymous", "is_hidden", "created_at")
+    list_select_related = ("author",)
+    show_full_result_count = False
     search_fields = ("author__email", "content")
     autocomplete_fields = ("author",)
     inlines = [FeedPostImageInline]
@@ -416,6 +424,7 @@ class FeedPostReportAdmin(ModelAdmin):
         "created_at",
     )
     list_filter = ("is_resolved", "created_at")
+    list_select_related = ("reporter", "post")
     search_fields = ("reporter__email", "reason", "post__content")
     autocomplete_fields = ("post", "reporter")
     actions = ("resolve_reports", "reopen_reports", "hide_reported_posts")

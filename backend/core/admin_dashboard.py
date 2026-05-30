@@ -6,14 +6,25 @@ admin home page load.
 from __future__ import annotations
 
 import os
+import threading
 import time
 from datetime import timedelta
 
 from django.apps import apps
 from django.conf import settings as dj_settings
 from django.db import connection
+from django.db.models import Count, Q
 from django.urls import reverse
 from django.utils import timezone
+
+# The dashboard is identical for every admin user (site-wide stats), so cache the
+# fully-built payload in-process for a short window. This collapses the ~dozen
+# queries + health probes down to ~zero on the (common) repeat loads. We cache in a
+# module global rather than Django's cache framework because in production REDIS_URL
+# is unset and the configured Redis cache is a silent no-op.
+_DASHBOARD_TTL_SECONDS = 30
+_dashboard_lock = threading.Lock()
+_dashboard_cache: dict = {"expires": 0.0, "payload": None}
 
 
 def _safe_count(model_label: str, **filters) -> int:
@@ -29,6 +40,22 @@ def _safe_count(model_label: str, **filters) -> int:
         return qs.count()
     except Exception:  # nosec - defensive: never break the dashboard render
         return 0
+
+
+def _safe_aggregate(model_label: str, **aggregates) -> dict:
+    """Return Model.objects.aggregate(**aggregates) or {} if unavailable.
+
+    Lets several related counts be fetched in a single query (conditional
+    aggregation) instead of one round-trip per count.
+    """
+    try:
+        Model = apps.get_model(model_label)
+    except LookupError:
+        return {}
+    try:
+        return Model.objects.aggregate(**aggregates)
+    except Exception:  # nosec - defensive: never break the dashboard render
+        return {}
 
 
 def _delta(current: int, prior: int) -> dict:
@@ -185,23 +212,37 @@ def _system_health() -> dict:
     return {"items": items, "overall": overall}
 
 
-def dashboard_callback(request, context):
-    """Inject KPI + activity panels into the admin index context."""
+def _build_dashboard_payload() -> dict:
+    """Compute the KPI + activity panels. Cached by dashboard_callback().
+
+    Counts are batched with conditional aggregation (one query per model instead
+    of one per metric) to minimise DB round-trips.
+    """
     now = timezone.now()
     week_ago = now - timedelta(days=7)
     two_weeks_ago = now - timedelta(days=14)
 
     # ── KPI cards ────────────────────────────────────────────────────
-    users_total = _safe_count("users.CustomUser")
-    users_week = _safe_count("users.CustomUser", date_joined__gte=week_ago)
-    users_prior = _safe_count(
-        "users.CustomUser", date_joined__gte=two_weeks_ago, date_joined__lt=week_ago
+    # Users: total / new-this-week / prior-week / verified / staff in ONE query.
+    u = _safe_aggregate(
+        "users.CustomUser",
+        total=Count("id"),
+        week=Count("id", filter=Q(date_joined__gte=week_ago)),
+        prior=Count("id", filter=Q(date_joined__gte=two_weeks_ago, date_joined__lt=week_ago)),
+        verified=Count("id", filter=Q(is_verified=True)),
+        staff=Count("id", filter=Q(is_staff=True)),
     )
+    users_total = u.get("total") or 0
+    users_week = u.get("week") or 0
+    users_prior = u.get("prior") or 0
+    users_verified = u.get("verified") or 0
+    staff_total = u.get("staff") or 0
 
-    job_active = _safe_count("listings.JobListing", is_active=True)
-    job_total = _safe_count("listings.JobListing")
-    room_active = _safe_count("listings.RoomListing", is_active=True)
-    room_total = _safe_count("listings.RoomListing")
+    # Listings: active + total per model in one query each.
+    jl = _safe_aggregate("listings.JobListing", total=Count("id"), active=Count("id", filter=Q(is_active=True)))
+    rl = _safe_aggregate("listings.RoomListing", total=Count("id"), active=Count("id", filter=Q(is_active=True)))
+    job_active, job_total = jl.get("active") or 0, jl.get("total") or 0
+    room_active, room_total = rl.get("active") or 0, rl.get("total") or 0
 
     listings_active = job_active + room_active
     listings_total = job_total + room_total
@@ -212,26 +253,31 @@ def dashboard_callback(request, context):
 
     reports_open = _safe_count("users.FeedPostReport", is_resolved=False)
 
-    posts_week = _safe_count("users.FeedPost", created_at__gte=week_ago)
-    posts_prior = _safe_count(
-        "users.FeedPost", created_at__gte=two_weeks_ago, created_at__lt=week_ago
+    # Posts: this-week / prior-week / hidden in one query.
+    p = _safe_aggregate(
+        "users.FeedPost",
+        week=Count("id", filter=Q(created_at__gte=week_ago)),
+        prior=Count("id", filter=Q(created_at__gte=two_weeks_ago, created_at__lt=week_ago)),
+        hidden=Count("id", filter=Q(is_hidden=True)),
     )
+    posts_week = p.get("week") or 0
+    posts_prior = p.get("prior") or 0
+    posts_hidden = p.get("hidden") or 0
 
-    # 2FA coverage among staff
+    # 2FA coverage among staff (staff_total already fetched above).
+    staff_with_2fa = 0
     try:
-        CustomUser = apps.get_model("users.CustomUser")
         TOTPDevice = apps.get_model("otp_totp.TOTPDevice")
-        staff_total = CustomUser.objects.filter(is_staff=True).count()
         staff_with_2fa = (
             TOTPDevice.objects.filter(confirmed=True, user__is_staff=True)
             .values("user_id")
             .distinct()
             .count()
         )
-        coverage_pct = round(staff_with_2fa / staff_total * 100) if staff_total else 0
-        coverage_meta = f"{staff_with_2fa} of {staff_total} staff"
     except LookupError:
-        coverage_pct, coverage_meta = 0, "n/a"
+        pass
+    coverage_pct = round(staff_with_2fa / staff_total * 100) if staff_total else 0
+    coverage_meta = f"{staff_with_2fa} of {staff_total} staff" if staff_total else "n/a"
 
     kpis = [
         {
@@ -300,7 +346,7 @@ def dashboard_callback(request, context):
         {
             "label": "Verified Users",
             "icon": "verified",
-            "value": f"{_safe_count('users.CustomUser', is_verified=True):,}",
+            "value": f"{users_verified:,}",
             "delta": {"variant": "flat", "label": "lifetime", "value": 0},
             "meta": "users with verified contact",
             "href": _admin_url("admin:users_customuser_changelist") + "?is_verified__exact=1",
@@ -308,7 +354,7 @@ def dashboard_callback(request, context):
         {
             "label": "Hidden Posts",
             "icon": "visibility_off",
-            "value": f"{_safe_count('users.FeedPost', is_hidden=True):,}",
+            "value": f"{posts_hidden:,}",
             "delta": {"variant": "flat", "label": "moderated", "value": 0},
             "meta": "currently hidden from feed",
             "href": _admin_url("admin:users_feedpost_changelist") + "?is_hidden__exact=1",
@@ -358,7 +404,7 @@ def dashboard_callback(request, context):
     except LookupError:
         pass
 
-    context["settleau_dashboard"] = {
+    return {
         "kpis": kpis,
         "secondary_kpis": secondary_kpis,
         "recent_users": recent_users,
@@ -367,6 +413,27 @@ def dashboard_callback(request, context):
         "system_health": _system_health(),
         "generated_at": timezone.localtime(now).strftime("%A %d %b %Y · %H:%M"),
     }
+
+
+def dashboard_callback(request, context):
+    """Inject the (short-lived cached) KPI + activity panels into the admin index.
+
+    Wired via UNFOLD["DASHBOARD_CALLBACK"], this runs on every admin home load, so
+    we serve a cached payload and only recompute it once per _DASHBOARD_TTL_SECONDS.
+    """
+    now_ts = time.time()
+    payload = _dashboard_cache["payload"]
+    if payload is None or now_ts >= _dashboard_cache["expires"]:
+        # Double-checked locking so concurrent requests don't all rebuild at once.
+        with _dashboard_lock:
+            if _dashboard_cache["payload"] is None or time.time() >= _dashboard_cache["expires"]:
+                try:
+                    _dashboard_cache["payload"] = _build_dashboard_payload()
+                except Exception:  # nosec - never let the dashboard break the admin home
+                    _dashboard_cache["payload"] = _dashboard_cache["payload"] or {}
+                _dashboard_cache["expires"] = time.time() + _DASHBOARD_TTL_SECONDS
+            payload = _dashboard_cache["payload"]
+    context["settleau_dashboard"] = payload
     return context
 
 

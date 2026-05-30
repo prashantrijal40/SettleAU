@@ -322,6 +322,16 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 # Use S3 only in production (when DATABASE_URL or DB_HOST is set, or DEBUG is False)
 _use_s3 = os.environ.get('AWS_STORAGE_BUCKET_NAME') and (DATABASE_URL or DB_HOST or not DEBUG)
 
+# Static-file storage: in production, WhiteNoise serves content-hashed, pre-compressed
+# assets with immutable cache headers so the admin's heavy CSS/JS is cached by the
+# browser instead of re-downloaded on every page. In DEBUG, runserver serves static
+# directly, so keep the plain storage (no manifest/collectstatic dependency).
+_static_storage_backend = (
+    'django.contrib.staticfiles.storage.StaticFilesStorage'
+    if DEBUG
+    else 'core.storages.WhiteNoiseStaticFilesStorage'
+)
+
 if _use_s3:
     # S3 Storage config
     AWS_ACCESS_KEY_ID = os.environ.get('AWS_ACCESS_KEY_ID')
@@ -344,7 +354,7 @@ if _use_s3:
             "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
         },
         "staticfiles": {
-            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+            "BACKEND": _static_storage_backend,
         },
     }
     MEDIA_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/{AWS_LOCATION}/'
@@ -352,6 +362,14 @@ else:
     # Local storage for development
     MEDIA_URL = '/media/'
     MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+    STORAGES = {
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": _static_storage_backend,
+        },
+    }
 
 AUTH_USER_MODEL = 'users.CustomUser'
 
