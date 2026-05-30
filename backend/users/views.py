@@ -318,6 +318,16 @@ class MyChatsView(APIView):
                 sender=models.Subquery(last_msg_sq.values('sender_name')[:1])
             )
 
+        # Unread counts per room for this user: messages from the other party that
+        # this user hasn't read yet. Single grouped query to avoid N+1.
+        unread_map = dict(
+            RoomMessage.objects.filter(room_name__in=final_room_names, read_at__isnull=True)
+            .exclude(sender_id=user.id)
+            .values('room_name')
+            .annotate(c=models.Count('id'))
+            .values_list('room_name', 'c')
+        )
+
         chats_data = []
         for msg_data in latest_msgs:
             room_name = msg_data['room_name']
@@ -346,11 +356,46 @@ class MyChatsView(APIView):
                 'title': title,
                 'last_message': msg_data['last_message'],
                 'last_message_time': ts_str,
-                'sender': msg_data['sender']
+                'sender': msg_data['sender'],
+                'unread_count': unread_map.get(room_name, 0),
             })
             
         chats_data.sort(key=lambda x: x['last_message_time'], reverse=True)
         return Response(chats_data)
+
+
+class MarkAllChatsReadView(APIView):
+    """Mark every unread message addressed to the current user as read across all
+    of their conversations. Backs the Messages page 'Mark all read' action so the
+    unread state is server-authoritative (and consistent with the nav badge)."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        from listings.models import (
+            JobListing, RoomListing, ItemListing, VehicleListing, ServiceListing, EventListing,
+        )
+        MODEL_MAP = {
+            'job': JobListing, 'room': RoomListing, 'item': ItemListing,
+            'vehicle': VehicleListing, 'service': ServiceListing, 'event': EventListing,
+        }
+
+        # Rooms the user participates in — as the seeker (room ends with _user_<id>)
+        # or as the owner of the listing the room belongs to. Derived server-side so
+        # a client can't mark arbitrary rooms read.
+        room_q = models.Q(room_name__endswith=f"_user_{user.id}")
+        for l_type, model in MODEL_MAP.items():
+            for lid, slug in model.objects.filter(owner=user).values_list('id', 'slug'):
+                room_q |= models.Q(room_name__startswith=f"{l_type}_{lid}_user_")
+                if slug:
+                    room_q |= models.Q(room_name__startswith=f"{l_type}_{slug}_user_")
+
+        now = timezone.now()
+        unread = RoomMessage.objects.filter(room_q, read_at__isnull=True).exclude(sender_id=user.id)
+        updated = unread.update(read_at=now)
+        RoomMessage.objects.filter(room_q, delivered_at__isnull=True).exclude(sender_id=user.id).update(delivered_at=now)
+        return Response({'marked_read': updated})
+
 
 from django.core.mail import send_mail
 from .tasks import send_email_task

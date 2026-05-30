@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Allow an isolated build dir so a preview/diagnostic dev server can run
+  // alongside the main one without fighting over `.next`. No-op unless set.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   images: {
     dangerouslyAllowLocalIP: true,
     remotePatterns: [

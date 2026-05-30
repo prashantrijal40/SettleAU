@@ -37,8 +37,16 @@ export function useChats() {
         return data ? dedupChats(Array.isArray(data) ? data : []) : EMPTY_ARRAY;
     }, [data]);
 
+    // Number of unread *conversations* (a chat with any unread messages counts once),
+    // not the raw message total — drives the nav + app-icon badges.
+    const totalUnread = useMemo(
+        () => chats.reduce((count, c) => count + ((Number(c?.unread_count) || 0) > 0 ? 1 : 0), 0),
+        [chats],
+    );
+
     return {
         chats,
+        totalUnread,
         chatsError: error,
         chatsLoading: isLoading,
         mutateChats: mutate,

@@ -6,6 +6,20 @@ from .models import RoomMessage
 from .link_preview import extract_first_url, fetch_preview
 import re
 
+
+def is_first_message_in_room(room_name, current_msg):
+    """True only when `current_msg` is the very first message of the conversation
+    (i.e. the initial inquiry sent from the listing).
+
+    Push notifications fire only on this first message; every later message in an
+    active thread is surfaced via the in-app unread badge instead, so the
+    notification center isn't spammed. DB-based (no cache/Redis dependency)."""
+    return not RoomMessage.objects.filter(
+        room_name=room_name,
+        timestamp__lt=current_msg.timestamp,
+    ).exists()
+
+
 def slugify(text):
     text = text.lower()
     text = re.sub(r'[^\w\s-]', '', text)
@@ -382,12 +396,16 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
                 target_url = f"/chat/{slugify(title)}--{room_name}"
 
-                if owner:
+                # Only push on the first message of the conversation (the initial
+                # inquiry). Later messages are surfaced via the in-app unread badge.
+                notify_first = is_first_message_in_room(room_name, msg)
+
+                if owner and notify_first:
                     # Notify the listing owner if the sender is NOT the owner
                     if sender_user_id and owner.id != sender_user_id:
                         notif = Notification.objects.create(
                             user=owner,
-                            message=f"New message from {sender} regarding '{title}'",
+                            message=f"New inquiry from {sender} regarding '{title}'",
                             target_url=target_url,
                         )
                         send_notif_event(owner, notif.message, target_url)
@@ -398,7 +416,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                                 seeker_user = CustomUser.objects.get(id=int(seeker_id_str))
                                 notif = Notification.objects.create(
                                     user=seeker_user,
-                                    message=f"New message from {sender} regarding '{title}'",
+                                    message=f"New inquiry from {sender} regarding '{title}'",
                                     target_url=target_url,
                                 )
                                 send_notif_event(seeker_user, notif.message, target_url)

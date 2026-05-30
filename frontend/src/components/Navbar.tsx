@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { useChats } from '../hooks/useChats';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { PlusCircle, Menu, X, Home as HomeIcon, ChevronRight, Store, Newspaper, MessageCircle, Search } from 'lucide-react';
@@ -32,6 +33,19 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+  const { totalUnread } = useChats();
+  const unreadLabel = totalUnread > 99 ? '99+' : String(totalUnread);
+
+  // Mirror the unread total onto the app/PWA icon badge where supported.
+  useEffect(() => {
+    const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & {
+      setAppBadge?: (n?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    }) : null;
+    if (!nav?.setAppBadge) return;
+    if (totalUnread > 0) nav.setAppBadge(totalUnread).catch(() => {});
+    else nav.clearAppBadge?.().catch(() => {});
+  }, [totalUnread]);
 
   const isAuthPage = pathname === '/login' || pathname === '/register' || pathname === '/forgot-password' || pathname === '/reset-password';
 
@@ -98,7 +112,15 @@ export default function Navbar() {
                 }}
                 className={`${getNavLinkClass('/messages')} flex items-center gap-1.5`}
               >
-                <MessageCircle className="w-4 h-4" /> Messages
+                <span className="relative inline-flex">
+                  <MessageCircle className="w-4 h-4" />
+                  {totalUnread > 0 && (
+                    <span className="absolute -top-2 -right-2 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none border border-white dark:border-slate-950 shadow-sm">
+                      {unreadLabel}
+                    </span>
+                  )}
+                </span>
+                Messages
               </Link>
               <div className="flex items-center gap-4 border-l border-gray-200 dark:border-slate-800 pl-4 ml-2">
                 <ThemeToggle />
@@ -120,10 +142,15 @@ export default function Navbar() {
                     router.back();
                   }
                 }}
-                aria-label="Messages"
+                aria-label={totalUnread > 0 ? `Messages (${totalUnread} unread)` : 'Messages'}
                 className={`relative transition p-2 rounded-xl border shadow-xs ${pathname === '/messages' ? 'bg-indigo-600 text-white border-indigo-600' : 'text-gray-500 dark:text-slate-400 hover:text-indigo-600 bg-gray-50 dark:bg-slate-950 border-gray-100/80 dark:border-slate-800'}`}
               >
                 <MessageCircle className="w-5 h-5" />
+                {totalUnread > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none border border-white dark:border-slate-950 shadow-sm">
+                    {unreadLabel}
+                  </span>
+                )}
               </Link>
               <AuthNav variant="bell-only" />
             </div>

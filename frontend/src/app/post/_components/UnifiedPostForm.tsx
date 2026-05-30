@@ -254,7 +254,7 @@ export function UnifiedPostForm({ category, editId, draftId, isEdit }: Props) {
                     localStorage.removeItem('access_token');
                     localStorage.removeItem('refresh_token');
                     const back = window.location.pathname + window.location.search;
-                    router.push(`/login?redirect=${encodeURIComponent(back)}`);
+                    router.replace(`/login?redirect=${encodeURIComponent(back)}`);
                 }
             } else {
                 setMessage('Could not load this listing.');
@@ -399,7 +399,7 @@ export function UnifiedPostForm({ category, editId, draftId, isEdit }: Props) {
                     localStorage.removeItem('access_token');
                     localStorage.removeItem('refresh_token');
                     const back = window.location.pathname + window.location.search;
-                    router.push(`/login?redirect=${encodeURIComponent(back)}`);
+                    router.replace(`/login?redirect=${encodeURIComponent(back)}`);
                 }
             } else {
                 setMessage(typeof detail === 'string' ? detail : 'Could not publish your listing.');

@@ -78,7 +78,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return (
         <ToastContext.Provider value={{ showToast }}>
             {children}
-            <div className="fixed top-24 right-4 z-[99999] flex flex-col gap-3 w-full max-w-sm pointer-events-none">
+            <div className="fixed top-20 sm:top-24 inset-x-0 sm:inset-x-auto sm:right-4 z-[99999] flex flex-col items-center sm:items-end gap-2 px-3 sm:px-0 pointer-events-none">
                 {/* CSS progress bar animations */}
                 <style>{`
                     @keyframes toastProgress {
@@ -91,20 +91,23 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                     return (
                         <div
                             key={toast.id}
-                            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-2xl shadow-xl backdrop-blur-md transition-all duration-300 transform translate-x-0 animate-in slide-in-from-right-10 fade-in duration-300 relative overflow-hidden ${styles.bg}`}
+                            role="status"
+                            aria-live="polite"
+                            className={`pointer-events-auto flex items-start gap-2.5 pl-3 pr-2 py-2.5 rounded-xl shadow-lg backdrop-blur-md animate-in slide-in-from-top-2 sm:slide-in-from-right-5 fade-in duration-200 relative overflow-hidden w-auto max-w-[calc(100vw-1.5rem)] sm:max-w-sm ${styles.bg}`}
                         >
                             <div className="shrink-0">{styles.icon}</div>
-                            <div className="flex-grow text-sm font-semibold pr-2 leading-relaxed mt-1">
+                            <div className="flex-grow text-[13px] font-semibold pr-1 leading-snug mt-0.5 line-clamp-2">
                                 {toast.message}
                             </div>
                             <button
                                 onClick={() => removeToast(toast.id)}
-                                className="shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 p-0.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors mt-0.5"
+                                aria-label="Dismiss notification"
+                                className="shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                             >
-                                <X className="w-4 h-4" />
+                                <X className="w-3.5 h-3.5" />
                             </button>
-                            <div 
-                                className="absolute bottom-0 left-0 h-[3px] bg-current opacity-20"
+                            <div
+                                className="absolute bottom-0 left-0 h-0.5 bg-current opacity-20"
                                 style={{
                                     animation: `toastProgress ${toast.duration || 3000}ms linear forwards`
                                 }}

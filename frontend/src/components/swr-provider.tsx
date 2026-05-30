@@ -22,7 +22,9 @@ async function refreshAccessToken(): Promise<string | null> {
     if (!refresh) return null;
     try {
         // No custom headers here — keeps the request CORS-preflight-free.
-        const res = await axios.post(`${API}/api/token/refresh/`, { refresh });
+        // A timeout is essential: without it a hung refresh would stall every
+        // request awaiting it (and any page gated on that data) indefinitely.
+        const res = await axios.post(`${API}/api/token/refresh/`, { refresh }, { timeout: 12000 });
         const newAccess: string | undefined = res.data?.access;
         const newRefresh: string | undefined = res.data?.refresh; // present due to token rotation
         if (newAccess) localStorage.setItem('access_token', newAccess);
@@ -63,11 +65,13 @@ if (typeof window !== 'undefined' && !window.__settleauAuthInterceptor) {
                     return axios(original);
                 }
 
-                // Refresh failed — session is genuinely over. Clear tokens and reload
-                // so the app re-renders in its logged-out state.
+                // Refresh failed — session is genuinely over. Clear tokens and notify the
+                // app to re-render in its logged-out state. We intentionally avoid a hard
+                // window.location.reload() here: on public pages (feed, marketplace) a
+                // reload blanks the page and, mid-navigation, can leave it stuck loading.
                 localStorage.removeItem('access_token');
                 localStorage.removeItem('refresh_token');
-                window.location.reload();
+                window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
             }
 
             return Promise.reject(error);
@@ -88,6 +92,27 @@ const fetcher = async (key: string) => {
     return res.data;
 };
 
+/**
+ * When the session expires (refresh failed), drop the cached profile so every
+ * component reading it re-renders into the logged-out state — without a full reload.
+ * Public data (feed, marketplace listings) is left untouched.
+ */
+function AuthExpiryReset() {
+    const { mutate } = useSWRConfig();
+    useEffect(() => {
+        const onExpired = () => {
+            mutate(
+                (key) => typeof key === 'string' && key.includes('/api/profile'),
+                undefined,
+                { revalidate: false },
+            );
+        };
+        window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+        return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    }, [mutate]);
+    return null;
+}
+
 export default function SWRProvider({ children }: { children: React.ReactNode }) {
     return (
         <SWRConfig
@@ -100,6 +125,7 @@ export default function SWRProvider({ children }: { children: React.ReactNode })
                 keepPreviousData: true,
             }}
         >
+            <AuthExpiryReset />
             {children}
         </SWRConfig>
     );

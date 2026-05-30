@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
+import { mutate } from 'swr';
 import { ChevronLeft, Send, MoreVertical, MessageSquare, ExternalLink, Trash2, Flag, Paperclip, Smile, X, Loader2, Heart, Edit2, Trash, MoreHorizontal, Check, CheckCheck, User as UserIcon, Lock, Mail, Briefcase, Home, ShoppingBag, Car, Wrench, Calendar, Inbox } from 'lucide-react';
 import { useConfirm } from '../../../context/ConfirmContext';
 import EmojiPicker from 'emoji-picker-react';
@@ -114,22 +115,15 @@ const INQUIRY_TYPE_META: Record<string, {
     event:   { label: 'Event',   Icon: Calendar,     gradient: 'from-indigo-500 to-blue-600',  badge: 'bg-indigo-100 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300' },
 };
 
-function InquiryCardBubble({ data, isMe }: { data: InquiryCardData; isMe: boolean }) {
+function InquiryCardBubble({ data }: { data: InquiryCardData }) {
     const meta = INQUIRY_TYPE_META[data.listing_type] || INQUIRY_TYPE_META.job;
     const TypeIcon = meta.Icon;
-    const initials = data.sender_name
-        .split(' ')
-        .map(w => w[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2);
 
+    // The card is self-contained (it isn't wrapped in a colored chat bubble), so it
+    // always uses a solid surface with theme-aware text — readable in both light and
+    // dark mode whether the inquiry was sent or received.
     return (
-        <div className={`w-full max-w-[340px] sm:max-w-[400px] rounded-2xl overflow-hidden shadow-lg border ${
-            isMe
-                ? 'border-white/20 bg-white/10 backdrop-blur-sm'
-                : 'border-slate-200/60 dark:border-slate-700/60 bg-white dark:bg-slate-900'
-        }`}>
+        <div className="w-full max-w-[340px] sm:max-w-[400px] rounded-2xl overflow-hidden shadow-lg border border-slate-200/60 dark:border-slate-700/60 bg-white dark:bg-slate-900">
             {/* Header */}
             <div className={`px-4 py-3 bg-gradient-to-r ${meta.gradient} flex items-center gap-3`}>
                 <div className="p-1.5 bg-white/20 rounded-lg backdrop-blur-sm">
@@ -141,73 +135,47 @@ function InquiryCardBubble({ data, isMe }: { data: InquiryCardData; isMe: boolea
                         from {data.sender_name}
                     </p>
                 </div>
-                <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-white/20 text-white backdrop-blur-sm`}>
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-white/20 text-white backdrop-blur-sm">
                     <TypeIcon className="w-3 h-3" />
                     {meta.label}
                 </span>
             </div>
 
             {/* Listing Title */}
-            <div className={`px-4 py-2.5 border-b ${
-                isMe ? 'border-white/10' : 'border-slate-100 dark:border-slate-800/60'
-            }`}>
-                <p className={`text-[10px] font-bold uppercase tracking-wider mb-1 ${
-                    isMe ? 'text-white/50' : 'text-slate-400 dark:text-slate-500'
-                }`}>Regarding</p>
-                <p className={`text-sm font-bold ${
-                    isMe ? 'text-white' : 'text-slate-800 dark:text-slate-100'
-                }`}>{data.listing_title}</p>
+            <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800/60">
+                <p className="text-[10px] font-bold uppercase tracking-wider mb-1 text-slate-400 dark:text-slate-500">Regarding</p>
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{data.listing_title}</p>
             </div>
 
             {/* Inquiry Message */}
-            <div className={`px-4 py-3 border-b ${
-                isMe ? 'border-white/10' : 'border-slate-100 dark:border-slate-800/60'
-            }`}>
-                <p className={`text-[10px] font-bold uppercase tracking-wider mb-1.5 ${
-                    isMe ? 'text-white/50' : 'text-slate-400 dark:text-slate-500'
-                }`}>Message</p>
-                <div className={`rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
-                    isMe
-                        ? 'bg-white/10 text-white/90 border border-white/10'
-                        : 'bg-slate-50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-700/40'
-                }`}>
+            <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800/60">
+                <p className="text-[10px] font-bold uppercase tracking-wider mb-1.5 text-slate-400 dark:text-slate-500">Message</p>
+                <div className="rounded-xl px-3.5 py-2.5 text-sm leading-relaxed bg-slate-50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-700/40">
                     {data.message}
                 </div>
             </div>
 
             {/* Contact Details */}
             {(data.contact_email || data.contact_phone) && (
-                <div className={`px-4 py-2.5 flex flex-wrap gap-x-4 gap-y-1.5 border-b ${
-                    isMe ? 'border-white/10' : 'border-slate-100 dark:border-slate-800/60'
-                }`}>
+                <div className="px-4 py-2.5 flex flex-wrap gap-x-4 gap-y-1.5 border-b border-slate-100 dark:border-slate-800/60">
                     {data.contact_email && (
                         <div className="flex items-center gap-1.5">
-                            <Mail className={`w-3 h-3 ${
-                                isMe ? 'text-white/50' : 'text-slate-400 dark:text-slate-500'
-                            }`} />
-                            <span className={`text-xs font-medium ${
-                                isMe ? 'text-white/70' : 'text-slate-500 dark:text-slate-400'
-                            }`}>{data.contact_email}</span>
+                            <Mail className="w-3 h-3 text-slate-400 dark:text-slate-500" />
+                            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{data.contact_email}</span>
                         </div>
                     )}
                     {data.contact_phone && (
                         <div className="flex items-center gap-1.5">
-                            <span className={`text-xs ${
-                                isMe ? 'text-white/50' : 'text-slate-400 dark:text-slate-500'
-                            }`}>📱</span>
-                            <span className={`text-xs font-medium ${
-                                isMe ? 'text-white/70' : 'text-slate-500 dark:text-slate-400'
-                            }`}>{data.contact_phone}</span>
+                            <span className="text-xs text-slate-400 dark:text-slate-500">📱</span>
+                            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{data.contact_phone}</span>
                         </div>
                     )}
                 </div>
             )}
 
             {/* Footer CTA */}
-            <div className={`px-4 py-2.5`}>
-                <p className={`text-[11px] font-semibold text-center ${
-                    isMe ? 'text-white/40' : 'text-slate-400 dark:text-slate-500'
-                }`}>
+            <div className="px-4 py-2.5">
+                <p className="text-[11px] font-semibold text-center text-slate-400 dark:text-slate-500">
                     💬 Reply below to start chatting
                 </p>
             </div>
@@ -670,6 +638,9 @@ function ChatRoom() {
             .map(m => m.id as number);
         if (unreadIds.length === 0) return;
         ws.current.send(JSON.stringify({ action: 'mark_read', message_ids: unreadIds }));
+        // Refresh the chat list shortly after so the unread badge clears immediately
+        // (give the server a moment to persist read_at before revalidating).
+        setTimeout(() => { mutate('/api/chat/my-chats/'); }, 800);
     }, [messages, myUserId]);
 
     // Whenever the message list changes and the window is focused, send read receipts.
@@ -1156,7 +1127,7 @@ function ChatRoom() {
                                                         {(() => {
                                                             const inquiryData = parseInquiryCard(msg.message);
                                                             if (inquiryData) {
-                                                                return <InquiryCardBubble data={inquiryData} isMe={isMe} />;
+                                                                return <InquiryCardBubble data={inquiryData} />;
                                                             }
                                                             return <span>{msg.message}</span>;
                                                         })()}

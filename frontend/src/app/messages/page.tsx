@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import { useProfile } from '../../hooks/useProfile';
 import { useChats } from '../../hooks/useChats';
@@ -70,7 +71,6 @@ export default function MessagesPage() {
     const router = useRouter();
     const { profile, profileLoading, isLoggedIn } = useProfile();
     const { chats, chatsLoading, mutateChats } = useChats();
-    const [chatVisits, setChatVisits] = useState<Record<string, number>>({});
     const [chatSearch, setChatSearch] = useState('');
     const [chatFilter, setChatFilter] = useState<'all' | 'job' | 'room'>('all');
     const [mounted, setMounted] = useState(false);
@@ -98,21 +98,9 @@ export default function MessagesPage() {
         return fields.some(f => typeof f === 'string' && f.toLowerCase().includes(needle));
     };
 
-    const isChatUnread = (chat: any) => {
-        if (!chat?.last_message_time) return false;
-        if (chat.sender && profile?.display_name && chat.sender === profile.display_name) return false;
-        const visited = chatVisits[chat.room_name] || 0;
-        const lastMsg = new Date(chat.last_message_time).getTime();
-        return !isNaN(lastMsg) && lastMsg > visited;
-    };
-
-    useEffect(() => {
-        if (!isLoggedIn) return;
-        try {
-            const raw = localStorage.getItem('settleau_chat_visits');
-            if (raw) setChatVisits(JSON.parse(raw));
-        } catch {}
-    }, [isLoggedIn]);
+    // A conversation is unread if the backend reports any unread messages in it.
+    // (Server-authoritative via read receipts, so it stays in sync with the nav badge.)
+    const isChatUnread = (chat: any) => (Number(chat?.unread_count) || 0) > 0;
 
     useEffect(() => {
         const style = document.createElement('style');
@@ -131,13 +119,25 @@ export default function MessagesPage() {
         };
     }, []);
 
-    const markAllRead = () => {
-        const now = Date.now();
-        const updated: Record<string, number> = {};
-        chats.forEach(c => { if (c.room_name) updated[c.room_name] = now; });
-        const merged = { ...chatVisits, ...updated };
-        setChatVisits(merged);
-        try { localStorage.setItem('settleau_chat_visits', JSON.stringify(merged)); } catch {}
+    const markAllRead = async () => {
+        // Optimistically clear unread counts so the UI (and nav badge) updates instantly.
+        mutateChats(
+            (current: any) => Array.isArray(current)
+                ? current.map((c: any) => ({ ...c, unread_count: 0 }))
+                : current,
+            { revalidate: false },
+        );
+        try {
+            const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
+            await axios.post(
+                `${process.env.NEXT_PUBLIC_API_URL}/api/chat/mark-all-read/`,
+                {},
+                { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+            );
+        } catch {
+            // ignore — the revalidation below reconciles with the server
+        }
+        mutateChats();
     };
 
     const chatCounts = {

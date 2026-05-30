@@ -40,7 +40,9 @@ function PostPageInner() {
         const token = localStorage.getItem('access_token');
         if (!token) {
             const back = window.location.pathname + window.location.search;
-            router.push(`/login?redirect=${encodeURIComponent(back)}`);
+            // replace (not push) so the back button returns to the page the user came
+            // from (e.g. the feed) instead of bouncing back here and re-redirecting.
+            router.replace(`/login?redirect=${encodeURIComponent(back)}`);
         } else {
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setCheckingAuth(false);
