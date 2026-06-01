@@ -10,6 +10,7 @@ import {
 import { useToast } from '../../../../../context/ToastContext';
 import { useProfile } from '../../../../../hooks/useProfile';
 import { Button } from '../../../../../components/ui/Button';
+import { safeBack } from '../../../../../components/BackNavigation';
 import { Avatar } from '../../../../../components/ui/Avatar';
 import { Badge } from '../../../../../components/ui/Badge';
 import { Skeleton } from '../../../../../components/ui/Skeleton';
@@ -163,7 +164,7 @@ export function MarketplaceListingDetail({ type, idOrSlug }: Props) {
                 <div className="flex items-center justify-between gap-3">
                     <button
                         type="button"
-                        onClick={() => router.back()}
+                        onClick={() => safeBack(router, '/marketplace')}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                     >
                         <ArrowLeft className="w-3.5 h-3.5" />

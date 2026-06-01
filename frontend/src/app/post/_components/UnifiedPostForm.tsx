@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useConfirm } from '../../../context/ConfirmContext';
 import { cn } from '../../../components/ui/cn';
+import { safeBack } from '../../../components/BackNavigation';
 import { MARKETPLACE_REGISTRY } from '../../marketplace/_components/marketplace-registry';
 import {
     Field, FieldStub, TextField, SelectField, CurrencyField, NumberField,
@@ -338,11 +339,12 @@ export function UnifiedPostForm({ category, editId, draftId, isEdit }: Props) {
     // ── Navigation actions ─────────────────────────────────────────
     const handleBack = () => {
         // Persist any in-progress draft, then step back to wherever we came from
-        // (normally the chooser). Using router.back() instead of push('/post') avoids
-        // adding a duplicate /post entry — otherwise the browser back button would
-        // bounce forward into the form instead of returning to the previous page.
+        // (normally the chooser). safeBack uses router.back() instead of push('/post')
+        // so the browser back button can't bounce forward into the form; and when the
+        // form was deep-linked (no in-app history) it falls back to a sensible route
+        // instead of leaving the site.
         if (!isEdit) persistDraft();
-        router.back();
+        safeBack(router, isEdit ? '/dashboard/listings' : '/post');
     };
 
     const handleCancel = async () => {

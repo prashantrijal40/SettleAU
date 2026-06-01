@@ -11,6 +11,7 @@ import ClientChatbot from '../components/ClientChatbot';
 import SWRProvider from '../components/swr-provider';
 import ThemeScript from '../components/ThemeScript';
 import SuppressExtensionErrors from '../components/SuppressExtensionErrors';
+import { BackNavigationTracker } from '../components/BackNavigation';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -91,6 +92,7 @@ export default function RootLayout({
           crossOrigin="anonymous"
           strategy="lazyOnload"
         />
+        <BackNavigationTracker />
         <ToastProvider>
           <ConfirmProvider>
             <SWRProvider>

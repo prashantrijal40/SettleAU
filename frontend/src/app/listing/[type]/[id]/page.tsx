@@ -8,6 +8,7 @@ import Image from 'next/image';
 import DOMPurify from 'dompurify';
 import { useToast } from '../../../../context/ToastContext';
 import { useConfirm } from '../../../../context/ConfirmContext';
+import { safeBack } from '../../../../components/BackNavigation';
 import { MarketplaceListingDetail } from './_components/MarketplaceListingDetail';
 const MapComponent = dynamic(() => import('../../../../components/MapComponent'), { ssr: false });
 
@@ -44,7 +45,9 @@ function ListingDetailContent() {
         if (from && ['applications', 'room-applications', 'saved', 'listings'].includes(from)) {
             router.push(`/profile?tab=${from}`);
         } else {
-            router.back();
+            // Deep-linked/shared listing has no in-app history — fall back to the
+            // home browse instead of bouncing the visitor off the site.
+            safeBack(router, '/');
         }
     };
 

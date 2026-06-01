@@ -5,6 +5,7 @@ import axios from 'axios';
 import { mutate } from 'swr';
 import { ChevronLeft, Send, MoreVertical, MessageSquare, ExternalLink, Trash2, Flag, Paperclip, Smile, X, Loader2, Heart, Edit2, Trash, MoreHorizontal, Check, CheckCheck, User as UserIcon, Lock, Mail, Briefcase, Home, ShoppingBag, Car, Wrench, Calendar, Inbox } from 'lucide-react';
 import { useConfirm } from '../../../context/ConfirmContext';
+import { safeBack } from '../../../components/BackNavigation';
 import EmojiPicker from 'emoji-picker-react';
 
 type LinkPreview = {
@@ -819,7 +820,7 @@ function ChatRoom() {
                                 if (fromParam === 'messages') {
                                     router.push('/messages');
                                 } else {
-                                    router.back();
+                                    safeBack(router, '/messages');
                                 }
                             }}
                             className="p-2.5 md:p-3 bg-gray-50/80 dark:bg-slate-800/60 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-600 dark:text-slate-300 rounded-xl md:rounded-2xl transition-all active:scale-95 border border-gray-100 dark:border-slate-800/40 shrink-0"

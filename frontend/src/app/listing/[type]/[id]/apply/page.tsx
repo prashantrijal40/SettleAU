@@ -7,6 +7,7 @@ import {
     Mail, Phone, Upload, Calendar, FileText, Clock, DollarSign, BadgeInfo,
 } from 'lucide-react';
 import { validateAustralianPhone, validateMaxLength, validateFutureDate } from '../../../../../lib/validation';
+import { canGoBackInApp } from '../../../../../components/BackNavigation';
 
 function ApplyContent() {
     const params = useParams();
@@ -174,8 +175,10 @@ function ApplyContent() {
 
     // Pop history (rather than push another listing entry) so the back button
     // walks the user to wherever they came from instead of looping into apply.
+    // When there's no in-app history (deep link), replace into the listing so the
+    // visitor lands on something useful instead of leaving the site.
     const goBackToListing = () => {
-        if (typeof window !== 'undefined' && window.history.length > 1) {
+        if (canGoBackInApp()) {
             router.back();
         } else {
             router.replace(`/listing/${type}/${id}`);

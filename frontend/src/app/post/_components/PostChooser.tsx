@@ -11,6 +11,7 @@ import {
 } from '../../marketplace/_components/marketplace-registry';
 import { readDrafts, writeDrafts, type UnifiedDraft } from './UnifiedPostForm';
 import { cn } from '../../../components/ui/cn';
+import { safeBack } from '../../../components/BackNavigation';
 import type { MarketplaceCategory } from '../../../types';
 
 interface Props {
@@ -59,7 +60,7 @@ export function PostChooser({ onPick }: Props) {
                 <div className="flex items-center justify-between mb-6">
                     <button
                         type="button"
-                        onClick={() => router.back()}
+                        onClick={() => safeBack(router, '/')}
                         className="inline-flex items-center gap-2 text-sm font-bold text-gray-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors"
                     >
                         <ChevronLeft className="w-4 h-4" /> Back

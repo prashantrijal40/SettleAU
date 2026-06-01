@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useProfile } from '../../hooks/useProfile';
+import { safeBack } from '../../components/BackNavigation';
 import { validateAustralianPhone, validateMaxLength, isPasswordStrong, trimFormData } from '../../lib/validation';
 
 export default function SettingsPage() {
@@ -271,7 +272,7 @@ export default function SettingsPage() {
                 {/* Header bar */}
                 <div className="flex items-center justify-between mb-6 md:mb-8">
                     <button
-                        onClick={() => router.back()}
+                        onClick={() => safeBack(router, '/profile')}
                         className="inline-flex items-center gap-2 text-sm font-bold text-gray-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors"
                     >
                         <ChevronLeft className="w-4 h-4" /> Back

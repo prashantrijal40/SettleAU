@@ -8,6 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { PlusCircle, Menu, X, Home as HomeIcon, ChevronRight, Store, Newspaper, MessageCircle, Search } from 'lucide-react';
 import AuthNav from './AuthNav';
 import ThemeToggle from './ThemeToggle';
+import { safeBack } from './BackNavigation';
 
 function BrandLogo() {
   return (
@@ -254,7 +255,7 @@ export default function Navbar() {
                       setIsOpen(false);
                       if (pathname === href) {
                         e.preventDefault();
-                        router.back();
+                        safeBack(router, href);
                       }
                     }}
                     className={`group flex items-center gap-3.5 px-4 py-3 rounded-2xl font-bold text-base transition-all ${active ? activeBg : 'text-gray-800 dark:text-slate-200 hover:bg-gray-50/60 dark:hover:bg-slate-900/35 active:bg-gray-100/80 dark:active:bg-slate-800/50'}`}
