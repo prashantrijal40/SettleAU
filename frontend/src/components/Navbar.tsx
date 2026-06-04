@@ -5,7 +5,7 @@ import { useScrollLock } from '../hooks/useScrollLock';
 import { useChats } from '../hooks/useChats';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { PlusCircle, Menu, X, Home as HomeIcon, ChevronRight, Store, Newspaper, MessageCircle, Search } from 'lucide-react';
+import { PlusCircle, Menu, X, Home as HomeIcon, ChevronRight, Store, Newspaper, MessageCircle, Search, BookOpen } from 'lucide-react';
 import AuthNav from './AuthNav';
 import ThemeToggle from './ThemeToggle';
 import { safeBack } from './BackNavigation';
@@ -126,8 +126,9 @@ export default function Navbar() {
               <Link href="/" className={getNavLinkClass('/')}>Home</Link>
               <Link href="/feed" className={getNavLinkClass('/feed')}>Feed</Link>
               <Link href="/marketplace" className={getNavLinkClass('/marketplace')}>Marketplace</Link>
-              <Link 
-                href="/messages" 
+              <Link href="/guides" className={getNavLinkClass('/guides')}>Guides</Link>
+              <Link
+                href="/messages"
                 onClick={handleMessagesToggle}
                 className={`${getNavLinkClass('/messages')} flex items-center gap-1.5`}
               >
@@ -235,6 +236,14 @@ export default function Navbar() {
                   activeBg: 'bg-amber-50/70 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300',
                   iconActive: 'bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-300',
                   iconInactive: 'bg-amber-50/50 dark:bg-amber-950/20 text-amber-500 dark:text-amber-400 group-hover:bg-emerald-100/70 dark:group-hover:bg-indigo-900/40'
+                },
+                {
+                  href: '/guides',
+                  label: 'Guides',
+                  icon: BookOpen,
+                  activeBg: 'bg-violet-50/70 dark:bg-violet-950/30 text-violet-700 dark:text-violet-300',
+                  iconActive: 'bg-violet-100 dark:bg-violet-900/60 text-violet-600 dark:text-violet-300',
+                  iconInactive: 'bg-violet-50/50 dark:bg-violet-950/20 text-violet-500 dark:text-violet-400 group-hover:bg-violet-100/70 dark:group-hover:bg-violet-900/40'
                 },
                 { 
                   href: '/messages', 

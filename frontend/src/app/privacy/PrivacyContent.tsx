@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
-import { Eye, Activity, Cookie, Share2, Lock, UserCheck, FileText, Mail, Search, Printer, ArrowUpRight, HelpCircle } from 'lucide-react';
+import { Eye, Activity, Cookie, Share2, Lock, UserCheck, FileText, Mail, Search, Printer, ArrowUpRight, HelpCircle, Megaphone } from 'lucide-react';
 
 const SECTIONS = [
     {
@@ -43,8 +43,22 @@ const SECTIONS = [
         • Control: You can adjust your browser settings to reject cookies or clear local storage, but doing so will log you out of your account on refresh and clear saved post drafts.`
     },
     {
+        id: 'advertising',
+        title: '4. Advertising & Third-Party Cookies',
+        icon: Megaphone,
+        tldr: 'We show ads via Google AdSense to keep SettleAU free. Google and its partners use cookies to serve ads — you can turn off personalised ads anytime in your Google Ad Settings.',
+        content: `To keep SettleAU™ free to use, we display advertising served by Google AdSense, a third-party advertising service operated by Google LLC.
+
+        • Third-Party Vendors: Third-party vendors, including Google, use cookies to serve ads based on your prior visits to SettleAU™ and to other websites across the internet.
+        • Advertising Cookies: Google's use of advertising cookies enables it and its partners to serve ads to you based on your visit to SettleAU™ and/or other sites on the internet.
+        • Opt Out of Personalised Ads: You can opt out of personalised advertising by visiting Google Ads Settings at https://www.google.com/settings/ads. You can also opt out of a third-party vendor's use of cookies for personalised advertising at https://www.aboutads.info.
+        • EU/UK & Consent: Where required by law, advertising is subject to a consent prompt, and you can manage or withdraw your choices at any time.
+        • Learn More: For how Google uses information from sites that use its services, see https://policies.google.com/technologies/partner-sites.
+        • Protected Data: We never share your account credentials, private chat messages, or sensitive personal information with advertisers.`
+    },
+    {
         id: 'sharing',
-        title: '4. Information Sharing & Disclosures',
+        title: '5. Information Sharing & Disclosures',
         icon: Share2,
         tldr: 'We never sell your data. We only share details with infrastructure providers (like secure databases or SMTP mail servers) or when required by law.',
         content: `We respect your privacy and protect it with strict sharing limits:
@@ -56,7 +70,7 @@ const SECTIONS = [
     },
     {
         id: 'security',
-        title: '5. Data Security & Storage',
+        title: '6. Data Security & Storage',
         icon: Lock,
         tldr: 'Your data is secured using HTTPS, cryptographically hashed passwords, and private chat databases. We do not inspect messages.',
         content: `We implement industry-grade technical safeguards to keep your data safe:
@@ -68,7 +82,7 @@ const SECTIONS = [
     },
     {
         id: 'rights',
-        title: '6. Your Rights & Choices',
+        title: '7. Your Rights & Choices',
         icon: UserCheck,
         tldr: 'You have complete control. You can update your profile, export your listings, or permanently delete your account at any time.',
         content: `In accordance with the Australian Privacy Principles (APPs), you hold the following rights:
@@ -80,7 +94,7 @@ const SECTIONS = [
     },
     {
         id: 'changes',
-        title: '7. Policy Updates',
+        title: '8. Policy Updates',
         icon: FileText,
         tldr: 'We will update this policy occasionally and post the date here. Continuing to use SettleAU means you agree to the new version.',
         content: `SettleAU™ reserves the right to modify this Privacy Policy as our features evolve:
@@ -91,7 +105,7 @@ const SECTIONS = [
     },
     {
         id: 'contact',
-        title: '8. Contact Privacy Office',
+        title: '9. Contact Privacy Office',
         icon: Mail,
         tldr: 'For privacy questions, data deletions, or complaints, email us at safety@settleau.com or info@settleau.com.',
         content: `If you have questions about this Privacy Policy, need to report a privacy concern, or wish to exercise your data rights, please contact our Legal and Compliance Office:

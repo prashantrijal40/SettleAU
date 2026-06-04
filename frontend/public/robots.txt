@@ -1,5 +1,19 @@
 User-agent: *
 Allow: /
+Disallow: /dashboard
+Disallow: /settings
+Disallow: /profile
+Disallow: /messages
+Disallow: /chat
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /auth
 
+# Google AdSense crawler — allow full access so ads can be assessed on every page.
 User-agent: Mediapartners-Google
 Allow: /
+
+Sitemap: https://settleau.com/sitemap.xml
