@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Hero from '../components/Hero';
 import LocationBanner from '../components/LocationBanner';
@@ -123,6 +124,19 @@ const matchesCategory = (listing: any, catQuery: string) => {
   });
 };
 
+// Reads ?type=job|room and ?search= from the URL and pushes them into Home's
+// state. Isolated in its own Suspense boundary so useSearchParams never deopts
+// the rest of the page out of pre-rendering.
+function SearchParamSync({ onParams }: { onParams: (type: string | null, query: string | null) => void }) {
+  const searchParams = useSearchParams();
+  const type = searchParams.get('type');
+  const query = searchParams.get('search') ?? searchParams.get('q');
+  useEffect(() => {
+    onParams(type, query);
+  }, [type, query, onParams]);
+  return null;
+}
+
 export default function Home() {
   const [filteredListings, setFilteredListings] = useState<any[]>([]);
 
@@ -158,6 +172,11 @@ export default function Home() {
       window.removeEventListener('resize', update);
     };
   }, [currentType]);
+
+  const applyParams = useCallback((type: string | null, query: string | null) => {
+    if (type === 'job' || type === 'room') setCurrentType(type);
+    setCurrentQuery(query ?? '');
+  }, []);
 
   const scrollToResults = () => {
     setTimeout(() => {
@@ -286,11 +305,16 @@ export default function Home() {
       <LocationBanner onLocationDetected={handleLocationDetected} currentLocation={currentLocation} />
       <main className="min-h-screen bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-slate-100 font-sans pb-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
+          <Suspense fallback={null}>
+            <SearchParamSync onParams={applyParams} />
+          </Suspense>
           <Hero
             onSearch={handleSearch}
             initialLocation={currentLocation}
             initialLat={currentLat}
             initialLon={currentLon}
+            initialView={currentType}
+            initialQuery={currentQuery}
           />
 
           {!currentQuery && !currentLocation && (

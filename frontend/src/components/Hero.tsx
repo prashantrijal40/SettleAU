@@ -12,19 +12,23 @@ const POPULAR_CITIES = [
     { display_name: "Darwin, NT, Australia", name: "Darwin", lat: -12.4637, lon: 130.8444 }
 ];
 
-export default function Hero({ 
-    onSearch, 
+export default function Hero({
+    onSearch,
     initialLocation = '',
     initialLat = null,
-    initialLon = null
-}: { 
-    onSearch: (query: string, type: string, location: string, lat?: number | null, lon?: number | null) => void, 
+    initialLon = null,
+    initialView = 'job',
+    initialQuery = ''
+}: {
+    onSearch: (query: string, type: string, location: string, lat?: number | null, lon?: number | null) => void,
     initialLocation?: string,
     initialLat?: number | null,
-    initialLon?: number | null
+    initialLon?: number | null,
+    initialView?: string,
+    initialQuery?: string
 }) {
-    const [view, setView] = useState('job');
-    const [query, setQuery] = useState('');
+    const [view, setView] = useState(initialView);
+    const [query, setQuery] = useState(initialQuery);
     const [location, setLocation] = useState(initialLocation);
     const [lat, setLat] = useState<number | null>(initialLat);
     const [lon, setLon] = useState<number | null>(initialLon);
@@ -34,6 +38,11 @@ export default function Hero({
         setLat(initialLat);
         setLon(initialLon);
     }, [initialLocation, initialLat, initialLon]);
+
+    // Keep the Jobs/Rooms toggle and query in sync when driven from the URL
+    // (e.g. the navbar's Jobs/Rooms links or header search).
+    useEffect(() => { setView(initialView); }, [initialView]);
+    useEffect(() => { setQuery(initialQuery); }, [initialQuery]);
 
     const [suggestions, setSuggestions] = useState<any[]>([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
