@@ -398,6 +398,9 @@ CORS_ALLOWED_ORIGIN_REGEXES = [
     r"^https://.*\.onrender\.com$",
     r"^https://.*\.vercel\.app$",
     r"^https://.*\.amplifyapp\.com$",
+    # Local development on any port (e.g. Next dev fallback ports / preview tools).
+    r"^http://localhost:\d+$",
+    r"^http://127\.0\.0\.1:\d+$",
 ]
 
 csrf_trusted = os.environ.get('CSRF_TRUSTED_ORIGINS', '')
