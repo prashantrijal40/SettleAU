@@ -10,6 +10,7 @@ import { useToast } from '../../../../context/ToastContext';
 import { useConfirm } from '../../../../context/ConfirmContext';
 import { safeBack } from '../../../../components/BackNavigation';
 import { MarketplaceListingDetail } from './_components/MarketplaceListingDetail';
+import { ListingBreadcrumb } from './_components/ListingBreadcrumb';
 const MapComponent = dynamic(() => import('../../../../components/MapComponent'), { ssr: false });
 
 const MARKETPLACE_DETAIL_TYPES = new Set(['item', 'vehicle', 'service', 'event']);
@@ -247,13 +248,19 @@ function ListingDetailContent() {
         <>
         <div className="min-h-screen bg-gray-50 dark:bg-slate-950 py-6 md:py-12 px-4 sm:px-6">
             <div className="max-w-6xl mx-auto">
-                <button
-                    onClick={handleBack}
-                    className="mb-6 flex items-center text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-bold transition-colors group"
-                >
-                    <ArrowLeft className="w-5 h-5 mr-2 group-hover:-translate-x-1 transition-transform" />
-                    {backText}
-                </button>
+                {/* Contextual back-link when arriving from dashboard sections */}
+                {from && (
+                    <button
+                        onClick={handleBack}
+                        className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors group"
+                    >
+                        <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+                        {backText}
+                    </button>
+                )}
+                <div className="mb-5">
+                    <ListingBreadcrumb type={type as string} location={listing.location} />
+                </div>
                 
                 <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-xl overflow-hidden border border-gray-100 dark:border-slate-800">
                     {/* Cover Banner */}

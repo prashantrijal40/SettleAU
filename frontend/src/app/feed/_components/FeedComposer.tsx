@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import Link from 'next/link';
-import { ImagePlus, X, Send, Globe, EyeOff, Sparkles } from 'lucide-react';
+import { ImagePlus, X, Send, Globe, EyeOff } from 'lucide-react';
 import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
 import { authHeaders, CATEGORY_META, CATEGORY_ORDER } from './feed-helpers';
@@ -160,7 +160,6 @@ export function FeedComposer({ me, onPosted, defaultCategory = 'discussion', sho
                     Ask the community, share a tip…
                 </span>
                 <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/15 group-hover:bg-indigo-100 dark:group-hover:bg-indigo-500/20 transition-colors">
-                    <Sparkles className="w-3.5 h-3.5" />
                     Post
                 </span>
             </button>
@@ -189,11 +188,10 @@ export function FeedComposer({ me, onPosted, defaultCategory = 'discussion', sho
                                     role="radio"
                                     aria-checked={active}
                                     onClick={() => setCategory(c)}
-                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                                        active
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${active
                                             ? `${meta.tint} ${meta.tone}`
                                             : 'bg-gray-100 dark:bg-slate-800/60 text-gray-500 dark:text-slate-400 hover:bg-gray-200 dark:hover:bg-slate-800'
-                                    }`}
+                                        }`}
                                 >
                                     <Icon className="w-3 h-3" />
                                     {meta.label}
@@ -210,10 +208,10 @@ export function FeedComposer({ me, onPosted, defaultCategory = 'discussion', sho
                             category === 'question'
                                 ? 'Ask your question. Be specific and helpful.'
                                 : category === 'tip'
-                                ? 'Share a tip that helped you settle in.'
-                                : category === 'looking_for'
-                                ? 'What are you looking for? (e.g. a room, a job, advice)'
-                                : "What's on your mind?"
+                                    ? 'Share a tip that helped you settle in.'
+                                    : category === 'looking_for'
+                                        ? 'What are you looking for? (e.g. a room, a job, advice)'
+                                        : "What's on your mind?"
                         }
                         rows={3}
                         maxLength={4000}
@@ -266,17 +264,14 @@ export function FeedComposer({ me, onPosted, defaultCategory = 'discussion', sho
                                 aria-label={isAnonymous ? 'Switch to public post' : 'Switch to anonymous post'}
                                 className="flex items-center gap-2 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-full px-1"
                             >
-                                <span className={`text-xs font-bold transition-colors ${
-                                    isAnonymous ? 'text-violet-600 dark:text-violet-400' : 'text-slate-500 dark:text-slate-400'
-                                }`}>
+                                <span className={`text-xs font-bold transition-colors ${isAnonymous ? 'text-violet-600 dark:text-violet-400' : 'text-slate-500 dark:text-slate-400'
+                                    }`}>
                                     Anonymous
                                 </span>
-                                <div className={`relative w-10 h-5.5 rounded-full transition-all duration-300 ${
-                                    isAnonymous ? 'bg-violet-500' : 'bg-slate-200 dark:bg-slate-800'
-                                }`} style={{ height: '22px', width: '40px' }}>
-                                    <div className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow flex items-center justify-center transition-all duration-300 ${
-                                        isAnonymous ? 'translate-x-[18px]' : 'translate-x-0'
-                                    }`}>
+                                <div className={`relative w-10 h-5.5 rounded-full transition-all duration-300 ${isAnonymous ? 'bg-violet-500' : 'bg-slate-200 dark:bg-slate-800'
+                                    }`} style={{ height: '22px', width: '40px' }}>
+                                    <div className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow flex items-center justify-center transition-all duration-300 ${isAnonymous ? 'translate-x-[18px]' : 'translate-x-0'
+                                        }`}>
                                         {isAnonymous
                                             ? <EyeOff className="w-2.5 h-2.5 text-violet-500" />
                                             : <Globe className="w-2.5 h-2.5 text-slate-400" />}

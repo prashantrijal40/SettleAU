@@ -20,6 +20,7 @@ import {
     MARKETPLACE_REGISTRY, listingPrimaryPrice, listingSubcategoryLabel, shortDateTime, timeAgo,
 } from '../../../../marketplace/_components/marketplace-registry';
 import { cn } from '../../../../../components/ui/cn';
+import { ListingBreadcrumb } from './ListingBreadcrumb';
 import type {
     AnyMarketplaceListing, MarketplaceCategory, ItemListing, VehicleListing,
     ServiceListing, EventListing,
@@ -160,20 +161,13 @@ export function MarketplaceListingDetail({ type, idOrSlug }: Props) {
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-slate-950 py-6 md:py-10 px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto space-y-5">
-                {/* Breadcrumb / back */}
+                {/* Breadcrumb navigation */}
                 <div className="flex items-center justify-between gap-3">
-                    <button
-                        type="button"
-                        onClick={() => safeBack(router, '/marketplace')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                    >
-                        <ArrowLeft className="w-3.5 h-3.5" />
-                        Back
-                    </button>
+                    <ListingBreadcrumb type={type} location={listing.location} />
                     <Link
                         href={reg.browseHref()}
                         className={cn(
-                            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all',
+                            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0',
                             reg.accent.tint, reg.accent.text, 'hover:opacity-80',
                         )}
                     >
