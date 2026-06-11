@@ -15,26 +15,22 @@ class TwoFactorAuthTests(TestCase):
         )
         self.client = Client()
 
-    def test_login_without_device_can_access_admin(self):
+    def test_login_without_device_redirects_to_setup(self):
         """
-        Users without any registered 2FA devices should be able to access the admin site.
+        Users without any registered 2FA devices should be redirected to 2FA setup.
         """
         self.client.login(email=self.username, password=self.password)
         response = self.client.get(reverse('admin:index'))
-        self.assertEqual(response.status_code, 200)
-        self.assertIn('show_2fa_suggestion', response.context)
-        self.assertTrue(response.context['show_2fa_suggestion'])
+        self.assertRedirects(response, reverse('admin:2fa_setup'), fetch_redirect_response=False)
 
-    def test_login_with_unconfirmed_device_can_access_admin(self):
+    def test_login_with_unconfirmed_device_redirects_to_setup(self):
         """
-        Users with an unconfirmed 2FA device should be able to access the admin site.
+        Users with an unconfirmed 2FA device should be redirected to 2FA setup.
         """
         TOTPDevice.objects.create(user=self.user, name="Default", confirmed=False)
         self.client.login(email=self.username, password=self.password)
         response = self.client.get(reverse('admin:index'))
-        self.assertEqual(response.status_code, 200)
-        self.assertIn('show_2fa_suggestion', response.context)
-        self.assertTrue(response.context['show_2fa_suggestion'])
+        self.assertRedirects(response, reverse('admin:2fa_setup'), fetch_redirect_response=False)
 
     def test_login_with_device_redirects_to_verify(self):
         """

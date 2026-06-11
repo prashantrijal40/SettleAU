@@ -281,6 +281,7 @@ class MessageAdmin(ModelAdmin):
 @admin.register(RoomMessage, site=admin_site)
 class RoomMessageAdmin(ModelAdmin):
     list_display = ("room_name", "sender_name", "message_summary", "state_col", "timestamp")
+    list_select_related = ("sender",)
     search_fields = ("room_name", "message", "sender_name", "sender__email")
     list_filter = ("timestamp", "is_edited", "is_deleted")
     autocomplete_fields = ("sender",)
@@ -479,6 +480,7 @@ class FeedPostReportAdmin(ModelAdmin):
 @admin.register(FeedLike, site=admin_site)
 class FeedLikeAdmin(ModelAdmin):
     list_display = ("user", "post", "reaction_type", "created_at")
+    list_select_related = ("user", "post")
     list_filter = ("reaction_type", "created_at")
     autocomplete_fields = ("user", "post")
     ordering = ("-created_at",)
@@ -487,6 +489,7 @@ class FeedLikeAdmin(ModelAdmin):
 @admin.register(FeedComment, site=admin_site)
 class FeedCommentAdmin(ModelAdmin):
     list_display = ("author", "post", "content_summary", "created_at")
+    list_select_related = ("author", "post")
     list_filter = ("created_at",)
     search_fields = ("author__email", "content", "post__content")
     autocomplete_fields = ("author", "post")

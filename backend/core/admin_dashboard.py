@@ -6,25 +6,24 @@ admin home page load.
 from __future__ import annotations
 
 import os
-import threading
 import time
 from datetime import timedelta
 
 from django.apps import apps
 from django.conf import settings as dj_settings
+from django.core.cache import cache
 from django.db import connection
 from django.db.models import Count, Q
 from django.urls import reverse
 from django.utils import timezone
 
 # The dashboard is identical for every admin user (site-wide stats), so cache the
-# fully-built payload in-process for a short window. This collapses the ~dozen
-# queries + health probes down to ~zero on the (common) repeat loads. We cache in a
-# module global rather than Django's cache framework because in production REDIS_URL
-# is unset and the configured Redis cache is a silent no-op.
+# fully-built payload via Django's cache framework (Redis in production). This
+# collapses the ~dozen queries + health probes down to ~zero on repeat loads and
+# shares the cached result across all Daphne workers.
+_DASHBOARD_CACHE_KEY = "settleau:admin:dashboard"
 _DASHBOARD_TTL_SECONDS = 30
-_dashboard_lock = threading.Lock()
-_dashboard_cache: dict = {"expires": 0.0, "payload": None}
+
 
 
 def _safe_count(model_label: str, **filters) -> int:
@@ -420,19 +419,15 @@ def dashboard_callback(request, context):
 
     Wired via UNFOLD["DASHBOARD_CALLBACK"], this runs on every admin home load, so
     we serve a cached payload and only recompute it once per _DASHBOARD_TTL_SECONDS.
+    The cache is shared across all Daphne workers via Django's cache framework (Redis).
     """
-    now_ts = time.time()
-    payload = _dashboard_cache["payload"]
-    if payload is None or now_ts >= _dashboard_cache["expires"]:
-        # Double-checked locking so concurrent requests don't all rebuild at once.
-        with _dashboard_lock:
-            if _dashboard_cache["payload"] is None or time.time() >= _dashboard_cache["expires"]:
-                try:
-                    _dashboard_cache["payload"] = _build_dashboard_payload()
-                except Exception:  # nosec - never let the dashboard break the admin home
-                    _dashboard_cache["payload"] = _dashboard_cache["payload"] or {}
-                _dashboard_cache["expires"] = time.time() + _DASHBOARD_TTL_SECONDS
-            payload = _dashboard_cache["payload"]
+    payload = cache.get(_DASHBOARD_CACHE_KEY)
+    if payload is None:
+        try:
+            payload = _build_dashboard_payload()
+        except Exception:  # nosec - never let the dashboard break the admin home
+            payload = {}
+        cache.set(_DASHBOARD_CACHE_KEY, payload, _DASHBOARD_TTL_SECONDS)
     context["settleau_dashboard"] = payload
     return context
 

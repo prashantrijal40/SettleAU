@@ -24,8 +24,12 @@ RUN pip install --upgrade pip setuptools wheel && \
 # Copy project
 COPY . /app/
 
-# Collect static files at build time (requires dummy vars to pass settings checks)
-RUN SECRET_KEY="build-time-secret-key-not-for-production" DEBUG="True" python manage.py collectstatic --noinput
+# Collect static files at build time using WhiteNoise manifest storage.
+# DEBUG is NOT set, so CompressedManifestStaticFilesStorage generates
+# content-hashed + gzip/brotli compressed files. This makes the runtime
+# collectstatic in start.sh a fast no-op (files already hashed).
+ARG BUILD_SECRET_KEY="build-time-placeholder-not-for-production"
+RUN SECRET_KEY="${BUILD_SECRET_KEY}" python manage.py collectstatic --noinput
 
 # Make start script executable
 RUN chmod +x /app/start.sh

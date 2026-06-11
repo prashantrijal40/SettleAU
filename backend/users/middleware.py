@@ -4,10 +4,15 @@ from django_otp import user_has_device
 
 class Admin2FAMiddleware:
     """
-    Middleware to enforce 2FA verification for admin users after password login.
-    If a user is staff and tries to access /admin/ without 2FA:
-    - If they have a device, redirect to 2fa-verify.
-    - If they don't have a device, redirect to 2fa-setup.
+    Middleware to enforce mandatory 2FA for all admin users.
+
+    Security policy:
+    - Staff users WITHOUT a confirmed TOTP device → redirect to 2fa-setup.
+    - Staff users WITH a device but NOT yet verified this session → redirect to 2fa-verify.
+    - All other requests pass through.
+
+    This ensures no staff/superuser account can access the admin panel without
+    having 2FA fully set up and verified.
     """
     def __init__(self, get_response):
         self.get_response = get_response
@@ -26,8 +31,11 @@ class Admin2FAMiddleware:
 
             if request.user.is_authenticated and request.user.is_staff:
                 if user_has_device(request.user, confirmed=True):
+                    # Has a device but hasn't verified this session → verify
                     if not request.user.is_verified():
-                        # User needs to enter 2FA token
                         return redirect('admin:2fa_verify')
+                else:
+                    # No confirmed device at all → must set one up first
+                    return redirect('admin:2fa_setup')
 
         return self.get_response(request)
